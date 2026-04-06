@@ -8,7 +8,7 @@ import os
 import time
 
 # --- Parameters ---
-n_fields = 8
+n_fields = 128
 grid_size = (8192, 8192)
 H = 0.5
 threshold = 0.0  # median for zero-mean fBm
