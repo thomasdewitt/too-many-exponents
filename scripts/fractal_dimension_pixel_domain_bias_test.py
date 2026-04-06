@@ -8,7 +8,7 @@ import os
 import time
 
 # --- Parameters ---
-n_fields = 128
+n_fields = 64
 grid_size = (8192, 8192)
 H = 0.5
 threshold = 0.0  # median for zero-mean fBm
@@ -51,14 +51,14 @@ color = COLORS["fBm"]
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4))
 
 # Left: box-counting function N(eps)
-ax1.loglog(bs, counts, 'o-', color=color, markersize=4, linewidth=1.5)
+ax1.loglog(bs, counts, '-', color=color, linewidth=1.5)
 ax1.set_xlabel(r"Box size $\varepsilon$", fontsize=11)
 ax1.set_ylabel(r"$N(\varepsilon)$", fontsize=11)
 
 
 # Right: local slope -dlog N / dlog eps
 D_theory = 2 - H
-ax2.plot(10**log_eps_mid, local_slope, 'o-', color=color, markersize=4, linewidth=1.5)
+ax2.plot(10**log_eps_mid, local_slope, '-', color=color, linewidth=1.5)
 ax2.set_xscale('log')
 ax2.set_xlabel(r"Box size $\varepsilon$", fontsize=11)
 ax2.set_ylabel(r"Exponent $= -d\log N / d\log \varepsilon$", fontsize=11)
@@ -76,6 +76,54 @@ for ax in (ax1, ax2):
 
 plt.tight_layout()
 os.makedirs("figures", exist_ok=True)
-fig.savefig("figures/box_dimension_fbm_H0.png", dpi=400, transparent=True, bbox_inches="tight")
-plt.show()
-print("Saved figures/box_dimension_fbm_H0.png")
+fig.savefig("figures/box_dimension_pixel_domain_bias.png", dpi=400, transparent=False, bbox_inches="tight")
+
+print("Saved figures/box_dimension_pixel_domain_bias.png")
+
+# --- Compute ensemble correlation dimension ---
+print("Computing ensemble correlation dimension...")
+cor_dim, cor_err, cor_bins, cor_Cl = objscale.ensemble_correlation_dimension(
+    binary_fields,
+    minlength=2,
+    maxlength=8192,
+    interior_circles_only=False,
+    return_C_l=True,
+    point_reduction_factor=10000,
+)
+print(f"Correlation dimension: {cor_dim:.4f} +/- {cor_err:.4f}")
+
+# --- Compute local slope: dlog C / dlog l ---
+log_l = np.log10(cor_bins)
+log_C = np.log10(cor_Cl)
+cor_local_slope = np.diff(log_C) / np.diff(log_l)
+log_l_mid = 0.5 * (log_l[:-1] + log_l[1:])
+
+# --- Plot ---
+fig2, (ax3, ax4) = plt.subplots(1, 2, figsize=(9, 4))
+
+# Left: correlation integral C(l)
+ax3.loglog(cor_bins, cor_Cl, '-', color=color, linewidth=1.5)
+ax3.set_xlabel(r"Scale $l$", fontsize=11)
+ax3.set_ylabel(r"$C(l)$", fontsize=11)
+
+# Right: local slope dlog C / dlog l
+ax4.plot(10**log_l_mid, cor_local_slope, '-', color=color, linewidth=1.5)
+ax4.set_xscale('log')
+ax4.set_xlabel(r"Scale $l$", fontsize=11)
+ax4.set_ylabel(r"Exponent $= d\log C / d\log l$", fontsize=11)
+
+ax4.axhline(D_theory, color=COLORS["FIF"], linewidth=1, linestyle="--", alpha=0.7)
+ax4.text(0.97, D_theory, f"Theoretical exponent = {D_theory:.1f}\n",
+         transform=ax4.get_yaxis_transform(), ha="right", va="bottom",
+         fontsize=8, color=COLORS["FIF"], alpha=0.9)
+ax4.set_ylim(0.5, 2.1)
+
+for ax in (ax3, ax4):
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.tick_params(labelsize=9, direction="in")
+
+plt.tight_layout()
+fig2.savefig("figures/correlation_dimension_pixel_domain_bias.png", dpi=400, transparent=False, bbox_inches="tight")
+
+print("Saved figures/correlation_dimension_pixel_domain_bias.png")

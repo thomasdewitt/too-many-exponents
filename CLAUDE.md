@@ -6,7 +6,7 @@ All plots in this repo follow these conventions:
 
 - **Layout**: 2x1 subplots (side-by-side), `figsize=(9, 4)`
 - **DPI**: 400
-- **Background**: Transparent (`savefig(..., transparent=True)`)
+- **Background**: White (`savefig(..., transparent=False)`)
 - **Spines**: Remove top and right spines
 - **Colors** (from multifractal-modis-cloud-masks):
   - fBm data: `#005F73` (teal)
