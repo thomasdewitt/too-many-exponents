@@ -1,29 +1,28 @@
-"""Generate 32 fBm fields with H=0 at 8192^2 and plot ensemble box dimension."""
+"""Load fBm fields from output/8192/ and plot ensemble box and correlation dimensions."""
 
+import glob
 import numpy as np
 import matplotlib.pyplot as plt
-import scaleinvariance
 import objscale
 import os
-import time
 
 # --- Parameters ---
-n_fields = 64
-grid_size = (8192, 8192)
 H = 0.5
 threshold = 0.0  # median for zero-mean fBm
 box_sizes = 2 ** np.arange(0, 14)  # 1 to 8192
 
-# --- Generate fBm fields and threshold ---
-print(f"Generating {n_fields} fBm fields at {grid_size[0]}^2 with H={H}...")
+# --- Load fBm fields and threshold ---
+pattern = f"output/8192/fif_H{H}_C1{0}_*.npy"
+files = sorted(glob.glob(pattern))
+if not files:
+    raise FileNotFoundError(f"No files matching {pattern}")
+print(f"Loading {len(files)} fBm fields from {pattern}...")
 binary_fields = []
-for i in range(n_fields):
-    t0 = time.time()
-    field = scaleinvariance.fBm_ND_circulant(grid_size, H=H, periodic=False)
-    binary = (field > threshold).astype(np.float32)
-    binary_fields.append(binary)
+for f in files:
+    field = np.load(f)
+    binary_fields.append((field > threshold).astype(np.float32))
     del field
-    print(f"  [{i+1}/{n_fields}] {time.time() - t0:.1f}s", flush=True)
+print(f"Loaded and thresholded {len(binary_fields)} fields")
 
 # --- Compute ensemble box dimension ---
 print("Computing ensemble box dimension...")

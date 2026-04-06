@@ -8,15 +8,15 @@ import objscale
 
 # --- Configuration ---
 H = 0.3
-C1 = 0        # Set C1=0 for fBm, or C1=0.1 with alpha=2 for FIF
+C1 = 0.1        # Set C1=0 for fBm, or C1=0.1 with alpha=2 for FIF
 alpha = 2     # Only used when C1 > 0
-threshold = 0.0
+threshold = 1.0
 
 # --- Build file pattern ---
 if C1 == 0:
-    pattern = f"output/fif_H{H}_C1{C1}_*.npy"
+    pattern = f"output/4096/fif_H{H}_C1{C1}_*.npy"
 else:
-    pattern = f"output/fif_H{H}_alpha{alpha}_C1{C1}_*.npy"
+    pattern = f"output/4096/fif_H{H}_alpha{alpha}_C1{C1}_*.npy"
 
 files = sorted(glob.glob(pattern))
 if not files:
@@ -86,6 +86,5 @@ os.makedirs("figures", exist_ok=True)
 
 case = f"H{H}_C1{C1}" if C1 == 0 else f"H{H}_alpha{alpha}_C1{C1}"
 outpath = f"figures/individual_dimensions_{case}.png"
-fig.savefig(outpath, dpi=400, transparent=True, bbox_inches="tight")
-plt.show()
+fig.savefig(outpath, dpi=400, transparent=False, bbox_inches="tight")
 print(f"Saved {outpath}")

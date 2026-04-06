@@ -46,9 +46,11 @@ combos = deduped
 # Extra case
 combos.append((0.5, 2, 0.1))
 
+os.makedirs("output/4096", exist_ok=True)
+
 # Sweep realizations in rounds: all combos for 0-15, then 16-31, then 32-63, then 64-127
 # This way the full parameter space is covered at each doubling point.
-rounds = [(0, 16), (16, 32), (32, 64)]
+rounds = [(0, 16), (16, 32), (32, 64), (64, 96), (96, 128)]
 
 total_sims = len(combos) * n_realizations
 completed = 0
@@ -61,9 +63,9 @@ for r_start, r_end in rounds:
         for i in range(r_start, r_end):
             # Build filename
             if C1 == 0:
-                fname = f"output/fif_H{H}_C1{C1}_{i:03d}.npy"
+                fname = f"output/4096/fif_H{H}_C1{C1}_{i:03d}.npy"
             else:
-                fname = f"output/fif_H{H}_alpha{alpha}_C1{C1}_{i:03d}.npy"
+                fname = f"output/4096/fif_H{H}_alpha{alpha}_C1{C1}_{i:03d}.npy"
 
             # Skip if already exists
             if os.path.exists(fname):
