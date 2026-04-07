@@ -1,0 +1,353 @@
+"""Compute all scaling exponents for each parameter set and save as NetCDF."""
+
+import argparse
+import glob
+import os
+import re
+import time
+from collections import defaultdict
+
+import numpy as np
+import objscale
+import scaleinvariance
+import xarray as xr
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def parse_filename(fname):
+    """Extract (H, alpha, C1) from a filename like fif_H0.3_alpha2_C10.1_003.npy."""
+    base = os.path.basename(fname)
+    H = float(re.search(r"H([\d.]+)", base).group(1))
+    C1 = float(re.search(r"C1([\d.]+)", base).group(1))
+    m_alpha = re.search(r"alpha([\d.]+)", base)
+    alpha = float(m_alpha.group(1)) if m_alpha else None
+    return H, alpha, C1
+
+
+def param_set_key(H, alpha, C1):
+    """Build a string key for a parameter set."""
+    if C1 == 0:
+        return f"H{H}_C10"
+    return f"H{H}_alpha{alpha}_C1{C1}"
+
+
+def nc_path(results_dir, size, key):
+    """Path to the .nc file for a given parameter set."""
+    d = os.path.join(results_dir, str(size))
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, f"{key}.nc")
+
+
+def discover_param_sets(output_dir, size):
+    """Discover all parameter sets and their files in output/SIZE/."""
+    pattern = os.path.join(output_dir, str(size), "fif_*.npy")
+    files = sorted(glob.glob(pattern))
+    if not files:
+        print(f"  No files in {os.path.join(output_dir, str(size))}")
+        return {}
+
+    groups = defaultdict(list)
+    for f in files:
+        H, alpha, C1 = parse_filename(f)
+        key = param_set_key(H, alpha, C1)
+        groups[key] = groups.get(key, [])
+        groups[key].append(f)
+    # Sort file lists
+    for key in groups:
+        groups[key] = sorted(groups[key])
+    return dict(groups)
+
+
+def existing_vars(path):
+    """Return set of variable names already in a .nc file, or empty set."""
+    if not os.path.exists(path):
+        return set()
+    with xr.open_dataset(path) as ds:
+        return set(ds.data_vars)
+
+
+def save_to_nc(path, new_vars, attrs):
+    """Merge new variables into an existing (or new) .nc file."""
+    ds_new = xr.Dataset(new_vars, attrs=attrs)
+    if os.path.exists(path):
+        with xr.open_dataset(path) as ds_old:
+            ds_merged = ds_old.load()
+        ds_merged.update(ds_new)
+        ds_merged.attrs.update(attrs)
+        ds_merged.to_netcdf(path)
+    else:
+        ds_new.to_netcdf(path)
+
+
+# ---------------------------------------------------------------------------
+# Exponent computation functions
+# ---------------------------------------------------------------------------
+
+def compute_ind_fractal_dim(binary_fields, prefix, filled):
+    """Individual fractal dimension (filled or unfilled)."""
+    dim_name = f"{prefix}_bin"
+    _, _, log_sqrt_a, log_p = objscale.individual_fractal_dimension(
+        binary_fields, filled=filled, bins=100, min_a=1, return_values=True,
+    )
+    return {
+        f"{prefix}_x": xr.Variable(dim_name, log_sqrt_a),
+        f"{prefix}_y": xr.Variable(dim_name, log_p),
+    }
+
+
+def compute_ens_corr_dim(binary_fields, N):
+    """Ensemble correlation dimension."""
+    dim_name = "ens_corr_dim_bin"
+    _, _, radii, C_l = objscale.ensemble_correlation_dimension(
+        binary_fields,
+        minlength=2,
+        interior_circles_only=True,
+        return_C_l=True,
+        nbins=100,
+        point_reduction_factor=1000,
+    )
+    return {
+        "ens_corr_dim_x": xr.Variable(dim_name, radii),
+        "ens_corr_dim_y": xr.Variable(dim_name, C_l),
+    }
+
+
+def compute_ind_corr_dim_largest(binary_fields, N):
+    """Individual correlation dimension of the largest cloud, averaged."""
+    dim_name = "ind_corr_dim_bin"
+    all_C_l = []
+    ref_radii = None
+    for i, field in enumerate(binary_fields):
+        try:
+            _, _, radii, C_l = objscale.individual_correlation_dimension(
+                field, n=1, minlength=2, maxlength=N // 2,
+                return_C_l=True, nbins=100, point_reduction_factor=10,
+            )
+            if ref_radii is None:
+                ref_radii = radii
+            all_C_l.append(C_l)
+        except Exception:
+            # No structure found in this array
+            continue
+    if not all_C_l:
+        return {}
+    mean_C_l = np.mean(all_C_l, axis=0)
+    return {
+        "ind_corr_dim_x": xr.Variable(dim_name, ref_radii),
+        "ind_corr_dim_y": xr.Variable(dim_name, mean_C_l),
+    }
+
+
+def compute_size_dist(binary_fields, variable, prefix):
+    """Finite-array size distribution for a given variable."""
+    dim_name = f"{prefix}_bin"
+    bins_mid, good, trunc, _ = objscale.finite_array_size_distribution(
+        binary_fields, variable, bins=100, min_threshold=1,
+    )
+    return {
+        f"{prefix}_x": xr.Variable(dim_name, bins_mid),
+        f"{prefix}_good": xr.Variable(dim_name, good),
+        f"{prefix}_trunc": xr.Variable(dim_name, trunc),
+    }
+
+
+def compute_spectrum(stacked, N):
+    """1D power spectrum along axis=1."""
+    dim_name = "spectrum_bin"
+    freq, psd = scaleinvariance.spectral_analysis(
+        stacked, axis=1, nbins=100, min_wavelength=2, max_wavelength=N,
+    )
+    return {
+        "spectrum_x": xr.Variable(dim_name, freq),
+        "spectrum_y": xr.Variable(dim_name, psd),
+    }
+
+
+def compute_structure_func(stacked, N):
+    """First-order structure function along axis=1."""
+    dim_name = "structure_func_bin"
+    lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
+    lag_vals, sf = scaleinvariance.structure_function_analysis(
+        stacked, order=1, axis=1, max_sep=N // 2, lags=lags,
+    )
+    return {
+        "structure_func_x": xr.Variable(dim_name, lag_vals),
+        "structure_func_y": xr.Variable(dim_name, sf),
+    }
+
+
+def compute_haar(stacked, N):
+    """First-order Haar fluctuation along axis=1."""
+    dim_name = "haar_bin"
+    lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
+    lag_vals, haar = scaleinvariance.haar_fluctuation_analysis(
+        stacked, order=1, axis=1, max_sep=N // 2, lags=lags,
+    )
+    return {
+        "haar_x": xr.Variable(dim_name, lag_vals),
+        "haar_y": xr.Variable(dim_name, haar),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Registry of all exponents
+# ---------------------------------------------------------------------------
+
+# Each entry: (check_var, compute_fn, needs)
+#   check_var: a variable name to look for in existing .nc
+#   compute_fn: callable(binary_fields_or_stacked, N) -> dict of xr.Variables
+#   needs: "binary" or "raw"
+
+EXPONENTS = [
+    ("ind_frac_filled_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "ind_frac_filled", filled=True),
+     "binary"),
+    ("ind_frac_unfilled_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "ind_frac_unfilled", filled=False),
+     "binary"),
+    ("ens_corr_dim_y",
+     lambda fields, N: compute_ens_corr_dim(fields, N),
+     "binary"),
+    ("ind_corr_dim_y",
+     lambda fields, N: compute_ind_corr_dim_largest(fields, N),
+     "binary"),
+    ("size_dist_area_good",
+     lambda fields, N: compute_size_dist(fields, "area", "size_dist_area"),
+     "binary"),
+    ("size_dist_perim_good",
+     lambda fields, N: compute_size_dist(fields, "perimeter", "size_dist_perim"),
+     "binary"),
+    ("size_dist_width_good",
+     lambda fields, N: compute_size_dist(fields, "width", "size_dist_width"),
+     "binary"),
+    ("spectrum_y",
+     lambda fields, N: compute_spectrum(fields, N),
+     "raw"),
+    ("structure_func_y",
+     lambda fields, N: compute_structure_func(fields, N),
+     "raw"),
+    ("haar_y",
+     lambda fields, N: compute_haar(fields, N),
+     "raw"),
+]
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def process_param_set(key, files, size, results_dir):
+    """Process one parameter set: compute missing exponents, save to .nc."""
+    H, alpha, C1 = parse_filename(files[0])
+    threshold = 0.0 if C1 == 0 else 1.0
+    N = size
+    path = nc_path(results_dir, size, key)
+    done = existing_vars(path)
+
+    # Determine which exponents need computing
+    needed_binary = []
+    needed_raw = []
+    for check_var, compute_fn, needs in EXPONENTS:
+        if check_var in done:
+            continue
+        if needs == "binary":
+            needed_binary.append((check_var, compute_fn))
+        else:
+            needed_raw.append((check_var, compute_fn))
+
+    if not needed_binary and not needed_raw:
+        print(f"  [{key}] All exponents already computed, skipping")
+        return
+
+    # Global attributes
+    attrs = dict(
+        H=H, C1=C1, threshold=threshold,
+        grid_size=N, n_realizations=len(files),
+    )
+    if alpha is not None:
+        attrs["alpha"] = alpha
+
+    # Load and compute binary exponents
+    if needed_binary:
+        print(f"  [{key}] Loading {len(files)} fields for thresholding...")
+        binary_fields = []
+        for f in files:
+            field = np.load(f)
+            binary_fields.append((field > threshold).astype(np.float32))
+            del field
+
+        for check_var, compute_fn in needed_binary:
+            label = check_var.rsplit("_", 1)[0]
+            print(f"  [{key}] Computing {label}...")
+            t0 = time.time()
+            new_vars = compute_fn(binary_fields, N)
+            if new_vars:
+                save_to_nc(path, new_vars, attrs)
+                print(f"           done ({time.time() - t0:.1f}s)")
+            else:
+                print(f"           no data (skipped)")
+        del binary_fields
+
+    # Load and compute raw/continuous exponents
+    if needed_raw:
+        print(f"  [{key}] Loading {len(files)} raw fields and stacking...")
+        raw_fields = [np.load(f) for f in files]
+        stacked = np.stack(raw_fields, axis=0)
+        del raw_fields
+
+        for check_var, compute_fn in needed_raw:
+            label = check_var.rsplit("_", 1)[0]
+            print(f"  [{key}] Computing {label}...")
+            t0 = time.time()
+            new_vars = compute_fn(stacked, N)
+            if new_vars:
+                save_to_nc(path, new_vars, attrs)
+                print(f"           done ({time.time() - t0:.1f}s)")
+            else:
+                print(f"           no data (skipped)")
+        del stacked
+
+    print(f"  [{key}] Saved to {path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Compute scaling exponents")
+    parser.add_argument("--size", type=int, nargs="*", default=None,
+                        help="Grid sizes to process (default: all found)")
+    parser.add_argument("--params", type=str, nargs="*", default=None,
+                        help="Specific parameter sets to process (e.g. H0.3_C10)")
+    parser.add_argument("--output-dir", default="output",
+                        help="Input data directory (default: output)")
+    parser.add_argument("--results-dir", default="analysis-results",
+                        help="Results output directory (default: analysis-results)")
+    args = parser.parse_args()
+
+    # Discover available sizes
+    if args.size:
+        sizes = args.size
+    else:
+        sizes = sorted(
+            int(d) for d in os.listdir(args.output_dir)
+            if os.path.isdir(os.path.join(args.output_dir, d)) and d.isdigit()
+        )
+
+    for size in sizes:
+        print(f"\n=== Grid size: {size} ===")
+        param_sets = discover_param_sets(args.output_dir, size)
+        if not param_sets:
+            continue
+
+        # Filter to requested params if specified
+        if args.params:
+            param_sets = {k: v for k, v in param_sets.items() if k in args.params}
+
+        for key in sorted(param_sets):
+            process_param_set(key, param_sets[key], size, args.results_dir)
+
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()
