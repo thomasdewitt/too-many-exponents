@@ -1,2 +1,3 @@
-output/*.npy
-output/*.npz
+output/
+analysis-results/
+__pycache__/

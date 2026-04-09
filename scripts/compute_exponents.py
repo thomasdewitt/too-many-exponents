@@ -26,11 +26,18 @@ def parse_filename(fname):
     return H, alpha, C1
 
 
+def _fmt(x):
+    """Format a number: drop trailing .0 for integer-valued floats."""
+    if x is None:
+        return None
+    return str(int(x)) if x == int(x) else str(x)
+
+
 def param_set_key(H, alpha, C1):
     """Build a string key for a parameter set."""
     if C1 == 0:
-        return f"H{H}_C10"
-    return f"H{H}_alpha{alpha}_C1{C1}"
+        return f"H{_fmt(H)}_C10"
+    return f"H{_fmt(H)}_alpha{_fmt(alpha)}_C1{C1}"
 
 
 def nc_path(results_dir, size, key):
@@ -119,6 +126,7 @@ def compute_ind_corr_dim_largest(binary_fields, N):
     dim_name = "ind_corr_dim_bin"
     all_C_l = []
     ref_radii = None
+    ref_len = None
     for i, field in enumerate(binary_fields):
         try:
             _, _, radii, C_l = objscale.individual_correlation_dimension(
@@ -127,9 +135,10 @@ def compute_ind_corr_dim_largest(binary_fields, N):
             )
             if ref_radii is None:
                 ref_radii = radii
-            all_C_l.append(C_l)
+                ref_len = len(radii)
+            if len(C_l) == ref_len:
+                all_C_l.append(C_l)
         except Exception:
-            # No structure found in this array
             continue
     if not all_C_l:
         return {}
@@ -153,41 +162,68 @@ def compute_size_dist(binary_fields, variable, prefix):
     }
 
 
-def compute_spectrum(stacked, N):
-    """1D power spectrum along axis=1."""
+def compute_spectrum(files, N):
+    """1D power spectrum along axis=0, averaged over realizations."""
     dim_name = "spectrum_bin"
-    freq, psd = scaleinvariance.spectral_analysis(
-        stacked, axis=1, nbins=100, min_wavelength=2, max_wavelength=N,
-    )
+    all_psd = []
+    ref_freq = None
+    for f in files:
+        field = np.load(f)
+        freq, psd = scaleinvariance.spectral_analysis(
+            field, axis=0, nbins=100, min_wavelength=2, max_wavelength=N,
+        )
+        if ref_freq is None:
+            ref_freq = freq
+        all_psd.append(psd)
+        del field
+    mean_psd = np.mean(all_psd, axis=0)
     return {
-        "spectrum_x": xr.Variable(dim_name, freq),
-        "spectrum_y": xr.Variable(dim_name, psd),
+        "spectrum_x": xr.Variable(dim_name, ref_freq),
+        "spectrum_y": xr.Variable(dim_name, mean_psd),
     }
 
 
-def compute_structure_func(stacked, N):
-    """First-order structure function along axis=1."""
+def compute_structure_func(files, N):
+    """First-order structure function along axis=0, averaged over realizations."""
     dim_name = "structure_func_bin"
     lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
-    lag_vals, sf = scaleinvariance.structure_function_analysis(
-        stacked, order=1, axis=1, max_sep=N // 2, lags=lags,
-    )
+    all_sf = []
+    ref_lags = None
+    for f in files:
+        field = np.load(f)
+        lag_vals, sf = scaleinvariance.structure_function_analysis(
+            field, order=1, axis=0, max_sep=N // 2, lags=lags,
+        )
+        if ref_lags is None:
+            ref_lags = lag_vals
+        all_sf.append(sf)
+        del field
+    mean_sf = np.mean(all_sf, axis=0)
     return {
-        "structure_func_x": xr.Variable(dim_name, lag_vals),
-        "structure_func_y": xr.Variable(dim_name, sf),
+        "structure_func_x": xr.Variable(dim_name, ref_lags),
+        "structure_func_y": xr.Variable(dim_name, mean_sf),
     }
 
 
-def compute_haar(stacked, N):
-    """First-order Haar fluctuation along axis=1."""
+def compute_haar(files, N):
+    """First-order Haar fluctuation along axis=0, averaged over realizations."""
     dim_name = "haar_bin"
     lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
-    lag_vals, haar = scaleinvariance.haar_fluctuation_analysis(
-        stacked, order=1, axis=1, max_sep=N // 2, lags=lags,
-    )
+    all_haar = []
+    ref_lags = None
+    for f in files:
+        field = np.load(f)
+        lag_vals, haar = scaleinvariance.haar_fluctuation_analysis(
+            field, order=1, axis=0, max_sep=N // 2, lags=lags,
+        )
+        if ref_lags is None:
+            ref_lags = lag_vals
+        all_haar.append(haar)
+        del field
+    mean_haar = np.mean(all_haar, axis=0)
     return {
-        "haar_x": xr.Variable(dim_name, lag_vals),
-        "haar_y": xr.Variable(dim_name, haar),
+        "haar_x": xr.Variable(dim_name, ref_lags),
+        "haar_y": xr.Variable(dim_name, mean_haar),
     }
 
 
@@ -219,18 +255,20 @@ EXPONENTS = [
     ("size_dist_perim_good",
      lambda fields, N: compute_size_dist(fields, "perimeter", "size_dist_perim"),
      "binary"),
-    ("size_dist_width_good",
-     lambda fields, N: compute_size_dist(fields, "width", "size_dist_width"),
-     "binary"),
-    ("spectrum_y",
-     lambda fields, N: compute_spectrum(fields, N),
-     "raw"),
-    ("structure_func_y",
-     lambda fields, N: compute_structure_func(fields, N),
-     "raw"),
-    ("haar_y",
-     lambda fields, N: compute_haar(fields, N),
-     "raw"),
+    # Width distribution disabled - 22x slower than perimeter/area
+    # ("size_dist_width_good",
+    #  lambda fields, N: compute_size_dist(fields, "width", "size_dist_width"),
+    #  "binary"),
+    # Continuous exponents disabled pending scaleinvariance update for stacking
+    # ("spectrum_y",
+    #  lambda files, N: compute_spectrum(files, N),
+    #  "raw"),
+    # ("structure_func_y",
+    #  lambda files, N: compute_structure_func(files, N),
+    #  "raw"),
+    # ("haar_y",
+    #  lambda files, N: compute_haar(files, N),
+    #  "raw"),
 ]
 
 
@@ -271,7 +309,8 @@ def process_param_set(key, files, size, results_dir):
 
     # Load and compute binary exponents
     if needed_binary:
-        print(f"  [{key}] Loading {len(files)} fields for thresholding...")
+        print(f"  [{key}] Loading {len(files)} fields for thresholding...",
+              flush=True)
         binary_fields = []
         for f in files:
             field = np.load(f)
@@ -280,34 +319,29 @@ def process_param_set(key, files, size, results_dir):
 
         for check_var, compute_fn in needed_binary:
             label = check_var.rsplit("_", 1)[0]
-            print(f"  [{key}] Computing {label}...")
+            print(f"  [{key}] Computing {label}...", flush=True)
             t0 = time.time()
             new_vars = compute_fn(binary_fields, N)
             if new_vars:
                 save_to_nc(path, new_vars, attrs)
-                print(f"           done ({time.time() - t0:.1f}s)")
+                print(f"           done ({time.time() - t0:.1f}s)", flush=True)
             else:
-                print(f"           no data (skipped)")
+                print(f"           no data (skipped)", flush=True)
         del binary_fields
 
-    # Load and compute raw/continuous exponents
+    # Compute raw/continuous exponents (one field at a time to save memory)
     if needed_raw:
-        print(f"  [{key}] Loading {len(files)} raw fields and stacking...")
-        raw_fields = [np.load(f) for f in files]
-        stacked = np.stack(raw_fields, axis=0)
-        del raw_fields
-
         for check_var, compute_fn in needed_raw:
             label = check_var.rsplit("_", 1)[0]
-            print(f"  [{key}] Computing {label}...")
+            print(f"  [{key}] Computing {label} ({len(files)} fields)...",
+                  flush=True)
             t0 = time.time()
-            new_vars = compute_fn(stacked, N)
+            new_vars = compute_fn(files, N)
             if new_vars:
                 save_to_nc(path, new_vars, attrs)
-                print(f"           done ({time.time() - t0:.1f}s)")
+                print(f"           done ({time.time() - t0:.1f}s)", flush=True)
             else:
-                print(f"           no data (skipped)")
-        del stacked
+                print(f"           no data (skipped)", flush=True)
 
     print(f"  [{key}] Saved to {path}")
 
