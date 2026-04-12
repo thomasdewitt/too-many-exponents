@@ -99,7 +99,7 @@ def compute_ind_fractal_dim(binary_fields, method, prefix):
     """Individual fractal dimension for a given method string."""
     dim_name = f"{prefix}_bin"
     _, _, log_x, log_p = objscale.individual_fractal_dimension(
-        binary_fields, method=method, bins=100, min_length_scale=1,
+        binary_fields, method=method, bins=50, min_length_scale=1,
         return_values=True,
     )
     return {
@@ -108,40 +108,44 @@ def compute_ind_fractal_dim(binary_fields, method, prefix):
     }
 
 
+RENYI_Q = np.arange(0, 5.25, 0.25)
+
+
+def _q_label(q):
+    """Format q value for variable names: 0.0 -> 'q0', 1.25 -> 'q1.25'."""
+    return f"q{q:g}"
+
+
 def compute_sandbox_renyi(binary_fields, N):
-    """Ensemble sandbox Rényi dimensions for q=[0,1,2,3,4,5]."""
-    q_values = np.array([0, 1, 2, 3, 4, 5], dtype=float)
+    """Ensemble sandbox Rényi dimensions for q=0 to 5 in steps of 0.25."""
     _, _, bins, Z = objscale.ensemble_sandbox_renyi_dimension(
         binary_fields,
-        q=q_values,
+        q=RENYI_Q,
         minlength=2,
         interior_circles_only=True,
         return_values=True,
-        nbins=25,
-        point_reduction_factor=1000,
+        nbins=50,
+        point_reduction_factor=100,
     )
     result = {}
     result["sandbox_renyi_x"] = xr.Variable("sandbox_renyi_bin", bins)
-    for i, q in enumerate(q_values):
-        qi = int(q)
-        result[f"sandbox_renyi_q{qi}_y"] = xr.Variable("sandbox_renyi_bin", Z[i])
+    for i, q in enumerate(RENYI_Q):
+        result[f"sandbox_renyi_{_q_label(q)}_y"] = xr.Variable("sandbox_renyi_bin", Z[i])
     return result
 
 
 def compute_box_renyi(binary_fields, N):
-    """Ensemble box Rényi dimensions for q=[0,1,2,3,4,5]."""
-    q_values = np.array([0, 1, 2, 3, 4, 5], dtype=float)
+    """Ensemble box Rényi dimensions for q=0 to 5 in steps of 0.25."""
     _, _, box_sizes, partition = objscale.ensemble_box_renyi_dimension(
         binary_fields,
-        q=q_values,
+        q=RENYI_Q,
         min_box_size=1,
         return_values=True,
     )
     result = {}
     result["box_renyi_x"] = xr.Variable("box_renyi_bin", box_sizes)
-    for i, q in enumerate(q_values):
-        qi = int(q)
-        result[f"box_renyi_q{qi}_y"] = xr.Variable("box_renyi_bin", partition[i])
+    for i, q in enumerate(RENYI_Q):
+        result[f"box_renyi_{_q_label(q)}_y"] = xr.Variable("box_renyi_bin", partition[i])
     return result
 
 
@@ -155,7 +159,7 @@ def compute_ind_corr_dim_largest(binary_fields, N):
         try:
             _, _, radii, C_l = objscale.individual_correlation_dimension(
                 field, n=1, minlength=2, maxlength=N // 2,
-                return_C_l=True, nbins=100, point_reduction_factor=10,
+                return_C_l=True, nbins=50, point_reduction_factor=10,
             )
             if ref_radii is None:
                 ref_radii = radii
@@ -177,7 +181,7 @@ def compute_size_dist(binary_fields, variable, prefix):
     """Finite-array size distribution for a given variable."""
     dim_name = f"{prefix}_bin"
     bins_mid, good, trunc, _ = objscale.finite_array_size_distribution(
-        binary_fields, variable, bins=100, min_threshold=1,
+        binary_fields, variable, bins=50, min_threshold=1,
     )
     return {
         f"{prefix}_x": xr.Variable(dim_name, bins_mid),
@@ -194,7 +198,7 @@ def compute_spectrum(files, N):
     for f in files:
         field = np.load(f)
         freq, psd = scaleinvariance.spectral_analysis(
-            field, axis=0, nbins=100, min_wavelength=2, max_wavelength=N,
+            field, axis=0, nbins=50, min_wavelength=2, max_wavelength=N,
         )
         if ref_freq is None:
             ref_freq = freq
@@ -207,36 +211,22 @@ def compute_spectrum(files, N):
     }
 
 
-BATCH_SIZE = 8
-
-
-def _load_batch(file_list):
-    """Load a list of files and stack into a 3D array."""
-    arrays = [np.load(f) for f in file_list]
-    return np.stack(arrays, axis=0)
-
-
 def compute_structure_func(files, N):
-    """First-order structure function along axis=0, averaged in batches of BATCH_SIZE."""
+    """First-order structure function along axis=0, averaged over realizations."""
     dim_name = "structure_func_bin"
-    lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
-    batch_results = []
+    lags = np.unique(np.geomspace(2, N // 2, 50).astype(int))
+    all_sf = []
     ref_lags = None
-    n_batches = (len(files) + BATCH_SIZE - 1) // BATCH_SIZE
-    t0 = time.time()
-    for bi, i in enumerate(range(0, len(files), BATCH_SIZE)):
-        batch = _load_batch(files[i:i + BATCH_SIZE])
+    for f in files:
+        field = np.load(f)
         lag_vals, sf = scaleinvariance.structure_function_analysis(
-            batch, order=1, axis=1, max_sep=N // 2, lags=lags,
+            field, order=1, axis=0, max_sep=N // 2, lags=lags,
         )
         if ref_lags is None:
             ref_lags = lag_vals
-        batch_results.append(sf)
-        del batch
-        elapsed = time.time() - t0
-        eta = elapsed / (bi + 1) * (n_batches - bi - 1)
-        print(f"           batch {bi+1}/{n_batches} ({elapsed:.0f}s elapsed, ~{eta:.0f}s remaining)", flush=True)
-    mean_sf = np.mean(batch_results, axis=0)
+        all_sf.append(sf)
+        del field
+    mean_sf = np.mean(all_sf, axis=0)
     return {
         "structure_func_x": xr.Variable(dim_name, ref_lags),
         "structure_func_y": xr.Variable(dim_name, mean_sf),
@@ -244,26 +234,21 @@ def compute_structure_func(files, N):
 
 
 def compute_haar(files, N):
-    """First-order Haar fluctuation along axis=0, averaged in batches of BATCH_SIZE."""
+    """First-order Haar fluctuation along axis=0, averaged over realizations."""
     dim_name = "haar_bin"
-    lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
-    batch_results = []
+    lags = np.unique(np.geomspace(2, N // 2, 50).astype(int))
+    all_haar = []
     ref_lags = None
-    n_batches = (len(files) + BATCH_SIZE - 1) // BATCH_SIZE
-    t0 = time.time()
-    for bi, i in enumerate(range(0, len(files), BATCH_SIZE)):
-        batch = _load_batch(files[i:i + BATCH_SIZE])
+    for f in files:
+        field = np.load(f)
         lag_vals, haar = scaleinvariance.haar_fluctuation_analysis(
-            batch, order=1, axis=1, max_sep=N // 2, lags=lags,
+            field, order=1, axis=0, max_sep=N // 2, lags=lags,
         )
         if ref_lags is None:
             ref_lags = lag_vals
-        batch_results.append(haar)
-        del batch
-        elapsed = time.time() - t0
-        eta = elapsed / (bi + 1) * (n_batches - bi - 1)
-        print(f"           batch {bi+1}/{n_batches} ({elapsed:.0f}s elapsed, ~{eta:.0f}s remaining)", flush=True)
-    mean_haar = np.mean(batch_results, axis=0)
+        all_haar.append(haar)
+        del field
+    mean_haar = np.mean(all_haar, axis=0)
     return {
         "haar_x": xr.Variable(dim_name, ref_lags),
         "haar_y": xr.Variable(dim_name, mean_haar),
@@ -304,6 +289,7 @@ EXPONENTS = [
     ("box_renyi_q0_y",
      lambda fields, N: compute_box_renyi(fields, N),
      "binary"),
+
     ("ind_corr_dim_y",
      lambda fields, N: compute_ind_corr_dim_largest(fields, N),
      "binary"),
@@ -367,16 +353,11 @@ def process_param_set(key, files, size, results_dir):
     if alpha is not None:
         attrs["alpha"] = alpha
 
-    all_needed = [(cv, fn, n) for cv, fn, n in
-                   [(cv, fn, "binary") for cv, fn in needed_binary] +
-                   [(cv, fn, "raw") for cv, fn in needed_raw]]
-    total = len(all_needed)
-    t_set_start = time.time()
+    total = len(needed_binary) + len(needed_raw)
+    step = 0
 
     # Load and compute binary exponents
     if needed_binary:
-        print(f"  [{key}] Loading {len(files)} fields for thresholding...",
-              flush=True)
         binary_fields = []
         for f in files:
             field = np.load(f)
@@ -384,42 +365,31 @@ def process_param_set(key, files, size, results_dir):
             del field
 
         for check_var, compute_fn in needed_binary:
+            step += 1
             label = check_var.rsplit("_", 1)[0]
-            print(f"  [{key}] Computing {label}...", flush=True)
+            print(f"  [{key}] {step}/{total} {label}...", end="", flush=True)
             t0 = time.time()
             new_vars = compute_fn(binary_fields, N)
             if new_vars:
                 save_to_nc(path, new_vars, attrs)
-                done_count = len([1 for cv, _, _ in all_needed[:total]
-                                  if cv in existing_vars(path)])
-                elapsed = time.time() - t_set_start
-                eta = elapsed / done_count * (total - done_count) if done_count else 0
-                print(f"           done ({time.time() - t0:.1f}s) "
-                      f"[{done_count}/{total}, ~{eta:.0f}s remaining]", flush=True)
+                print(f" {time.time() - t0:.1f}s", flush=True)
             else:
-                print(f"           no data (skipped)", flush=True)
+                print(f" skipped", flush=True)
         del binary_fields
 
     # Compute raw/continuous exponents
     if needed_raw:
         for check_var, compute_fn in needed_raw:
+            step += 1
             label = check_var.rsplit("_", 1)[0]
-            print(f"  [{key}] Computing {label} ({len(files)} fields)...",
-                  flush=True)
+            print(f"  [{key}] {step}/{total} {label}...", end="", flush=True)
             t0 = time.time()
             new_vars = compute_fn(files, N)
             if new_vars:
                 save_to_nc(path, new_vars, attrs)
-                done_count = len([1 for cv, _, _ in all_needed[:total]
-                                  if cv in existing_vars(path)])
-                elapsed = time.time() - t_set_start
-                eta = elapsed / done_count * (total - done_count) if done_count else 0
-                print(f"           done ({time.time() - t0:.1f}s) "
-                      f"[{done_count}/{total}, ~{eta:.0f}s remaining]", flush=True)
+                print(f" {time.time() - t0:.1f}s", flush=True)
             else:
-                print(f"           no data (skipped)", flush=True)
-
-    print(f"  [{key}] Saved to {path}")
+                print(f" skipped", flush=True)
 
 
 N_REALIZATIONS = 128  # max number of fields to load per parameter set
@@ -456,8 +426,13 @@ def main():
         if args.params:
             param_sets = {k: v for k, v in param_sets.items() if k in args.params}
 
-        for key in sorted(param_sets):
+        keys = sorted(param_sets)
+        t_size_start = time.time()
+        for ki, key in enumerate(keys):
             process_param_set(key, param_sets[key], size, args.results_dir)
+            elapsed = time.time() - t_size_start
+            eta = elapsed / (ki + 1) * (len(keys) - ki - 1)
+            print(f"  [{key}] Done ({elapsed:.0f}s elapsed, ~{eta:.0f}s remaining for size {size})", flush=True)
 
     print("\nDone.")
 
