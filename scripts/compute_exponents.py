@@ -92,33 +92,54 @@ def save_to_nc(path, new_vars, attrs):
 # Exponent computation functions
 # ---------------------------------------------------------------------------
 
-def compute_ind_fractal_dim(binary_fields, prefix, filled):
-    """Individual fractal dimension (filled or unfilled)."""
+def compute_ind_fractal_dim(binary_fields, method, prefix):
+    """Individual fractal dimension for a given method string."""
     dim_name = f"{prefix}_bin"
-    _, _, log_sqrt_a, log_p = objscale.individual_fractal_dimension(
-        binary_fields, filled=filled, bins=100, min_a=1, return_values=True,
+    _, _, log_x, log_p = objscale.individual_fractal_dimension(
+        binary_fields, method=method, bins=100, min_length_scale=1,
+        return_values=True,
     )
     return {
-        f"{prefix}_x": xr.Variable(dim_name, log_sqrt_a),
+        f"{prefix}_x": xr.Variable(dim_name, log_x),
         f"{prefix}_y": xr.Variable(dim_name, log_p),
     }
 
 
-def compute_ens_corr_dim(binary_fields, N):
-    """Ensemble correlation dimension."""
-    dim_name = "ens_corr_dim_bin"
-    _, _, radii, C_l = objscale.ensemble_correlation_dimension(
+def compute_sandbox_renyi(binary_fields, N):
+    """Ensemble sandbox Rényi dimensions for q=[0,1,2,3,4,5]."""
+    q_values = np.array([0, 1, 2, 3, 4, 5], dtype=float)
+    _, _, bins, Z = objscale.ensemble_sandbox_renyi_dimension(
         binary_fields,
+        q=q_values,
         minlength=2,
         interior_circles_only=True,
-        return_C_l=True,
-        nbins=100,
+        return_values=True,
+        nbins=25,
         point_reduction_factor=1000,
     )
-    return {
-        "ens_corr_dim_x": xr.Variable(dim_name, radii),
-        "ens_corr_dim_y": xr.Variable(dim_name, C_l),
-    }
+    result = {}
+    result["sandbox_renyi_x"] = xr.Variable("sandbox_renyi_bin", bins)
+    for i, q in enumerate(q_values):
+        qi = int(q)
+        result[f"sandbox_renyi_q{qi}_y"] = xr.Variable("sandbox_renyi_bin", Z[i])
+    return result
+
+
+def compute_box_renyi(binary_fields, N):
+    """Ensemble box Rényi dimensions for q=[0,1,2,3,4,5]."""
+    q_values = np.array([0, 1, 2, 3, 4, 5], dtype=float)
+    _, _, box_sizes, partition = objscale.ensemble_box_renyi_dimension(
+        binary_fields,
+        q=q_values,
+        min_box_size=1,
+        return_values=True,
+    )
+    result = {}
+    result["box_renyi_x"] = xr.Variable("box_renyi_bin", box_sizes)
+    for i, q in enumerate(q_values):
+        qi = int(q)
+        result[f"box_renyi_q{qi}_y"] = xr.Variable("box_renyi_bin", partition[i])
+    return result
 
 
 def compute_ind_corr_dim_largest(binary_fields, N):
@@ -237,14 +258,29 @@ def compute_haar(files, N):
 #   needs: "binary" or "raw"
 
 EXPONENTS = [
-    ("ind_frac_filled_y",
-     lambda fields, N: compute_ind_fractal_dim(fields, "ind_frac_filled", filled=True),
+    ("ind_frac_filled_pa_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "filled perimeter vs filled area", "ind_frac_filled_pa"),
      "binary"),
-    ("ind_frac_unfilled_y",
-     lambda fields, N: compute_ind_fractal_dim(fields, "ind_frac_unfilled", filled=False),
+    ("ind_frac_unfilled_pa_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "summed perimeter vs unfilled area", "ind_frac_unfilled_pa"),
      "binary"),
-    ("ens_corr_dim_y",
-     lambda fields, N: compute_ens_corr_dim(fields, N),
+    ("ind_frac_filled_pw_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "filled perimeter vs width", "ind_frac_filled_pw"),
+     "binary"),
+    ("ind_frac_filled_ph_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "filled perimeter vs height", "ind_frac_filled_ph"),
+     "binary"),
+    ("ind_frac_unfilled_pw_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "summed perimeter vs width", "ind_frac_unfilled_pw"),
+     "binary"),
+    ("ind_frac_unfilled_ph_y",
+     lambda fields, N: compute_ind_fractal_dim(fields, "summed perimeter vs height", "ind_frac_unfilled_ph"),
+     "binary"),
+    ("sandbox_renyi_q0_y",
+     lambda fields, N: compute_sandbox_renyi(fields, N),
+     "binary"),
+    ("box_renyi_q0_y",
+     lambda fields, N: compute_box_renyi(fields, N),
      "binary"),
     ("ind_corr_dim_y",
      lambda fields, N: compute_ind_corr_dim_largest(fields, N),
@@ -255,20 +291,21 @@ EXPONENTS = [
     ("size_dist_perim_good",
      lambda fields, N: compute_size_dist(fields, "perimeter", "size_dist_perim"),
      "binary"),
-    # Width distribution disabled - 22x slower than perimeter/area
-    # ("size_dist_width_good",
-    #  lambda fields, N: compute_size_dist(fields, "width", "size_dist_width"),
-    #  "binary"),
-    # Continuous exponents disabled pending scaleinvariance update for stacking
-    # ("spectrum_y",
-    #  lambda files, N: compute_spectrum(files, N),
-    #  "raw"),
-    # ("structure_func_y",
-    #  lambda files, N: compute_structure_func(files, N),
-    #  "raw"),
-    # ("haar_y",
-    #  lambda files, N: compute_haar(files, N),
-    #  "raw"),
+    ("size_dist_width_good",
+     lambda fields, N: compute_size_dist(fields, "width", "size_dist_width"),
+     "binary"),
+    ("size_dist_nested_perim_good",
+     lambda fields, N: compute_size_dist(fields, "nested perimeter", "size_dist_nested_perim"),
+     "binary"),
+    ("spectrum_y",
+     lambda files, N: compute_spectrum(files, N),
+     "raw"),
+    ("structure_func_y",
+     lambda files, N: compute_structure_func(files, N),
+     "raw"),
+    ("haar_y",
+     lambda files, N: compute_haar(files, N),
+     "raw"),
 ]
 
 
@@ -278,6 +315,7 @@ EXPONENTS = [
 
 def process_param_set(key, files, size, results_dir):
     """Process one parameter set: compute missing exponents, save to .nc."""
+    files = files[:N_REALIZATIONS]
     H, alpha, C1 = parse_filename(files[0])
     threshold = 0.0 if C1 == 0 else 1.0
     N = size
@@ -344,6 +382,9 @@ def process_param_set(key, files, size, results_dir):
                 print(f"           no data (skipped)", flush=True)
 
     print(f"  [{key}] Saved to {path}")
+
+
+N_REALIZATIONS = 128  # max number of fields to load per parameter set
 
 
 def main():
