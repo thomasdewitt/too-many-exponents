@@ -12,6 +12,9 @@ import objscale
 import scaleinvariance
 import xarray as xr
 
+scaleinvariance.set_numerical_precision('float32')
+scaleinvariance.set_device('cuda')
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -204,22 +207,36 @@ def compute_spectrum(files, N):
     }
 
 
+BATCH_SIZE = 8
+
+
+def _load_batch(file_list):
+    """Load a list of files and stack into a 3D array."""
+    arrays = [np.load(f) for f in file_list]
+    return np.stack(arrays, axis=0)
+
+
 def compute_structure_func(files, N):
-    """First-order structure function along axis=0, averaged over realizations."""
+    """First-order structure function along axis=0, averaged in batches of BATCH_SIZE."""
     dim_name = "structure_func_bin"
     lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
-    all_sf = []
+    batch_results = []
     ref_lags = None
-    for f in files:
-        field = np.load(f)
+    n_batches = (len(files) + BATCH_SIZE - 1) // BATCH_SIZE
+    t0 = time.time()
+    for bi, i in enumerate(range(0, len(files), BATCH_SIZE)):
+        batch = _load_batch(files[i:i + BATCH_SIZE])
         lag_vals, sf = scaleinvariance.structure_function_analysis(
-            field, order=1, axis=0, max_sep=N // 2, lags=lags,
+            batch, order=1, axis=1, max_sep=N // 2, lags=lags,
         )
         if ref_lags is None:
             ref_lags = lag_vals
-        all_sf.append(sf)
-        del field
-    mean_sf = np.mean(all_sf, axis=0)
+        batch_results.append(sf)
+        del batch
+        elapsed = time.time() - t0
+        eta = elapsed / (bi + 1) * (n_batches - bi - 1)
+        print(f"           batch {bi+1}/{n_batches} ({elapsed:.0f}s elapsed, ~{eta:.0f}s remaining)", flush=True)
+    mean_sf = np.mean(batch_results, axis=0)
     return {
         "structure_func_x": xr.Variable(dim_name, ref_lags),
         "structure_func_y": xr.Variable(dim_name, mean_sf),
@@ -227,21 +244,26 @@ def compute_structure_func(files, N):
 
 
 def compute_haar(files, N):
-    """First-order Haar fluctuation along axis=0, averaged over realizations."""
+    """First-order Haar fluctuation along axis=0, averaged in batches of BATCH_SIZE."""
     dim_name = "haar_bin"
     lags = np.unique(np.geomspace(2, N // 2, 100).astype(int))
-    all_haar = []
+    batch_results = []
     ref_lags = None
-    for f in files:
-        field = np.load(f)
+    n_batches = (len(files) + BATCH_SIZE - 1) // BATCH_SIZE
+    t0 = time.time()
+    for bi, i in enumerate(range(0, len(files), BATCH_SIZE)):
+        batch = _load_batch(files[i:i + BATCH_SIZE])
         lag_vals, haar = scaleinvariance.haar_fluctuation_analysis(
-            field, order=1, axis=0, max_sep=N // 2, lags=lags,
+            batch, order=1, axis=1, max_sep=N // 2, lags=lags,
         )
         if ref_lags is None:
             ref_lags = lag_vals
-        all_haar.append(haar)
-        del field
-    mean_haar = np.mean(all_haar, axis=0)
+        batch_results.append(haar)
+        del batch
+        elapsed = time.time() - t0
+        eta = elapsed / (bi + 1) * (n_batches - bi - 1)
+        print(f"           batch {bi+1}/{n_batches} ({elapsed:.0f}s elapsed, ~{eta:.0f}s remaining)", flush=True)
+    mean_haar = np.mean(batch_results, axis=0)
     return {
         "haar_x": xr.Variable(dim_name, ref_lags),
         "haar_y": xr.Variable(dim_name, mean_haar),
@@ -289,7 +311,7 @@ EXPONENTS = [
      lambda fields, N: compute_size_dist(fields, "area", "size_dist_area"),
      "binary"),
     ("size_dist_perim_good",
-     lambda fields, N: compute_size_dist(fields, "perimeter", "size_dist_perim"),
+     lambda fields, N: compute_size_dist(fields, "summed perimeter", "size_dist_perim"),
      "binary"),
     ("size_dist_width_good",
      lambda fields, N: compute_size_dist(fields, "width", "size_dist_width"),
@@ -345,6 +367,12 @@ def process_param_set(key, files, size, results_dir):
     if alpha is not None:
         attrs["alpha"] = alpha
 
+    all_needed = [(cv, fn, n) for cv, fn, n in
+                   [(cv, fn, "binary") for cv, fn in needed_binary] +
+                   [(cv, fn, "raw") for cv, fn in needed_raw]]
+    total = len(all_needed)
+    t_set_start = time.time()
+
     # Load and compute binary exponents
     if needed_binary:
         print(f"  [{key}] Loading {len(files)} fields for thresholding...",
@@ -362,12 +390,17 @@ def process_param_set(key, files, size, results_dir):
             new_vars = compute_fn(binary_fields, N)
             if new_vars:
                 save_to_nc(path, new_vars, attrs)
-                print(f"           done ({time.time() - t0:.1f}s)", flush=True)
+                done_count = len([1 for cv, _, _ in all_needed[:total]
+                                  if cv in existing_vars(path)])
+                elapsed = time.time() - t_set_start
+                eta = elapsed / done_count * (total - done_count) if done_count else 0
+                print(f"           done ({time.time() - t0:.1f}s) "
+                      f"[{done_count}/{total}, ~{eta:.0f}s remaining]", flush=True)
             else:
                 print(f"           no data (skipped)", flush=True)
         del binary_fields
 
-    # Compute raw/continuous exponents (one field at a time to save memory)
+    # Compute raw/continuous exponents
     if needed_raw:
         for check_var, compute_fn in needed_raw:
             label = check_var.rsplit("_", 1)[0]
@@ -377,7 +410,12 @@ def process_param_set(key, files, size, results_dir):
             new_vars = compute_fn(files, N)
             if new_vars:
                 save_to_nc(path, new_vars, attrs)
-                print(f"           done ({time.time() - t0:.1f}s)", flush=True)
+                done_count = len([1 for cv, _, _ in all_needed[:total]
+                                  if cv in existing_vars(path)])
+                elapsed = time.time() - t_set_start
+                eta = elapsed / done_count * (total - done_count) if done_count else 0
+                print(f"           done ({time.time() - t0:.1f}s) "
+                      f"[{done_count}/{total}, ~{eta:.0f}s remaining]", flush=True)
             else:
                 print(f"           no data (skipped)", flush=True)
 
