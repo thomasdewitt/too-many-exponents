@@ -9,6 +9,8 @@ import scaleinvariance
 full_size = (16384, 16384)  # 2^14
 coarsen_factor = 4          # 4x4 block averaging -> 4096^2
 n_realizations = 128
+scaleinvariance.set_numerical_precision('float64')
+print('Precision',scaleinvariance.get_numerical_precision())
 
 # Build parameter combos:
 # Full alpha sweep for H in {0, 0.3} x C1 in {0.01, 0.1}
@@ -17,10 +19,10 @@ n_realizations = 128
 combos = []
 
 H_values = [0, 0.3, 0.7, 1]
-C1_values = [0, 0.001, 0.01, 0.1]
+C1_values = [0, 0.03, 0.1,.2]
 full_sweep_H = {0, 0.3}
-full_sweep_C1 = {0.01, 0.1}
-alpha_all = [1.3, 1.6, 2]
+full_sweep_C1 = {0.03,0.1}
+alpha_all = [1.3,1.8, 2]
 
 for H in H_values:
     for C1 in C1_values:
@@ -46,21 +48,28 @@ combos = deduped
 # Extra case
 combos.append((0.5, 2, 0.1))
 
+# Special cases: 1024 realizations instead of 128
+special_cases = [
+    (0.3, 2, 0),      # H=0.3, C1=0 (fBm)
+    (0.3, 2, 0.05),   # H=0.3, C1=0.05, alpha=2
+    (0.3, 1.8, 0.05), # H=0.3, C1=0.05, alpha=1.8
+]
+for combo in special_cases:
+    if combo not in combos:
+        combos.append(combo)
+n_real_override = {tuple(c): 1024 for c in special_cases}
+
 os.makedirs("output/4096", exist_ok=True)
 
-# Sweep realizations in rounds: all combos for 0-15, then 16-31, then 32-63, then 64-127
-# This way the full parameter space is covered at each doubling point.
-rounds = [(0, 16), (16, 32), (32, 64), (64, 96), (96, 128)]
-
-total_sims = len(combos) * n_realizations
+total_sims = sum(n_real_override.get(c, n_realizations) for c in combos)
 completed = 0
 skipped = 0
 t_start = time.time()
 
-for r_start, r_end in rounds:
-    print(f"\n=== Round: realizations {r_start}-{r_end - 1} ===", flush=True)
-    for H, alpha, C1 in combos:
-        for i in range(r_start, r_end):
+for H, alpha, C1 in combos:
+    combo_n = n_real_override.get((H, alpha, C1), n_realizations)
+    print(f"\n=== H={H}, alpha={alpha}, C1={C1} ({combo_n} realizations) ===", flush=True)
+    for i in range(combo_n):
             # Build filename
             if C1 == 0:
                 fname = f"output/4096/fif_H{H}_C1{C1}_{i:03d}.npy"
