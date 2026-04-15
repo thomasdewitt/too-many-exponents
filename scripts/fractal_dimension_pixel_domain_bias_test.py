@@ -88,6 +88,7 @@ cor_dim, cor_err, cor_bins, cor_Cl = objscale.ensemble_correlation_dimension(
     interior_circles_only=False,
     return_C_l=True,
     point_reduction_factor=10000,
+    nbins=25,
 )
 print(f"Correlation dimension: {cor_dim:.4f} +/- {cor_err:.4f}")
 
