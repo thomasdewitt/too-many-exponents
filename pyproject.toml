@@ -1,0 +1,23 @@
+[project]
+name = "too-many-exponents"
+version = "0.1.0"
+description = "Analysis scripts for scaling exponents"
+requires-python = ">=3.8"
+dependencies = [
+    "matplotlib",
+    "numpy",
+    "objscale",
+    "scaleinvariance",
+    "xarray",
+    "torch",
+    "rich>=14.3.4",
+    "pandas>=2.0.3",
+    "netcdf4>=1.7.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+objscale = { path = "../objscale", editable = true }
+scaleinvariance = { path = "../scaleinvariance", editable = true }
