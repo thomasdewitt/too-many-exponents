@@ -270,13 +270,21 @@ FBM_PERCENTILES = [20, 80]
 
 
 def ensemble_fif_moments(raw_fields, q_values):
-    """Ensemble moments <f^q> = (1/N_total) * sum over all fields of sum(f^q)."""
+    """Ensemble moments <f^q> = (1/N_total) * sum over all fields of sum(f^q).
+
+    FIF realizations can contain small numerical-noise negatives (up to a few
+    percent of pixels at high C1 / low α) from the spectral fractional
+    integration. Clamp to 0 before raising to non-integer q so the moment
+    doesn't degenerate to NaN; bias is negligible since negatives sit at the
+    noise floor near zero.
+    """
     total_n = sum(f.size for f in raw_fields)
     thresholds = []
     for q in q_values:
         s = 0.0
         for field in raw_fields:
-            s += float(np.sum(field.astype(np.float64) ** q))
+            x = np.maximum(field.astype(np.float64), 0.0)
+            s += float(np.sum(x ** q))
         thresholds.append(s / total_n)
     return thresholds
 

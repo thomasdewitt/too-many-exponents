@@ -400,59 +400,78 @@ def main():
     # -----------------------------------------------------------------------
     # §5 — summary
     # -----------------------------------------------------------------------
-    console.rule("[bold magenta]§5 — Mean |error| across ALL exponents[/]",
+    # Use only rows where all 5 estimators have finite errors. Missing data
+    # produces NaN in all 5 estimators together (the entire variable is
+    # absent), so this filter keeps the comparison apples-to-apples across
+    # estimators without skewing toward whichever families happen to be
+    # complete.
+    contributing = [r for r in errors_accum
+                    if all(np.isfinite(r[lbl]) for lbl in EST_LABELS)]
+    by_group = {}
+    for r in contributing:
+        by_group.setdefault(r["metric_group"], []).append(r)
+
+    console.rule("[bold magenta]§5 — Mean |error| across exponents[/]",
                  style="magenta")
-    means = {lbl: np.nanmean([r[lbl] for r in errors_accum]) for lbl in EST_LABELS}
-    counts = {lbl: int(np.sum(np.isfinite([r[lbl] for r in errors_accum])))
-              for lbl in EST_LABELS}
+
+    # Two headline numbers per estimator: pooled across all contributing rows,
+    # and a "balanced" mean that weights each metric family equally so the
+    # ranking isn't dominated by whichever family has the most rows.
+    pooled = {lbl: float(np.mean([r[lbl] for r in contributing]))
+              if contributing else float("nan") for lbl in EST_LABELS}
+    family_means = {g: {lbl: float(np.mean([r[lbl] for r in rows]))
+                        for lbl in EST_LABELS}
+                    for g, rows in by_group.items()}
+    balanced = {lbl: float(np.mean([fm[lbl] for fm in family_means.values()]))
+                if family_means else float("nan") for lbl in EST_LABELS}
+
+    n_total = len(contributing)
+    n_requested = len(errors_accum)
 
     summary = Table(show_header=True, header_style="bold",
                     border_style="grey50")
     summary.add_column("Estimator", style="bold")
-    summary.add_column("Mean |err|", justify="right")
-    summary.add_column("N", justify="right", style="dim")
-    best = min(means.values())
-    worst = max(means.values())
+    summary.add_column(f"Pooled (N={n_total})", justify="right")
+    summary.add_column(f"Balanced ({len(family_means)} families)",
+                       justify="right")
+    p_best, p_worst = min(pooled.values()), max(pooled.values())
+    b_best, b_worst = min(balanced.values()), max(balanced.values())
+
+    def _styled(v, lo, hi):
+        if v == lo and lo < hi:
+            return Text(f"{v:.4f}", style="bold green")
+        if v == hi and hi > lo:
+            return Text(f"{v:.4f}", style="red")
+        return Text(f"{v:.4f}")
+
     for lbl in EST_LABELS:
-        m = means[lbl]
-        style = ""
-        if m == best:
-            style = "bold green"
-        elif m == worst:
-            style = "red"
-        summary.add_row(lbl, Text(f"{m:.4f}", style=style), str(counts[lbl]))
-    console.print(Panel(summary, title=Text("Final estimator ranking",
-                                            style="bold magenta"),
+        summary.add_row(lbl,
+                        _styled(pooled[lbl], p_best, p_worst),
+                        _styled(balanced[lbl], b_best, b_worst))
+    console.print(Panel(summary,
+                        title=Text("Final estimator ranking",
+                                   style="bold magenta"),
+                        subtitle=Text(
+                            f"{n_requested - n_total} of {n_requested} "
+                            f"requested rows excluded as missing data",
+                            style="dim"),
                         border_style="magenta"))
 
-    # Per-family breakdown for context.
+    # Per-family breakdown — shows where each estimator wins/loses.
     console.print()
-    console.rule("[dim]Per-family mean |error|[/]", style="dim")
-    groups = sorted({r["metric_group"] for r in errors_accum})
+    console.rule("[dim]Per-family mean |error| (contributing rows only)[/]",
+                 style="dim")
     g_tbl = Table(show_header=True, header_style="bold", border_style="grey50")
     g_tbl.add_column("Family", style="bright_white")
     for lbl in EST_LABELS:
         g_tbl.add_column(lbl, justify="right")
     g_tbl.add_column("N", justify="right", style="dim")
-    for g in groups:
-        rows = [r for r in errors_accum if r["metric_group"] == g]
-        vals = {lbl: np.nanmean([r[lbl] for r in rows]) for lbl in EST_LABELS}
-        n = len(rows)
-        finite = [v for v in vals.values() if np.isfinite(v)]
-        best_v = min(finite) if finite else None
-        worst_v = max(finite) if finite else None
-        cells = [g]
-        for lbl in EST_LABELS:
-            v = vals[lbl]
-            if not np.isfinite(v):
-                cells.append(Text("—", style="dim"))
-            elif v == best_v and best_v != worst_v:
-                cells.append(Text(f"{v:.4f}", style="bold green"))
-            elif v == worst_v and worst_v != best_v:
-                cells.append(Text(f"{v:.4f}", style="red"))
-            else:
-                cells.append(Text(f"{v:.4f}"))
-        cells.append(str(n))
+    for g in sorted(by_group):
+        rows = by_group[g]
+        vals = {lbl: float(np.mean([r[lbl] for r in rows])) for lbl in EST_LABELS}
+        lo, hi = min(vals.values()), max(vals.values())
+        cells = [g] + [_styled(vals[lbl], lo, hi) for lbl in EST_LABELS]
+        cells.append(str(len(rows)))
         g_tbl.add_row(*cells)
     console.print(g_tbl)
 
