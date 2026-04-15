@@ -278,6 +278,11 @@ def main():
 
     fBm_cases = [(f, ci) for f, ci in cases if ci["C1"] == 0]
     fif_cases = [(f, ci) for f, ci in cases if ci["C1"] != 0]
+    # Continuous-field metrics (β, SF, Haar) live only in the canonical .nc;
+    # _mt_* threshold variants don't recompute them. Include both FIF and
+    # canonical fBm — fBm just has K(q)=0, so the same theory formulas apply.
+    continuous_cases = [(f, ci) for f, ci in cases
+                        if ci["threshold_kind"] == "canonical"]
 
     errors_accum = []
 
@@ -294,10 +299,10 @@ def main():
     toc = Table.grid(padding=(0, 2))
     toc.add_column(style="dim")
     toc.add_column()
-    toc.add_row("§1", "FIF  — Power spectrum β")
-    toc.add_row("§2", "FIF  — Structure function ξ_sf(q)")
-    toc.add_row("§3", "FIF  — Haar fluctuation ξ_h(q)")
-    toc.add_row("§4", "fBm  — Rényi dimensions D_q (selected q, box + sandbox)")
+    toc.add_row("§1", "FIF + fBm  — Power spectrum β")
+    toc.add_row("§2", "FIF + fBm  — Structure function ξ_sf(q)")
+    toc.add_row("§3", "FIF + fBm  — Haar fluctuation ξ_h(q)")
+    toc.add_row("§4", "fBm        — Rényi dimensions D_q (selected q, box + sandbox)")
     toc.add_row("§5", "Summary — mean |error| across all exponents")
     console.print(Panel(toc, title="Contents", border_style="dim"))
     console.print()
@@ -305,9 +310,10 @@ def main():
     # -----------------------------------------------------------------------
     # §1 — spectrum
     # -----------------------------------------------------------------------
-    console.rule("[bold cyan]§1 — FIF: Power spectrum β[/]", style="cyan")
-    t = make_table("β = 1 + 2H − K(2)")
-    for path, ci in fif_cases:
+    console.rule("[bold cyan]§1 — Power spectrum β  (FIF + fBm canonical)[/]",
+                 style="cyan")
+    t = make_table("β = 1 + 2H − K(2)   (K=0 for fBm)")
+    for path, ci in continuous_cases:
         with xr.open_dataset(path) as ds:
             est = measured_spectrum(ds)
         th = theory_spectrum(ci["H"], ci["C1"], ci["alpha"])
@@ -319,10 +325,11 @@ def main():
     # -----------------------------------------------------------------------
     # §2 — structure function ξ_sf(q)
     # -----------------------------------------------------------------------
-    console.rule("[bold cyan]§2 — FIF: Structure function ξ_sf(q)[/]", style="cyan")
-    t = make_table("ξ_sf(q) = qH − K(q)")
+    console.rule("[bold cyan]§2 — Structure function ξ_sf(q)  (FIF + fBm canonical)[/]",
+                 style="cyan")
+    t = make_table("ξ_sf(q) = qH − K(q)   (K=0 for fBm)")
     prev_case = None
-    for path, ci in fif_cases:
+    for path, ci in continuous_cases:
         lbl = case_label(ci)
         with xr.open_dataset(path) as ds:
             for q in SF_HAAR_ORDERS:
@@ -339,10 +346,11 @@ def main():
     # -----------------------------------------------------------------------
     # §3 — Haar fluctuation ξ_h(q)
     # -----------------------------------------------------------------------
-    console.rule("[bold cyan]§3 — FIF: Haar fluctuation ξ_h(q)[/]", style="cyan")
-    t = make_table("ξ_h(q) = qH − K(q)")
+    console.rule("[bold cyan]§3 — Haar fluctuation ξ_h(q)  (FIF + fBm canonical)[/]",
+                 style="cyan")
+    t = make_table("ξ_h(q) = qH − K(q)   (K=0 for fBm)")
     prev_case = None
-    for path, ci in fif_cases:
+    for path, ci in continuous_cases:
         lbl = case_label(ci)
         with xr.open_dataset(path) as ds:
             for q in SF_HAAR_ORDERS:
