@@ -1,15 +1,25 @@
 """Finite-size convergence of three linear scaling functions.
 
-For grid sizes 256..16384 in powers of 2, generate H=0.5 fBm fields with
-total-pixel budget held constant (= N_MAX² per size):
-    256:  4096    2048:   64    16384: 1
-    512:  1024    4096:   16
-    1024:  256    8192:    4
+For grid sizes 256..16384 in powers of 2, generate H=0.5 fBm fields.
+Design invariant: every chunk contains N_max² = 268M pixels, and every
+size has exactly N_CHUNKS = 10 chunks. Total pixels per size is then
+10 × N_max² identically, so:
 
-Per size: split fields into ≤10 chunks (exactly 10 where possible,
-fewer if total_fields < 10). For each chunk, generate (or load) the
-fBm fields, threshold at zero (the distributional mean for fBm), and
-compute three scaling functions over the chunk:
+    fpc        = (N_max / N)²
+    total_fld  = N_CHUNKS × fpc
+
+    N       fpc   total fields   n_chunks
+    256    4096      40960           10
+    512    1024      10240           10
+    1024    256       2560           10
+    2048     64        640           10
+    4096     16        160           10
+    8192      4         40           10
+    16384     1         10           10
+
+For each chunk, generate (or load) the fBm fields, threshold at zero
+(the distributional mean for fBm), and compute three scaling functions
+over the chunk:
 
     - area size distribution         (bin counts: linear over fields)
     - order-1 structure function     (per-field, averaged within chunk)
@@ -25,7 +35,6 @@ Results → analysis-results/finite_size/{N}.nc
 
 import argparse
 import gc
-import math
 import os
 import time
 
@@ -40,11 +49,10 @@ scaleinvariance.set_numerical_precision("float32")
 
 N_MAX = 16384
 SIZES = [256, 512, 1024, 2048, 4096, 8192, N_MAX]
-TOTAL_PIXELS = N_MAX * N_MAX  # field-pixels per size, held constant
 
 H_VALUE = 0.5
 THRESHOLD = 0.0          # distributional mean for fBm
-MAX_CHUNKS = 10
+N_CHUNKS = 10            # identical across sizes; each chunk = N_max² pixels
 N_AREA_BINS = 50
 N_SF_LAGS = 50
 N_RENYI_BINS = 50
@@ -56,20 +64,17 @@ RENYI_POINT_REDUCTION = 100
 # Planning
 # ---------------------------------------------------------------------------
 
+def fields_per_chunk(N):
+    """(N_max/N)² — each chunk contains N_max² pixels."""
+    return (N_MAX // N) ** 2
+
+
 def fields_for_size(N):
-    return max(1, TOTAL_PIXELS // (N * N))
+    return N_CHUNKS * fields_per_chunk(N)
 
 
-def chunk_plan(total_fields):
-    """Return (n_chunks, fields_per_chunk).
-
-    Target n_chunks = min(total, MAX_CHUNKS) with fields/chunk as small
-    as possible to maximise the number of accumulation steps.
-    """
-    n_target = min(total_fields, MAX_CHUNKS)
-    fpc = math.ceil(total_fields / n_target)
-    n_chunks = math.ceil(total_fields / fpc)
-    return n_chunks, fpc
+def chunk_plan(N):
+    return N_CHUNKS, fields_per_chunk(N)
 
 
 # ---------------------------------------------------------------------------
@@ -150,8 +155,8 @@ def compute_chunk_metrics(fields, area_edges, lags):
 # ---------------------------------------------------------------------------
 
 def process_size(N, fields_dir, results_dir):
-    total_fields = fields_for_size(N)
-    n_chunks, fpc = chunk_plan(total_fields)
+    n_chunks, fpc = chunk_plan(N)
+    total_fields = n_chunks * fpc
     print(f"\n[{N}] total_fields={total_fields}, fpc={fpc}, n_chunks={n_chunks}",
           flush=True)
 
