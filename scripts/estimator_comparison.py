@@ -257,7 +257,8 @@ def add_row(table, case, metric, theory, estimates, errors_accum, meta):
     table.add_row(case, metric, theory_text, *cells)
     # Accumulate errors for final summary.
     row = {"metric_group": meta["group"], "metric": metric, "case": case,
-           "theory": theory}
+           "theory": theory, "q": meta.get("q"),
+           "is_fbm": meta.get("is_fbm", False)}
     for lbl, e in zip(EST_LABELS, estimates):
         err = abs(e - theory) if (e is not None and np.isfinite(e)) else np.nan
         row[lbl] = err
@@ -318,7 +319,8 @@ def main():
             est = measured_spectrum(ds)
         th = theory_spectrum(ci["H"], ci["C1"], ci["alpha"])
         add_row(t, case_label(ci), "β", th, est, errors_accum,
-                {"group": "spectrum"})
+                {"group": "spectrum", "q": None,
+                 "is_fbm": ci["C1"] == 0})
     console.print(t)
     console.print()
 
@@ -337,7 +339,8 @@ def main():
                 th = theory_sf(q, ci["H"], ci["C1"], ci["alpha"])
                 disp = lbl if lbl != prev_case else ""
                 add_row(t, disp, f"ξ_sf(q={_g(q)})", th, est, errors_accum,
-                        {"group": "structure_func"})
+                        {"group": "structure_func", "q": float(q),
+                         "is_fbm": ci["C1"] == 0})
                 prev_case = lbl
         t.add_section()
     console.print(t)
@@ -358,7 +361,8 @@ def main():
                 th = theory_haar(q, ci["H"], ci["C1"], ci["alpha"])
                 disp = lbl if lbl != prev_case else ""
                 add_row(t, disp, f"ξ_h(q={_g(q)})", th, est, errors_accum,
-                        {"group": "haar"})
+                        {"group": "haar", "q": float(q),
+                         "is_fbm": ci["C1"] == 0})
                 prev_case = lbl
         t.add_section()
     console.print(t)
@@ -385,20 +389,26 @@ def main():
                 if in_table:
                     disp = lbl if lbl != prev_case else ""
                     add_row(t, disp, f"D_q(sandbox, q={_g(q)})", th, est_s,
-                            errors_accum, {"group": "renyi_sandbox"})
+                            errors_accum,
+                            {"group": "renyi_sandbox", "q": float(q),
+                             "is_fbm": True})
                     add_row(t, "", f"D_q(box,    q={_g(q)})", th, est_b,
-                            errors_accum, {"group": "renyi_box"})
+                            errors_accum,
+                            {"group": "renyi_box", "q": float(q),
+                             "is_fbm": True})
                     prev_case = lbl
                 else:
                     # still accumulate for the summary
                     errors_accum.append({"metric_group": "renyi_sandbox",
                                          "metric": f"D_q(sandbox,q={_g(q)})",
-                                         "case": lbl, "theory": th,
+                                         "case": lbl, "theory": th, "q": float(q),
+                                         "is_fbm": True,
                                          **{lbl_: (abs(e - th) if (e is not None and np.isfinite(e)) else np.nan)
                                             for lbl_, e in zip(EST_LABELS, est_s or [None] * 5)}})
                     errors_accum.append({"metric_group": "renyi_box",
                                          "metric": f"D_q(box,q={_g(q)})",
-                                         "case": lbl, "theory": th,
+                                         "case": lbl, "theory": th, "q": float(q),
+                                         "is_fbm": True,
                                          **{lbl_: (abs(e - th) if (e is not None and np.isfinite(e)) else np.nan)
                                             for lbl_, e in zip(EST_LABELS, est_b or [None] * 5)}})
         t.add_section()
@@ -482,6 +492,63 @@ def main():
         cells.append(str(len(rows)))
         g_tbl.add_row(*cells)
     console.print(g_tbl)
+
+    # Same breakdown, but restricted to orders 1 and 2 for SF/Haar/Rényi.
+    # Spectrum is kept as-is since β has no q choice.
+    target_qs = (1.0, 2.0)
+    def _q12(r):
+        if r["metric_group"] == "spectrum":
+            return True
+        q = r.get("q")
+        if q is None:
+            return False
+        return any(abs(q - t) < 1e-6 for t in target_qs)
+
+    q12 = [r for r in contributing if _q12(r)]
+    by_group_q12 = {}
+    for r in q12:
+        by_group_q12.setdefault(r["metric_group"], []).append(r)
+
+    console.print()
+    console.rule("[dim]Per-family mean |error| — orders 1 & 2 only "
+                 "(β kept; SF/Haar/Rényi restricted to q ∈ {1, 2})[/]",
+                 style="dim")
+    g_tbl2 = Table(show_header=True, header_style="bold", border_style="grey50")
+    g_tbl2.add_column("Family", style="bright_white")
+    for lbl in EST_LABELS:
+        g_tbl2.add_column(lbl, justify="right")
+    g_tbl2.add_column("N", justify="right", style="dim")
+    for g in sorted(by_group_q12):
+        rows = by_group_q12[g]
+        vals = {lbl: float(np.mean([r[lbl] for r in rows])) for lbl in EST_LABELS}
+        lo, hi = min(vals.values()), max(vals.values())
+        cells = [g] + [_styled(vals[lbl], lo, hi) for lbl in EST_LABELS]
+        cells.append(str(len(rows)))
+        g_tbl2.add_row(*cells)
+    console.print(g_tbl2)
+
+    # Same breakdown, but restricted to fBm (C1 = 0) cases only.
+    fbm_rows = [r for r in contributing if r.get("is_fbm")]
+    by_group_fbm = {}
+    for r in fbm_rows:
+        by_group_fbm.setdefault(r["metric_group"], []).append(r)
+
+    console.print()
+    console.rule("[dim]Per-family mean |error| — fBm only (C1 = 0)[/]",
+                 style="dim")
+    g_tbl3 = Table(show_header=True, header_style="bold", border_style="grey50")
+    g_tbl3.add_column("Family", style="bright_white")
+    for lbl in EST_LABELS:
+        g_tbl3.add_column(lbl, justify="right")
+    g_tbl3.add_column("N", justify="right", style="dim")
+    for g in sorted(by_group_fbm):
+        rows = by_group_fbm[g]
+        vals = {lbl: float(np.mean([r[lbl] for r in rows])) for lbl in EST_LABELS}
+        lo, hi = min(vals.values()), max(vals.values())
+        cells = [g] + [_styled(vals[lbl], lo, hi) for lbl in EST_LABELS]
+        cells.append(str(len(rows)))
+        g_tbl3.add_row(*cells)
+    console.print(g_tbl3)
 
 
 if __name__ == "__main__":
