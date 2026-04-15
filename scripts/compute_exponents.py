@@ -13,7 +13,12 @@ import scaleinvariance
 import xarray as xr
 
 scaleinvariance.set_numerical_precision('float32')
-scaleinvariance.set_device('cuda')
+
+# Per-size configuration: number of realizations to load and backend device.
+SIZE_CONFIG = {
+    4096: {"n_realizations": 128, "device": "cuda"},
+    8192: {"n_realizations": 32, "device": "cuda"},
+}
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -149,9 +154,9 @@ def compute_box_renyi(binary_fields, N):
     return result
 
 
-def compute_ind_corr_dim_largest(binary_fields, N):
+def compute_ind_corr_dim_largest(binary_fields, N, filled=True, prefix="ind_corr_dim"):
     """Individual correlation dimension of the largest cloud, averaged."""
-    dim_name = "ind_corr_dim_bin"
+    dim_name = f"{prefix}_bin"
     all_C_l = []
     ref_radii = None
     ref_len = None
@@ -160,6 +165,7 @@ def compute_ind_corr_dim_largest(binary_fields, N):
             _, _, radii, C_l = objscale.individual_correlation_dimension(
                 field, n=1, minlength=2, maxlength=N // 2,
                 return_C_l=True, nbins=50, point_reduction_factor=10,
+                filled=filled,
             )
             if ref_radii is None:
                 ref_radii = radii
@@ -172,8 +178,8 @@ def compute_ind_corr_dim_largest(binary_fields, N):
         return {}
     mean_C_l = np.mean(all_C_l, axis=0)
     return {
-        "ind_corr_dim_x": xr.Variable(dim_name, ref_radii),
-        "ind_corr_dim_y": xr.Variable(dim_name, mean_C_l),
+        f"{prefix}_x": xr.Variable(dim_name, ref_radii),
+        f"{prefix}_y": xr.Variable(dim_name, mean_C_l),
     }
 
 
@@ -190,20 +196,18 @@ def compute_size_dist(binary_fields, variable, prefix):
     }
 
 
-def compute_spectrum(files, N):
+def compute_spectrum(raw_fields, N):
     """1D power spectrum along axis=0, averaged over realizations."""
     dim_name = "spectrum_bin"
     all_psd = []
     ref_freq = None
-    for f in files:
-        field = np.load(f)
-        freq, psd = scaleinvariance.spectral_analysis(
+    for field in raw_fields:
+        freq, psd = scaleinvariance.power_spectrum_binned(
             field, axis=0, nbins=50, min_wavelength=2, max_wavelength=N,
         )
         if ref_freq is None:
             ref_freq = freq
         all_psd.append(psd)
-        del field
     mean_psd = np.mean(all_psd, axis=0)
     return {
         "spectrum_x": xr.Variable(dim_name, ref_freq),
@@ -211,48 +215,78 @@ def compute_spectrum(files, N):
     }
 
 
-def compute_structure_func(files, N):
-    """First-order structure function along axis=0, averaged over realizations."""
-    dim_name = "structure_func_bin"
+def compute_structure_func(raw_fields, N, order=1, prefix="structure_func"):
+    """Structure function at given order along axis=0, averaged over realizations."""
+    dim_name = f"{prefix}_bin"
     lags = np.unique(np.geomspace(2, N // 2, 50).astype(int))
     all_sf = []
     ref_lags = None
-    for f in files:
-        field = np.load(f)
-        lag_vals, sf = scaleinvariance.structure_function_analysis(
-            field, order=1, axis=0, max_sep=N // 2, lags=lags,
+    for field in raw_fields:
+        lag_vals, sf = scaleinvariance.structure_function(
+            field, order=order, axis=0, max_sep=N // 2, lags=lags,
         )
         if ref_lags is None:
             ref_lags = lag_vals
         all_sf.append(sf)
-        del field
     mean_sf = np.mean(all_sf, axis=0)
     return {
-        "structure_func_x": xr.Variable(dim_name, ref_lags),
-        "structure_func_y": xr.Variable(dim_name, mean_sf),
+        f"{prefix}_x": xr.Variable(dim_name, ref_lags),
+        f"{prefix}_y": xr.Variable(dim_name, mean_sf),
     }
 
 
-def compute_haar(files, N):
-    """First-order Haar fluctuation along axis=0, averaged over realizations."""
-    dim_name = "haar_bin"
+def compute_haar(raw_fields, N, order=1, prefix="haar"):
+    """Haar fluctuation at given order along axis=0, averaged over realizations."""
+    dim_name = f"{prefix}_bin"
     lags = np.unique(np.geomspace(2, N // 2, 50).astype(int))
     all_haar = []
     ref_lags = None
-    for f in files:
-        field = np.load(f)
-        lag_vals, haar = scaleinvariance.haar_fluctuation_analysis(
-            field, order=1, axis=0, max_sep=N // 2, lags=lags,
+    for field in raw_fields:
+        lag_vals, haar = scaleinvariance.haar_fluctuation(
+            field, order=order, axis=0, max_sep=N // 2, lags=lags,
         )
         if ref_lags is None:
             ref_lags = lag_vals
         all_haar.append(haar)
-        del field
     mean_haar = np.mean(all_haar, axis=0)
     return {
-        "haar_x": xr.Variable(dim_name, ref_lags),
-        "haar_y": xr.Variable(dim_name, mean_haar),
+        f"{prefix}_x": xr.Variable(dim_name, ref_lags),
+        f"{prefix}_y": xr.Variable(dim_name, mean_haar),
     }
+
+
+# ---------------------------------------------------------------------------
+# Multi-threshold / multi-order configuration
+# ---------------------------------------------------------------------------
+
+# Extra SF/Haar orders to compute alongside canonical order=1.
+SF_HAAR_ORDERS_NEW = [0.5, 1.5, 2.0, 2.5, 3.0]
+
+# FIF thresholds: <f^q> ensemble moments (q=1 skipped, = canonical; q=2 dropped).
+FIF_MOMENTS = [0.5, 1.5]
+
+# fBm thresholds: ensemble percentiles (p=50 skipped, = canonical = 0).
+FBM_PERCENTILES = [20, 80]
+
+
+def ensemble_fif_moments(raw_fields, q_values):
+    """Ensemble moments <f^q> = (1/N_total) * sum over all fields of sum(f^q)."""
+    total_n = sum(f.size for f in raw_fields)
+    thresholds = []
+    for q in q_values:
+        s = 0.0
+        for field in raw_fields:
+            s += float(np.sum(field.astype(np.float64) ** q))
+        thresholds.append(s / total_n)
+    return thresholds
+
+
+def ensemble_fbm_percentiles(raw_fields, percentiles):
+    """Ensemble percentiles computed on all samples concatenated."""
+    all_samples = np.concatenate([f.ravel() for f in raw_fields])
+    result = np.percentile(all_samples, percentiles)
+    del all_samples
+    return [float(v) for v in np.atleast_1d(result)]
 
 
 # ---------------------------------------------------------------------------
@@ -291,7 +325,10 @@ EXPONENTS = [
      "binary"),
 
     ("ind_corr_dim_y",
-     lambda fields, N: compute_ind_corr_dim_largest(fields, N),
+     lambda fields, N: compute_ind_corr_dim_largest(fields, N, filled=True, prefix="ind_corr_dim"),
+     "binary"),
+    ("ind_corr_dim_unfilled_y",
+     lambda fields, N: compute_ind_corr_dim_largest(fields, N, filled=False, prefix="ind_corr_dim_unfilled"),
      "binary"),
     ("size_dist_area_good",
      lambda fields, N: compute_size_dist(fields, "area", "size_dist_area"),
@@ -306,99 +343,152 @@ EXPONENTS = [
      lambda fields, N: compute_size_dist(fields, "nested perimeter", "size_dist_nested_perim"),
      "binary"),
     ("spectrum_y",
-     lambda files, N: compute_spectrum(files, N),
+     lambda fields, N: compute_spectrum(fields, N),
      "raw"),
     ("structure_func_y",
-     lambda files, N: compute_structure_func(files, N),
+     lambda fields, N: compute_structure_func(fields, N, order=1, prefix="structure_func"),
      "raw"),
     ("haar_y",
-     lambda files, N: compute_haar(files, N),
+     lambda fields, N: compute_haar(fields, N, order=1, prefix="haar"),
      "raw"),
 ]
+
+# Append additional SF/Haar orders with `_order_q{val}` suffix.
+for _q in SF_HAAR_ORDERS_NEW:
+    _label = f"q{_q:g}"
+    _sf_prefix = f"structure_func_order_{_label}"
+    EXPONENTS.append((
+        f"{_sf_prefix}_y",
+        lambda fields, N, _q=_q, _p=_sf_prefix: compute_structure_func(fields, N, order=_q, prefix=_p),
+        "raw",
+    ))
+    _h_prefix = f"haar_order_{_label}"
+    EXPONENTS.append((
+        f"{_h_prefix}_y",
+        lambda fields, N, _q=_q, _p=_h_prefix: compute_haar(fields, N, order=_q, prefix=_p),
+        "raw",
+    ))
 
 
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
-def process_param_set(key, files, size, results_dir):
-    """Process one parameter set: compute missing exponents, save to .nc."""
-    files = files[:N_REALIZATIONS]
-    H, alpha, C1 = parse_filename(files[0])
-    threshold = 0.0 if C1 == 0 else 1.0
-    N = size
-    path = nc_path(results_dir, size, key)
-    done = existing_vars(path)
+def _run_steps(needed, fields, N, path, attrs, label_tag, step_state, total):
+    """Compute each (check_var, compute_fn) entry, save, and print progress."""
+    for check_var, compute_fn in needed:
+        step_state[0] += 1
+        label = check_var.rsplit("_", 1)[0]
+        print(f"  [{label_tag}] {step_state[0]}/{total} {label}...", end="", flush=True)
+        t0 = time.time()
+        new_vars = compute_fn(fields, N)
+        if new_vars:
+            save_to_nc(path, new_vars, attrs)
+            print(f" {time.time() - t0:.1f}s", flush=True)
+        else:
+            print(f" skipped", flush=True)
 
-    # Determine which exponents need computing
+
+def _split_needed(done):
+    """Split EXPONENTS into (binary, raw) entries not yet present in `done`."""
     needed_binary = []
     needed_raw = []
     for check_var, compute_fn, needs in EXPONENTS:
         if check_var in done:
             continue
-        if needs == "binary":
-            needed_binary.append((check_var, compute_fn))
-        else:
-            needed_raw.append((check_var, compute_fn))
+        (needed_binary if needs == "binary" else needed_raw).append((check_var, compute_fn))
+    return needed_binary, needed_raw
 
-    if not needed_binary and not needed_raw:
+
+def process_param_set(key, files, size, results_dir, n_realizations):
+    """Process one parameter set: canonical .nc plus per-threshold _mt_* files."""
+    files = files[:n_realizations]
+    H, alpha, C1 = parse_filename(files[0])
+    is_fif = (C1 != 0)
+    canonical_threshold = 1.0 if is_fif else 0.0
+    N = size
+
+    # Canonical work
+    canonical_path = nc_path(results_dir, size, key)
+    canon_binary, canon_raw = _split_needed(existing_vars(canonical_path))
+
+    # Threshold variants
+    if is_fif:
+        thr_specs = [(f"{key}_mt_q{q:g}", q, "moment") for q in FIF_MOMENTS]
+    else:
+        thr_specs = [(f"{key}_mt_p{p}", p, "percentile") for p in FBM_PERCENTILES]
+
+    thr_work = []  # list of (thr_key, path, param, kind, needed_binary)
+    for thr_key, thr_param, kind in thr_specs:
+        thr_path = nc_path(results_dir, size, thr_key)
+        needed_b, _ = _split_needed(existing_vars(thr_path))
+        if needed_b:
+            thr_work.append((thr_key, thr_path, thr_param, kind, needed_b))
+
+    if not canon_binary and not canon_raw and not thr_work:
         print(f"  [{key}] All exponents already computed, skipping")
         return
 
-    # Global attributes
-    attrs = dict(
-        H=H, C1=C1, threshold=threshold,
+    total = len(canon_binary) + len(canon_raw) + sum(len(w[4]) for w in thr_work)
+    step_state = [0]
+
+    # Load raw fields once.
+    print(f"  [{key}] loading {len(files)} raw fields...", flush=True)
+    t_load = time.time()
+    raw_fields = [np.load(f).astype(np.float32, copy=False) for f in files]
+    print(f"  [{key}] loaded in {time.time() - t_load:.1f}s", flush=True)
+
+    canon_attrs = dict(
+        H=H, C1=C1, threshold=canonical_threshold,
         grid_size=N, n_realizations=len(files),
     )
     if alpha is not None:
-        attrs["alpha"] = alpha
+        canon_attrs["alpha"] = alpha
 
-    total = len(needed_binary) + len(needed_raw)
-    step = 0
-
-    # Load and compute binary exponents
-    if needed_binary:
-        binary_fields = []
-        for f in files:
-            field = np.load(f)
-            binary_fields.append((field > threshold).astype(np.float32))
-            del field
-
-        for check_var, compute_fn in needed_binary:
-            step += 1
-            label = check_var.rsplit("_", 1)[0]
-            print(f"  [{key}] {step}/{total} {label}...", end="", flush=True)
-            t0 = time.time()
-            new_vars = compute_fn(binary_fields, N)
-            if new_vars:
-                save_to_nc(path, new_vars, attrs)
-                print(f" {time.time() - t0:.1f}s", flush=True)
-            else:
-                print(f" skipped", flush=True)
+    # Canonical binary exponents.
+    if canon_binary:
+        binary_fields = [(f > canonical_threshold).astype(np.float32) for f in raw_fields]
+        _run_steps(canon_binary, binary_fields, N, canonical_path, canon_attrs,
+                   key, step_state, total)
         del binary_fields
 
-    # Compute raw/continuous exponents
-    if needed_raw:
-        for check_var, compute_fn in needed_raw:
-            step += 1
-            label = check_var.rsplit("_", 1)[0]
-            print(f"  [{key}] {step}/{total} {label}...", end="", flush=True)
-            t0 = time.time()
-            new_vars = compute_fn(files, N)
-            if new_vars:
-                save_to_nc(path, new_vars, attrs)
-                print(f" {time.time() - t0:.1f}s", flush=True)
-            else:
-                print(f" skipped", flush=True)
+    # Canonical raw exponents.
+    if canon_raw:
+        _run_steps(canon_raw, raw_fields, N, canonical_path, canon_attrs,
+                   key, step_state, total)
 
+    # Threshold variants.
+    if thr_work:
+        params_all = [s[1] for s in thr_specs]
+        if is_fif:
+            thr_vals_all = ensemble_fif_moments(raw_fields, params_all)
+        else:
+            thr_vals_all = ensemble_fbm_percentiles(raw_fields, params_all)
+        thr_val_map = {p: v for (_, p, _), v in zip(thr_specs, thr_vals_all)}
+        print(f"  [{key}] ensemble thresholds: " +
+              ", ".join(f"{p}->{thr_val_map[p]:.4g}" for p in params_all), flush=True)
 
-N_REALIZATIONS = 128  # max number of fields to load per parameter set
+        for thr_key, thr_path, thr_param, kind, needed_b in thr_work:
+            threshold = thr_val_map[thr_param]
+            attrs = dict(
+                H=H, C1=C1, threshold=threshold,
+                threshold_kind=kind, threshold_param=thr_param,
+                grid_size=N, n_realizations=len(files),
+            )
+            if alpha is not None:
+                attrs["alpha"] = alpha
+            binary_fields = [(f > threshold).astype(np.float32) for f in raw_fields]
+            _run_steps(needed_b, binary_fields, N, thr_path, attrs,
+                       thr_key, step_state, total)
+            del binary_fields
+
+    del raw_fields
 
 
 def main():
     parser = argparse.ArgumentParser(description="Compute scaling exponents")
-    parser.add_argument("--size", type=int, nargs="*", default=None,
-                        help="Grid sizes to process (default: all found)")
+    parser.add_argument("--size", type=int, required=True, choices=sorted(SIZE_CONFIG),
+                        help="Grid size to process (one of: %(choices)s)")
     parser.add_argument("--params", type=str, nargs="*", default=None,
                         help="Specific parameter sets to process (e.g. H0.3_C10)")
     parser.add_argument("--output-dir", default="output",
@@ -407,32 +497,28 @@ def main():
                         help="Results output directory (default: analysis-results)")
     args = parser.parse_args()
 
-    # Discover available sizes
-    if args.size:
-        sizes = args.size
-    else:
-        sizes = sorted(
-            int(d) for d in os.listdir(args.output_dir)
-            if os.path.isdir(os.path.join(args.output_dir, d)) and d.isdigit()
-        )
+    size = args.size
+    cfg = SIZE_CONFIG[size]
+    scaleinvariance.set_device(cfg["device"])
+    n_realizations = cfg["n_realizations"]
 
-    for size in sizes:
-        print(f"\n=== Grid size: {size} ===")
-        param_sets = discover_param_sets(args.output_dir, size)
-        if not param_sets:
-            continue
+    print(f"\n=== Grid size: {size} (device={cfg['device']}, n_realizations={n_realizations}) ===")
+    param_sets = discover_param_sets(args.output_dir, size)
+    if not param_sets:
+        print("\nDone.")
+        return
 
-        # Filter to requested params if specified
-        if args.params:
-            param_sets = {k: v for k, v in param_sets.items() if k in args.params}
+    # Filter to requested params if specified
+    if args.params:
+        param_sets = {k: v for k, v in param_sets.items() if k in args.params}
 
-        keys = sorted(param_sets)
-        t_size_start = time.time()
-        for ki, key in enumerate(keys):
-            process_param_set(key, param_sets[key], size, args.results_dir)
-            elapsed = time.time() - t_size_start
-            eta = elapsed / (ki + 1) * (len(keys) - ki - 1)
-            print(f"  [{key}] Done ({elapsed:.0f}s elapsed, ~{eta:.0f}s remaining for size {size})", flush=True)
+    keys = sorted(param_sets)
+    t_size_start = time.time()
+    for ki, key in enumerate(keys):
+        process_param_set(key, param_sets[key], size, args.results_dir, n_realizations)
+        elapsed = time.time() - t_size_start
+        eta = elapsed / (ki + 1) * (len(keys) - ki - 1)
+        print(f"  [{key}] Done ({elapsed:.0f}s elapsed, ~{eta:.0f}s remaining for size {size})", flush=True)
 
     print("\nDone.")
 
