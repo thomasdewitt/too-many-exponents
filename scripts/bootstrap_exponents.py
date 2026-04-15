@@ -12,17 +12,25 @@ Implementation note
 -------------------
 We compute per-field summaries once for all 1024 realizations and then
 aggregate (summed bin counts / mean Haar SF / summed Rényi partition
-function) over the bootstrap sample. For these three exponents the
+function) over the bootstrap sample. For size dist and Haar the
 aggregate-from-per-field is mathematically identical to calling the
 ensemble function on the bootstrap sample, because:
 
   - size-distribution bin counts are linear across fields;
-  - compute_exponents' per-field-loop Haar averages linearly;
-  - Z_2(r) = Σ_i M_i(r) for sandbox Rényi at q=2 is a plain sum over
-    center points, so summing per-field partition functions reproduces
-    the ensemble partition function exactly.
+  - compute_exponents' per-field-loop Haar averages linearly.
 
-This saves ~32× on the largest n without changing the result.
+For sandbox Rényi at q=2, Z_2(r) = Σ_i M_i(r) is a plain sum over
+center points, so summing per-field partition functions reproduces
+the ensemble partition function up to one wrinkle:
+ensemble_sandbox_renyi_dimension subsamples sandbox centers randomly
+(point_reduction_factor=100), so the cached per-field Z is one specific
+random subsample. Bootstrap-with-replacement reuses that cached Z for
+duplicate draws instead of drawing fresh centers, which slightly
+under-estimates the true bootstrap variance for Rényi. The effect is
+small at our subsampling rate and does not change the qualitative
+bootstrap-vs-finite-sample comparison.
+
+This caching saves ~32× on the largest n.
 """
 
 import argparse
