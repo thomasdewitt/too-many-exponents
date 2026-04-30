@@ -4,18 +4,28 @@ For each .nc in analysis-results/4096/, fit measured exponents with five
 scale-range estimators (central 90%, 75%, 50%, 25% of log-range plus a
 central finite-difference), compare to known theoretical values, and
 print per-family tables plus a final mean-absolute-error summary.
+
+For each fitting window we also report the *spread* of pointwise
+log-log local slopes inside the window (std of d log y / d log x). The
+spread is a curvature-of-the-scaling-function probe: 0 if the curve is
+truly linear in log-log over the window, growing as it bends. The
+script's final scatter plot tests whether spread can serve as a proxy
+for the discretization-bias magnitude.
 """
 
 import glob
 import os
 import warnings
 
+import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
+
+from colors import PALETTE
 
 RESULTS_DIR = "analysis-results/4096"
 
@@ -60,28 +70,40 @@ def theory_renyi(H):
 # Slope fitting
 # ---------------------------------------------------------------------------
 
-def _slope_linreg(log_x, log_y, fraction):
+def _slope_spread_linreg(log_x, log_y, fraction):
+    """Returns (slope, spread). Spread = std of pointwise local log-log
+    slopes inside the fit window. NaN if window has < 3 points."""
     lo, hi = log_x.min(), log_x.max()
     c = 0.5 * (lo + hi)
     half = 0.5 * (hi - lo) * fraction
     mask = (log_x >= c - half) & (log_x <= c + half)
     if mask.sum() < 2:
-        return np.nan
-    slope, _ = np.polyfit(log_x[mask], log_y[mask], 1)
-    return slope
+        return np.nan, np.nan
+    x_in, y_in = log_x[mask], log_y[mask]
+    order = np.argsort(x_in)
+    x_in, y_in = x_in[order], y_in[order]
+    slope, _ = np.polyfit(x_in, y_in, 1)
+    if len(x_in) < 3:
+        return float(slope), np.nan
+    local = np.diff(y_in) / np.diff(x_in)
+    return float(slope), float(np.std(local, ddof=1))
 
 
-def _slope_center(log_x, log_y):
+def _slope_spread_center(log_x, log_y):
+    """Two-point center finite difference. Spread is undefined (one slope)."""
     c = 0.5 * (log_x.min() + log_x.max())
     order = np.argsort(np.abs(log_x - c))
     i, j = sorted(order[:2])
     dx = log_x[j] - log_x[i]
-    return (log_y[j] - log_y[i]) / dx if dx != 0 else np.nan
+    if dx == 0:
+        return np.nan, np.nan
+    return float((log_y[j] - log_y[i]) / dx), np.nan
 
 
 def estimate_slopes(log_x, log_y):
-    return [_slope_linreg(log_x, log_y, f) for f in FRACTIONS] + [
-        _slope_center(log_x, log_y)
+    """List of (slope, spread) tuples per estimator."""
+    return [_slope_spread_linreg(log_x, log_y, f) for f in FRACTIONS] + [
+        _slope_spread_center(log_x, log_y)
     ]
 
 
@@ -107,7 +129,7 @@ def measured_spectrum(ds):
     d = _curve(ds, "spectrum_x", "spectrum_y")
     if d is None:
         return None
-    return [-s for s in estimate_slopes(*d)]
+    return [(-s, sp) for s, sp in estimate_slopes(*d)]
 
 
 def measured_sf(ds, q):
@@ -141,7 +163,7 @@ def measured_sandbox(ds, q):
     d = _curve(ds, "sandbox_renyi_open_x", yname)
     if d is None:
         return None
-    return [s / (q - 1) for s in estimate_slopes(*d)]
+    return [(s / (q - 1), sp / abs(q - 1)) for s, sp in estimate_slopes(*d)]
 
 
 def measured_box(ds, q):
@@ -154,11 +176,11 @@ def measured_box(ds, q):
         d = _curve(ds, "box_renyi_x", yname, log_y=False)
         if d is None:
             return None
-        return [-s for s in estimate_slopes(*d)]
+        return [(-s, sp) for s, sp in estimate_slopes(*d)]
     d = _curve(ds, "box_renyi_x", yname)
     if d is None:
         return None
-    return [s / (q - 1) for s in estimate_slopes(*d)]
+    return [(s / (q - 1), sp / abs(q - 1)) for s, sp in estimate_slopes(*d)]
 
 
 # ---------------------------------------------------------------------------
@@ -215,23 +237,39 @@ def nc_files(results_dir):
 # ---------------------------------------------------------------------------
 
 def color_cells(theory, estimates):
-    """Return a list of rich Text cells; best=green, worst=red."""
-    errs = [abs(e - theory) if (e is not None and np.isfinite(e)) else np.inf
-            for e in estimates]
-    finite = [e for e in errs if np.isfinite(e)]
+    """estimates: list of (slope, spread) or None. Cell text is
+    'slope±spread'; best=green, worst=red by |slope - theory|."""
+    errs = []
+    for e in estimates:
+        if e is None:
+            errs.append(np.inf)
+            continue
+        slope, _ = e
+        errs.append(abs(slope - theory)
+                    if slope is not None and np.isfinite(slope)
+                    else np.inf)
+    finite = [er for er in errs if np.isfinite(er)]
     cells = []
     if not finite:
         return [Text("—", style="dim") for _ in estimates]
     lo, hi = min(finite), max(finite)
     for e, err in zip(estimates, errs):
-        if e is None or not np.isfinite(e):
+        if e is None:
             cells.append(Text("—", style="dim"))
-        elif err == lo and lo < hi:
-            cells.append(Text(f"{e:+.3f}", style="bold green"))
+            continue
+        slope, spread = e
+        if slope is None or not np.isfinite(slope):
+            cells.append(Text("—", style="dim"))
+            continue
+        body = f"{slope:+.3f}"
+        if spread is not None and np.isfinite(spread):
+            body += f"±{spread:.3f}"
+        if err == lo and lo < hi:
+            cells.append(Text(body, style="bold green"))
         elif err == hi and hi > lo:
-            cells.append(Text(f"{e:+.3f}", style="red"))
+            cells.append(Text(body, style="red"))
         else:
-            cells.append(Text(f"{e:+.3f}"))
+            cells.append(Text(body))
     return cells
 
 
@@ -249,20 +287,34 @@ def make_table(title, case_col="Case"):
     return t
 
 
+def _accum_row(metric_group, metric, case, theory, q, is_fbm, estimates):
+    """Build one row for errors_accum, with err and spread per estimator."""
+    if estimates is None:
+        estimates = [None] * 5
+    row = {"metric_group": metric_group, "metric": metric, "case": case,
+           "theory": theory, "q": q, "is_fbm": is_fbm}
+    for lbl, e in zip(EST_LABELS, estimates):
+        if e is None:
+            slope, spread = np.nan, np.nan
+        else:
+            slope, spread = e
+            slope = slope if slope is not None else np.nan
+            spread = spread if spread is not None else np.nan
+        row[lbl] = abs(slope - theory) if np.isfinite(slope) else np.nan
+        row[f"{lbl}_spread"] = spread if np.isfinite(spread) else np.nan
+    return row
+
+
 def add_row(table, case, metric, theory, estimates, errors_accum, meta):
     if estimates is None:
         estimates = [None] * 5
     theory_text = Text(f"{theory:+.3f}", style="bold yellow")
     cells = color_cells(theory, estimates)
     table.add_row(case, metric, theory_text, *cells)
-    # Accumulate errors for final summary.
-    row = {"metric_group": meta["group"], "metric": metric, "case": case,
-           "theory": theory, "q": meta.get("q"),
-           "is_fbm": meta.get("is_fbm", False)}
-    for lbl, e in zip(EST_LABELS, estimates):
-        err = abs(e - theory) if (e is not None and np.isfinite(e)) else np.nan
-        row[lbl] = err
-    errors_accum.append(row)
+    errors_accum.append(_accum_row(
+        meta["group"], metric, case, theory,
+        meta.get("q"), meta.get("is_fbm", False), estimates,
+    ))
 
 
 # ---------------------------------------------------------------------------
@@ -399,18 +451,14 @@ def main():
                     prev_case = lbl
                 else:
                     # still accumulate for the summary
-                    errors_accum.append({"metric_group": "renyi_sandbox",
-                                         "metric": f"D_q(sandbox,q={_g(q)})",
-                                         "case": lbl, "theory": th, "q": float(q),
-                                         "is_fbm": True,
-                                         **{lbl_: (abs(e - th) if (e is not None and np.isfinite(e)) else np.nan)
-                                            for lbl_, e in zip(EST_LABELS, est_s or [None] * 5)}})
-                    errors_accum.append({"metric_group": "renyi_box",
-                                         "metric": f"D_q(box,q={_g(q)})",
-                                         "case": lbl, "theory": th, "q": float(q),
-                                         "is_fbm": True,
-                                         **{lbl_: (abs(e - th) if (e is not None and np.isfinite(e)) else np.nan)
-                                            for lbl_, e in zip(EST_LABELS, est_b or [None] * 5)}})
+                    errors_accum.append(_accum_row(
+                        "renyi_sandbox", f"D_q(sandbox,q={_g(q)})",
+                        lbl, th, float(q), True, est_s,
+                    ))
+                    errors_accum.append(_accum_row(
+                        "renyi_box", f"D_q(box,q={_g(q)})",
+                        lbl, th, float(q), True, est_b,
+                    ))
         t.add_section()
     console.print(t)
     console.print()
@@ -549,6 +597,100 @@ def main():
         cells.append(str(len(rows)))
         g_tbl3.add_row(*cells)
     console.print(g_tbl3)
+
+    # -----------------------------------------------------------------------
+    # Per-family mean spread (curvature-of-the-fit-window proxy)
+    # -----------------------------------------------------------------------
+    console.print()
+    console.rule("[dim]Per-family mean spread — std of d log y / d log x in window[/]",
+                 style="dim")
+    s_tbl = Table(show_header=True, header_style="bold", border_style="grey50")
+    s_tbl.add_column("Family", style="bright_white")
+    for lbl in EST_LABELS:
+        s_tbl.add_column(lbl, justify="right")
+    s_tbl.add_column("N", justify="right", style="dim")
+    for g in sorted(by_group):
+        rows = by_group[g]
+        vals = {lbl: float(np.nanmean([r[f"{lbl}_spread"] for r in rows]))
+                for lbl in EST_LABELS}
+        finite = [v for v in vals.values() if np.isfinite(v)]
+        lo = min(finite) if finite else np.nan
+        hi = max(finite) if finite else np.nan
+        cells = [g]
+        for lbl in EST_LABELS:
+            v = vals[lbl]
+            if not np.isfinite(v):
+                cells.append(Text("—", style="dim"))
+            else:
+                cells.append(_styled(v, lo, hi))
+        cells.append(str(len(rows)))
+        s_tbl.add_row(*cells)
+    console.print(s_tbl)
+
+    # -----------------------------------------------------------------------
+    # Scatter: middle-25% spread vs. |error|
+    # -----------------------------------------------------------------------
+    console.print()
+    console.rule("[bold magenta]Scatter — 25%-window spread vs. |error|[/]",
+                 style="magenta")
+
+    family_color = {
+        "haar":           PALETTE["lime"],
+        "renyi_box":      PALETTE["blue"],
+        "renyi_sandbox":  PALETTE["magenta"],
+        "spectrum":       PALETTE["dark_green"],
+        "structure_func": PALETTE["gold"],
+    }
+
+    xs, ys, fams = [], [], []
+    for r in errors_accum:
+        sp = r.get("25%_spread", np.nan)
+        er = r.get("25%", np.nan)
+        if not (np.isfinite(sp) and np.isfinite(er)):
+            continue
+        xs.append(sp)
+        ys.append(er)
+        fams.append(r["metric_group"])
+
+    xs = np.asarray(xs, dtype=float)
+    ys = np.asarray(ys, dtype=float)
+    fams = np.asarray(fams)
+
+    if len(xs) >= 2:
+        pearson_r = float(np.corrcoef(xs, ys)[0, 1])
+        rx = np.argsort(np.argsort(xs)).astype(float)
+        ry = np.argsort(np.argsort(ys)).astype(float)
+        spearman_r = float(np.corrcoef(rx, ry)[0, 1])
+    else:
+        pearson_r = spearman_r = float("nan")
+
+    console.print(f"  Pearson r = {pearson_r:+.3f}   "
+                  f"Spearman ρ = {spearman_r:+.3f}   N = {len(xs)}")
+
+    fig, ax = plt.subplots(figsize=(5, 4))
+    for fam in sorted(set(fams)):
+        mask = fams == fam
+        ax.scatter(xs[mask], ys[mask], s=14,
+                   color=family_color.get(fam, "0.5"),
+                   alpha=0.6, edgecolor="none", label=fam)
+    ax.set_xlabel(r"Spread of $d\log y / d\log x$ (25%-window)", fontsize=11)
+    ax.set_ylabel(r"$|$estimate $-$ theory$|$", fontsize=11)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.tick_params(direction="in", labelsize=9)
+    ax.legend(frameon=False, fontsize=9, loc="upper left")
+    ax.text(0.97, 0.03,
+            f"Pearson $r = {pearson_r:+.3f}$\n"
+            f"Spearman $\\rho = {spearman_r:+.3f}$\n"
+            f"$N = {len(xs)}$",
+            transform=ax.transAxes, ha="right", va="bottom",
+            fontsize=9, color="0.3")
+    fig.tight_layout()
+    out_path = "figures/spread_vs_error_scatter.png"
+    os.makedirs("figures", exist_ok=True)
+    fig.savefig(out_path, dpi=400, bbox_inches="tight", transparent=False)
+    plt.close(fig)
+    console.print(f"  wrote {out_path}")
 
 
 if __name__ == "__main__":
