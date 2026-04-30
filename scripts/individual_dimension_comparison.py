@@ -49,10 +49,7 @@ slope_uf = np.diff(log_p_uf) / np.diff(log_sqrta_uf)
 mid_uf = 0.5 * (log_sqrta_uf[:-1] + log_sqrta_uf[1:])
 
 # --- Plot ---
-COLORS = {
-    "filled": "#005F73",    # teal
-    "unfilled": "#9B2226",  # dark red
-}
+from colors import ROLE as COLORS
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4))
 

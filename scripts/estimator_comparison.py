@@ -131,14 +131,14 @@ def measured_haar(ds, q):
 
 def measured_sandbox(ds, q):
     qs = f"{q:g}"
-    yname = f"sandbox_renyi_q{qs}_y"
+    yname = f"sandbox_renyi_open_q{qs}_y"
     if yname not in ds.data_vars:
         return None
     if q == 1.0:
         # stored as <log10 M(r)>; slope vs log10(r) is D_1 directly
-        d = _curve(ds, "sandbox_renyi_x", yname, log_y=False)
+        d = _curve(ds, "sandbox_renyi_open_x", yname, log_y=False)
         return estimate_slopes(*d) if d is not None else None
-    d = _curve(ds, "sandbox_renyi_x", yname)
+    d = _curve(ds, "sandbox_renyi_open_x", yname)
     if d is None:
         return None
     return [s / (q - 1) for s in estimate_slopes(*d)]

@@ -139,6 +139,31 @@ def compute_sandbox_renyi(binary_fields, N):
     return result
 
 
+def compute_sandbox_renyi_open(binary_fields, N):
+    """Sandbox Rényi family with interior_circles_only=False (boundary-truncated).
+
+    Companion to :func:`compute_sandbox_renyi`. All centers admissible,
+    so circles near the domain edge get truncated — used to demonstrate
+    the finite-domain boundary-bias artifact.
+    """
+    _, _, bins, Z = objscale.ensemble_sandbox_renyi_dimension(
+        binary_fields,
+        q=RENYI_Q,
+        minlength=2,
+        interior_circles_only=False,
+        return_values=True,
+        nbins=50,
+        point_reduction_factor=100,
+    )
+    result = {}
+    result["sandbox_renyi_open_x"] = xr.Variable("sandbox_renyi_open_bin", bins)
+    for i, q in enumerate(RENYI_Q):
+        result[f"sandbox_renyi_open_{_q_label(q)}_y"] = xr.Variable(
+            "sandbox_renyi_open_bin", Z[i]
+        )
+    return result
+
+
 def compute_box_renyi(binary_fields, N):
     """Ensemble box Rényi dimensions for q=0 to 5 in steps of 0.25."""
     _, _, box_sizes, partition = objscale.ensemble_box_renyi_dimension(
@@ -327,6 +352,9 @@ EXPONENTS = [
      "binary"),
     ("sandbox_renyi_q0_y",
      lambda fields, N: compute_sandbox_renyi(fields, N),
+     "binary"),
+    ("sandbox_renyi_open_q0_y",
+     lambda fields, N: compute_sandbox_renyi_open(fields, N),
      "binary"),
     ("box_renyi_q0_y",
      lambda fields, N: compute_box_renyi(fields, N),

@@ -36,10 +36,11 @@ HEADLINE_CASE = "H0.3_C10"
 BOOTSTRAP_DIR = "analysis-results/bootstrapping/4096"
 FIGURES_DIR = "figures/bootstrap_uncertainty"
 
+from colors import ROLE
 CASE_COLORS = {
-    "H0.3_C10":              "#005F73",  # teal (fBm)
-    "H0.3_alpha1.8_C10.05":  "#9B2226",  # dark red
-    "H0.3_alpha2_C10.05":    "#2D6A4F",  # dark green
+    "H0.3_C10":              ROLE["H0.3_C10"],
+    "H0.3_alpha1.8_C10.05":  ROLE["H0.3_alpha1.8_C10.05"],
+    "H0.3_alpha2_C10.05":    ROLE["H0.3_alpha2_C10.05"],
 }
 CASE_LABELS = {
     "H0.3_C10":              "fBm",

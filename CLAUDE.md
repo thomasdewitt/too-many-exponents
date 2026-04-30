@@ -8,11 +8,14 @@ All plots in this repo follow these conventions:
 - **DPI**: 400
 - **Background**: White (`savefig(..., transparent=False)`)
 - **Spines**: Remove top and right spines
-- **Colors** (from multifractal-modis-cloud-masks):
-  - fBm data: `#005F73` (teal)
-  - FIF data: `#9B2226` (dark red)
-  - Power spectrum: `#2D6A4F` (dark green)
-  - Structure function: `#E07A5F` (terracotta)
+- **Colors** — Tropical Contrast Darker palette (single source of truth in `scripts/colors.py`):
+  - dark green `#184727` — power spectrum
+  - lime `#5BB33E` — Haar fluctuation
+  - blue `#3674B3` — fBm / "filled" / case `H0.3_C10`
+  - magenta `#B33683` — FIF / "unfilled" / case `H0.3_alpha1.8_C10.05`
+  - gold `#B38C34` — structure function
+  - For continuous q-coloring (e.g. Rényi families), use `scripts/colors.py:palette_cmap`,
+    a `LinearSegmentedColormap` interpolating the five swatches in the order above.
 - **Data markers**: `'o'`, `markersize=4`
 - **Data lines**: `linewidth=1.5`, solid (`'-'`)
 - **Reference/theory lines**: `linewidth=1`, dashed (`'--'`), `alpha=0.7`

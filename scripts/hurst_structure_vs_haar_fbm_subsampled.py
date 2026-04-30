@@ -71,17 +71,14 @@ haar_slope = np.diff(log_haar_vals) / np.diff(log_haar_lags)
 haar_lags_mid = 10 ** (0.5 * (log_haar_lags[:-1] + log_haar_lags[1:]))
 
 # --- Plot ---
-COLORS = {
-    "power_spectrum": "#2D6A4F",
-    "structure_function": "#E07A5F",
-}
+from colors import ROLE as COLORS
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4))
 
 # Left: scaling functions
 ax1.loglog(sf_lags, sf_values, 'o-', color=COLORS["structure_function"],
            markersize=4, linewidth=1.5, label="Structure function")
-ax1.loglog(haar_lags, haar_values, 'o-', color=COLORS["power_spectrum"],
+ax1.loglog(haar_lags, haar_values, 'o-', color=COLORS["haar"],
            markersize=4, linewidth=1.5, label="Haar fluctuation")
 ax1.set_xlabel("Scale", fontsize=11)
 ax1.set_ylabel("Scaling function value", fontsize=11)
@@ -90,7 +87,7 @@ ax1.legend(fontsize=9, frameon=False)
 # Right: local exponents
 ax2.plot(sf_lags_mid, sf_slope, 'o-', color=COLORS["structure_function"],
          markersize=4, linewidth=1.5, label="Structure function")
-ax2.plot(haar_lags_mid, haar_slope, 'o-', color=COLORS["power_spectrum"],
+ax2.plot(haar_lags_mid, haar_slope, 'o-', color=COLORS["haar"],
          markersize=4, linewidth=1.5, label="Haar fluctuation")
 ax2.set_xscale('log')
 ax2.set_xlabel("Scale", fontsize=11)

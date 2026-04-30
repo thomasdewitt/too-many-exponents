@@ -43,8 +43,7 @@ local_slope = -np.diff(log_N) / np.diff(log_eps)
 log_eps_mid = 0.5 * (log_eps[:-1] + log_eps[1:])
 
 # --- Plot ---
-# Color palette (from multifractal-modis-cloud-masks)
-COLORS = {"fBm": "#005F73", "FIF": "#9B2226"}
+from colors import ROLE as COLORS
 color = COLORS["fBm"]
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4))
