@@ -628,11 +628,14 @@ def main():
     console.print(s_tbl)
 
     # -----------------------------------------------------------------------
-    # Scatter: middle-25% spread vs. |error|
+    # Scatter: middle-50% spread vs. |error|
+    # 50% (not 25%) so renyi_box, which has only ~13 log-spaced box sizes
+    # at 4096², has enough points in-window for a defined spread.
     # -----------------------------------------------------------------------
+    SCATTER_LBL = "50%"
     console.print()
-    console.rule("[bold magenta]Scatter — 25%-window spread vs. |error|[/]",
-                 style="magenta")
+    console.rule(f"[bold magenta]Scatter — {SCATTER_LBL}-window spread "
+                 f"vs. |error|[/]", style="magenta")
 
     family_color = {
         "haar":           PALETTE["lime"],
@@ -644,8 +647,8 @@ def main():
 
     xs, ys, fams = [], [], []
     for r in errors_accum:
-        sp = r.get("25%_spread", np.nan)
-        er = r.get("25%", np.nan)
+        sp = r.get(f"{SCATTER_LBL}_spread", np.nan)
+        er = r.get(SCATTER_LBL, np.nan)
         if not (np.isfinite(sp) and np.isfinite(er)):
             continue
         xs.append(sp)
@@ -673,7 +676,8 @@ def main():
         ax.scatter(xs[mask], ys[mask], s=14,
                    color=family_color.get(fam, "0.5"),
                    alpha=0.6, edgecolor="none", label=fam)
-    ax.set_xlabel(r"Spread of $d\log y / d\log x$ (25%-window)", fontsize=11)
+    ax.set_xlabel(rf"Spread of $d\log y / d\log x$ ({SCATTER_LBL}-window)",
+                  fontsize=11)
     ax.set_ylabel(r"$|$estimate $-$ theory$|$", fontsize=11)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
