@@ -110,7 +110,7 @@ def per_field_haar(field, haar_lags):
 def per_field_renyi(binary_field):
     """Sandbox Rényi partition function at q=2 for a single field."""
     _, _, bins, Z = objscale.ensemble_sandbox_renyi_dimension(
-        [binary_field], q=2.0, minlength=2, interior_circles_only=True,
+        [binary_field], q=2.0, minlength=2, interior_circles_only=False,
         nbins=50, point_reduction_factor=100, return_values=True,
     )
     return np.asarray(Z, dtype=np.float64).squeeze(), np.asarray(bins)

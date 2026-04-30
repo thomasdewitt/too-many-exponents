@@ -129,7 +129,7 @@ def run_chunk(N, n_fields, area_bins, haar_lags):
         t0 = time.time()
         objscale.ensemble_sandbox_renyi_dimension(
             list(binaries), q=2.0, minlength=2,
-            interior_circles_only=True, nbins=50,
+            interior_circles_only=False, nbins=50,
             point_reduction_factor=100, return_values=True,
         )
         timings["renyi"] = time.time() - t0

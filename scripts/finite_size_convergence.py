@@ -143,7 +143,7 @@ def compute_chunk_metrics(fields, area_edges, lags):
 
     _, _, renyi_x, Z = objscale.ensemble_sandbox_renyi_dimension(
         list(binaries), q=RENYI_Q, minlength=2,
-        interior_circles_only=True, nbins=N_RENYI_BINS,
+        interior_circles_only=False, nbins=N_RENYI_BINS,
         point_reduction_factor=RENYI_POINT_REDUCTION, return_values=True,
     )
     Z = np.asarray(Z, dtype=np.float64).squeeze()

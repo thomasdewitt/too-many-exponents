@@ -62,7 +62,7 @@ The exponents I consider fall into two categories: those that are computed from 
 
 Theoretically, these exponents are nice because they can be simply related to two basic statistical characterizations of a field: first, the moments of the field values, which tells you all you need to know about the probability distribution of the field values, and second, the moments of the two-point statistics, such as autocorrelation functions and power spectra. Two-point statistics contain all of the information about correlations within the field as a function of scale, which is crucial for scale invariant fields which are often correlated at all scales. These two things include much of what you could want to know about a field, but they are fairly abstract and often difficult to measure directly. Thus, one of my main goals here is to look for possible empirical relationships between these field exponents and more commonly measured geometrical exponents. 
 
-The three multifractal exponents also serve as the inputs to the main model I'll use here to generate simulations, which is Lovejoy and Schertzer's Fractionally Integrated Flux model as implemented in my scaleinvariance package. Unfortunately, the model is not perfect and breaks scale invariance near grid scales more than it could. To account for this, I generate periodic simulations of shape $16384^2$, coarsen them by averaging subsequent $4\times 4$ pixel regions. Each of the resulting $4096^2$ fields represents one statistically independent realization of a scale invariant field that I use to estimate the exponents. For each combination of the input parameters, I generate 64 fields, and all the exponents I report were estimated using the full 64-field ensemble.
+The three multifractal exponents also serve as the inputs to the main model I'll use here to generate simulations, which is Lovejoy and Schertzer's Fractionally Integrated Flux model as implemented in my scaleinvariance package. Unfortunately, the model is not perfect and breaks scale invariance near grid scales more than it could. To account for this, I generate periodic simulations of shape $16384^2$, coarsen them by averaging subsequent $4\times 4$ pixel regions. Each of the resulting $4096^2$ fields represents one statistically independent realization of a scale invariant field that I use to estimate the exponents. For each combination of the input parameters, I generate 128 fields, and all the exponents I report were estimated using the full 128-field ensemble.
 
 A notable special case of Lovejoy and Schertzer's multifractals is when $C_1=0$ (and $\alpha$ no longer influences the result), which reduces to a class of fields that are called "fractional Brownian motion". For these fields, I do not use the Fractionally Integrated Flux, but rather a spectral synthesis method which produces output that is essentially perfectly scale invariant as measured using the power spectrum, and so it's not necessary to generate larger simulations and then coarsen them. The main difference between fractional Brownian motion and multifractal fields is intermittency. Highly intermittent fields (with large $C_1$) will have more extreme values, and they will be relatively clustered. Clouds are highly intermittent.
 
@@ -76,7 +76,7 @@ where $f$ is the continuous field, $r$ scale, and the angle brackets denote aver
 
 $S_H = \langle |\Delta_H f(r)|\rangle\qquad \Delta_H f(r) = \overline{f}_{r/2}(x_i+r/2) - \overline{f}_{r/2}(x_i)$
 
-where the overbars just denote averaging over the first or second halves of the interval $(x_i, x_i+r)$, i.e. $\overline{f}_\ell(x) = \frac{1}{\ell}\int_x^{x+\ell} f(x')\,dx'$. In a theoretically infinite domain with input Hurst exponent $0\le H\le 1$, both functions scale as the separation or averaging distance raised to the Hurst exponent. But look at what happens for a field with finite resolution, here a set of $30$ fBm fields of size $8192^2$ and with input $H=0.3$:
+where the overbars just denote averaging over the first or second halves of the interval $(x_i, x_i+r)$, i.e. $\overline{f}_\ell(x) = \frac{1}{\ell}\int_x^{x+\ell} f(x')\,dx'$. In a theoretically infinite domain with input Hurst exponent $0\le H\le 1$, both functions scale as the separation or averaging distance raised to the Hurst exponent. But look at what happens for a field with finite resolution, here a set of $32$ fBm fields of size $8192^2$ and with input $H=0.3$:
 
 ![Structure function vs Haar fluctuation for FIF](figures/hurst_sf_vs_haar_fbm_H0.3.png)
 
@@ -150,8 +150,6 @@ In a finite domain, unless the effect is corrected for, some of the sandbox circ
 
 This argument still makes a ton of sense to me. However, using the $8192^2$ fBm domains here, my reasoning appears to simply be wrong. Compare the empirical exponent for these domains to the theoretical infinite-domain value represented by the horizontal lines:
 
-
-
 The empirical exponent is clearly closer to its theoretical value over a wider range of scales when we do *not* restrict circle center locations in almost all cases. This is especially true for the values of $H$ that are between $0$ and $1$, which are the most common in applications such as clouds and topography. It seems that my "fix" actually biases the resulting exponent high in these cases, particularly at larger scales. Honestly, I cannot understand why this is the case. But given this result I'm setting the default in `objscale` to not apply any circle-center location filtering, and all the other results in this post do not apply such filtering.
 
 ### Exponents for individual clouds, or individuals
@@ -211,6 +209,8 @@ I should note that, here, I am in a somewhat unusual situation where all of the 
 Additionally, it's worth noting that the overall error shown in the table above is quite high in an absolute sense. I'm using theoretically perfect simulations of size $4096^2$, much higher resolution than most geophysical data, and yet the departure from theory is large enough that it will be difficult to distinguish many of the exponents such as individual fractal dimensions of various types. 
 
 Some of this is because the table above includes contributions for relatively high-order Renyi dimensions, Haar fluctuation functions, and structure functions, which are dominated by rare extreme fluctuations. If I exclude these and only look at first and second order metrics, error decreases across the board by 0.02 to 0.04, not insignificant but not a huge correction either. The reality is that even for domains as large as $4096^2$, discretization effects remain strong. 
+
+A thought I had was that, perhaps, the spread of the slope plot, defined as $d\log F/d\log x$ for scaling function $F$ and size metric $x$ over the fitting interval, could be used as an estimate of the bias in the measured exponent. I tried this, and it basically does not work. Too bad.
 
 ### Statistical convergence and uncertainty estimation
 

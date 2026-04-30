@@ -24,6 +24,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
+from scaleinvariance import K_analytic
 
 from colors import PALETTE
 
@@ -46,7 +47,7 @@ console = Console(highlight=False)
 def K(q, C1, alpha):
     if C1 == 0:
         return 0.0
-    return C1 / (alpha - 1) * (q ** alpha - q)
+    return K_analytic(q, C1, alpha)
 
 
 def theory_sf(q, H, C1, alpha):
