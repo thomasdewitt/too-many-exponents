@@ -301,6 +301,7 @@ def _accum_row(metric_group, metric, case, theory, q, is_fbm, estimates):
             slope = slope if slope is not None else np.nan
             spread = spread if spread is not None else np.nan
         row[lbl] = abs(slope - theory) if np.isfinite(slope) else np.nan
+        row[f"{lbl}_signed"] = (slope - theory) if np.isfinite(slope) else np.nan
         row[f"{lbl}_spread"] = spread if np.isfinite(spread) else np.nan
     return row
 
@@ -645,50 +646,65 @@ def main():
         "structure_func": PALETTE["gold"],
     }
 
-    xs, ys, fams = [], [], []
+    xs, ys_abs, ys_signed, fams = [], [], [], []
     for r in errors_accum:
         sp = r.get(f"{SCATTER_LBL}_spread", np.nan)
-        er = r.get(SCATTER_LBL, np.nan)
-        if not (np.isfinite(sp) and np.isfinite(er)):
+        er_abs = r.get(SCATTER_LBL, np.nan)
+        er_sgn = r.get(f"{SCATTER_LBL}_signed", np.nan)
+        if not (np.isfinite(sp) and np.isfinite(er_abs) and np.isfinite(er_sgn)):
             continue
         xs.append(sp)
-        ys.append(er)
+        ys_abs.append(er_abs)
+        ys_signed.append(er_sgn)
         fams.append(r["metric_group"])
 
     xs = np.asarray(xs, dtype=float)
-    ys = np.asarray(ys, dtype=float)
+    ys_abs = np.asarray(ys_abs, dtype=float)
+    ys_signed = np.asarray(ys_signed, dtype=float)
     fams = np.asarray(fams)
 
-    if len(xs) >= 2:
-        pearson_r = float(np.corrcoef(xs, ys)[0, 1])
-        rx = np.argsort(np.argsort(xs)).astype(float)
-        ry = np.argsort(np.argsort(ys)).astype(float)
-        spearman_r = float(np.corrcoef(rx, ry)[0, 1])
-    else:
-        pearson_r = spearman_r = float("nan")
+    def _correlations(x, y):
+        if len(x) < 2:
+            return float("nan"), float("nan")
+        pear = float(np.corrcoef(x, y)[0, 1])
+        rx = np.argsort(np.argsort(x)).astype(float)
+        ry = np.argsort(np.argsort(y)).astype(float)
+        spear = float(np.corrcoef(rx, ry)[0, 1])
+        return pear, spear
 
-    console.print(f"  Pearson r = {pearson_r:+.3f}   "
-                  f"Spearman ρ = {spearman_r:+.3f}   N = {len(xs)}")
+    p_abs, s_abs = _correlations(xs, ys_abs)
+    p_sgn, s_sgn = _correlations(xs, ys_signed)
 
-    fig, ax = plt.subplots(figsize=(5, 4))
-    for fam in sorted(set(fams)):
-        mask = fams == fam
-        ax.scatter(xs[mask], ys[mask], s=14,
-                   color=family_color.get(fam, "0.5"),
-                   alpha=0.6, edgecolor="none", label=fam)
-    ax.set_xlabel(rf"Spread of $d\log y / d\log x$ ({SCATTER_LBL}-window)",
-                  fontsize=11)
-    ax.set_ylabel(r"$|$estimate $-$ theory$|$", fontsize=11)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    ax.tick_params(direction="in", labelsize=9)
-    ax.legend(frameon=False, fontsize=9, loc="upper left")
-    ax.text(0.97, 0.03,
-            f"Pearson $r = {pearson_r:+.3f}$\n"
-            f"Spearman $\\rho = {spearman_r:+.3f}$\n"
-            f"$N = {len(xs)}$",
-            transform=ax.transAxes, ha="right", va="bottom",
-            fontsize=9, color="0.3")
+    console.print(f"  |error|        : Pearson r = {p_abs:+.3f}   "
+                  f"Spearman ρ = {s_abs:+.3f}   N = {len(xs)}")
+    console.print(f"  signed error   : Pearson r = {p_sgn:+.3f}   "
+                  f"Spearman ρ = {s_sgn:+.3f}   N = {len(xs)}")
+
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+    panels = [
+        (axes[0], ys_abs, r"$|$estimate $-$ theory$|$", p_abs, s_abs),
+        (axes[1], ys_signed, r"estimate $-$ theory", p_sgn, s_sgn),
+    ]
+    for ax, ys, ylabel, pear, spear in panels:
+        for fam in sorted(set(fams)):
+            mask = fams == fam
+            ax.scatter(xs[mask], ys[mask], s=14,
+                       color=family_color.get(fam, "0.5"),
+                       alpha=0.6, edgecolor="none", label=fam)
+        ax.set_xlabel(rf"Spread of $d\log y / d\log x$ ({SCATTER_LBL}-window)",
+                      fontsize=11)
+        ax.set_ylabel(ylabel, fontsize=11)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        ax.tick_params(direction="in", labelsize=9)
+        ax.text(0.97, 0.03,
+                f"Pearson $r = {pear:+.3f}$\n"
+                f"Spearman $\\rho = {spear:+.3f}$\n"
+                f"$N = {len(xs)}$",
+                transform=ax.transAxes, ha="right", va="bottom",
+                fontsize=9, color="0.3")
+    axes[1].axhline(0, color="0.3", linewidth=0.8, linestyle=":")
+    axes[0].legend(frameon=False, fontsize=9, loc="upper left")
     fig.tight_layout()
     out_path = "figures/spread_vs_error_scatter.png"
     os.makedirs("figures", exist_ok=True)
