@@ -1,105 +1,76 @@
-"""Compare structure function vs Haar fluctuation Hurst exponent estimation for fBm fields."""
+"""Compute structure-function and Haar-fluctuation curves for fBm at H=0.3, 0.5, 0.7.
+
+Saves the underlying scaling curves as binary arrays into
+site/too-many-exponents-assets/blog_data/ for the interactive plot in
+"Too many exponents". Loads raw fBm fields from output/8192/.
+"""
 
 import glob
+import sys
 import time
+from pathlib import Path
+
 import numpy as np
-import matplotlib.pyplot as plt
 import scaleinvariance
-import os
 
-scaleinvariance.set_backend('torch')
-scaleinvariance.set_device('cpu')
-scaleinvariance.set_numerical_precision('float32')
+sys.path.insert(0, str(Path(__file__).parent))
+from binary_io import write_arrays_binary
 
-# --- Parameters ---
-H = 0.3
-n_fields = 32  # number of fields to load
+scaleinvariance.set_backend("torch")
+scaleinvariance.set_device("cpu")
+scaleinvariance.set_numerical_precision("float32")
 
-# --- Load fBm fields ---
-pattern = f"output/8192/fif_H{H}_C1{0}_*.npy"
-files = sorted(glob.glob(pattern))[:n_fields]
-if not files:
-    raise FileNotFoundError(f"No files matching {pattern}")
-print(f"Loading {len(files)} fBm fields from {pattern}...")
 
-rows = []
-for f in files:
-    field = np.load(f)
-    rows.append(field)
-    del field
-data = np.stack(rows, axis=0)
-del rows
-print(f"Data shape: {data.shape}")
+OUT_DIR = Path("site/too-many-exponents-assets/blog_data")
+H_VALUES = [0.3, 0.5, 0.7]
+N_FIELDS = 32
+LAGS_SPEC = "powers of 1.05"
 
-data_2d = data.reshape(-1, data.shape[-1])
-del data
-print(f"Reshaped to: {data_2d.shape}")
 
-# --- Compute structure function ---
-print("Computing structure function...")
-t0 = time.time()
-sf_lags, sf_values = scaleinvariance.structure_function_analysis(
-    data_2d, order=1, axis=1, lags='powers of 1.05'
-)
-print(f"Structure function: {time.time() - t0:.1f}s")
+def compute_and_save(H: float) -> None:
+    pattern = f"output/8192/fif_H{H}_C1{0}_*.npy"
+    files = sorted(glob.glob(pattern))[:N_FIELDS]
+    if not files:
+        print(f"H={H}: no files matching {pattern}, skipping")
+        return
+    print(f"\n=== H={H}: loading {len(files)} fields ===")
+    rows = []
+    for f in files:
+        rows.append(np.load(f))
+    data = np.stack(rows, axis=0)
+    del rows
+    data_2d = data.reshape(-1, data.shape[-1])
+    del data
+    print(f"  analysis array shape: {data_2d.shape}")
 
-# --- Compute Haar fluctuation ---
-print("Computing Haar fluctuation...")
-t0 = time.time()
-haar_lags, haar_values = scaleinvariance.haar_fluctuation_analysis(
-    data_2d, order=1, axis=1, lags='powers of 1.05'
-)
-print(f"Haar fluctuation: {time.time() - t0:.1f}s")
-del data_2d
+    t0 = time.time()
+    sf_lags, sf_values = scaleinvariance.structure_function_analysis(
+        data_2d, order=1, axis=1, lags=LAGS_SPEC,
+    )
+    print(f"  structure function: {time.time() - t0:.1f}s")
 
-# --- Compute local slopes ---
-log_sf_lags = np.log10(sf_lags)
-log_sf_vals = np.log10(sf_values)
-sf_slope = np.diff(log_sf_vals) / np.diff(log_sf_lags)
-sf_lags_mid = 10 ** (0.5 * (log_sf_lags[:-1] + log_sf_lags[1:]))
+    t0 = time.time()
+    haar_lags, haar_values = scaleinvariance.haar_fluctuation_analysis(
+        data_2d, order=1, axis=1, lags=LAGS_SPEC,
+    )
+    print(f"  haar fluctuation:   {time.time() - t0:.1f}s")
+    del data_2d
 
-log_haar_lags = np.log10(haar_lags)
-log_haar_vals = np.log10(haar_values)
-haar_slope = np.diff(log_haar_vals) / np.diff(log_haar_lags)
-haar_lags_mid = 10 ** (0.5 * (log_haar_lags[:-1] + log_haar_lags[1:]))
+    attrs = {"H": H, "C1": 0.0, "grid_size": 8192,
+             "n_realizations": len(files), "lags_spec": LAGS_SPEC}
+    write_arrays_binary(
+        {"sf_lags": sf_lags, "sf_values": sf_values,
+         "haar_lags": haar_lags, "haar_values": haar_values},
+        attrs, f"hurst_sf_vs_haar_fbm_H{H}", OUT_DIR,
+    )
+    print(f"  wrote {OUT_DIR}/hurst_sf_vs_haar_fbm_H{H}.{{bin,json}}")
 
-# --- Plot ---
-from colors import ROLE as COLORS
 
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4))
+def main() -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for H in H_VALUES:
+        compute_and_save(H)
 
-# Left: scaling functions
-ax1.loglog(sf_lags, sf_values, 'o-', color=COLORS["structure_function"],
-           markersize=4, linewidth=1.5, label="Structure function")
-ax1.loglog(haar_lags, haar_values, 'o-', color=COLORS["haar"],
-           markersize=4, linewidth=1.5, label="Haar fluctuation")
-ax1.set_xlabel("Scale", fontsize=11)
-ax1.set_ylabel("Scaling function value", fontsize=11)
-ax1.legend(fontsize=9, frameon=False)
 
-# Right: local exponents
-ax2.plot(sf_lags_mid, sf_slope, 'o-', color=COLORS["structure_function"],
-         markersize=4, linewidth=1.5, label="Structure function")
-ax2.plot(haar_lags_mid, haar_slope, 'o-', color=COLORS["haar"],
-         markersize=4, linewidth=1.5, label="Haar fluctuation")
-ax2.set_xscale('log')
-ax2.set_xlabel("Scale", fontsize=11)
-ax2.set_ylabel("Exponent", fontsize=11)
-
-ax2.axhline(H, color='black', linewidth=1, linestyle="--", alpha=0.7)
-ax2.text(0.03, H, f"\n$H = {H}$",
-         transform=ax2.get_yaxis_transform(), ha="left", va="top",
-         fontsize=8, alpha=0.9)
-ax2.set_ylim(0, .6)
-ax2.legend(fontsize=9, frameon=False)
-
-for ax in (ax1, ax2):
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.tick_params(labelsize=9, direction="in")
-
-plt.tight_layout()
-os.makedirs("figures", exist_ok=True)
-fname = f"figures/hurst_sf_vs_haar_fbm_H{H}.png"
-fig.savefig(fname, dpi=400, transparent=False, bbox_inches="tight")
-print(f"Saved {fname}")
+if __name__ == "__main__":
+    main()

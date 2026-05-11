@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Structure function vs Haar — fBm</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: white;
+               font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+                            Arial, sans-serif; color: #2d2d2d; }
+  .controls { display: flex; align-items: center; gap: 8px;
+              padding: 6px 12px 0; font-size: 12px; }
+  .controls .label { color: #6b6b6b; }
+  .h-btn { background: white; border: 1px solid #ccc; color: #2d2d2d;
+           padding: 3px 10px; cursor: pointer; font: inherit; border-radius: 3px;
+           transition: background 0.12s ease, color 0.12s ease; }
+  .h-btn:hover { background: #f0f0f0; }
+  .h-btn.active { background: #3674B3; color: white; border-color: #3674B3; }
+  #plot { width: 100vw; height: calc(100vh - 30px); }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">H =</span>
+  <button class="h-btn active" data-h="0.3">0.3</button>
+  <button class="h-btn" data-h="0.5">0.5</button>
+  <button class="h-btn" data-h="0.7">0.7</button>
+</div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+const ROLE = { structure_function: PALETTE.gold, haar: PALETTE.lime };
+const cache = {};
+
+async function loadCase(H) {
+  if (cache[H]) return cache[H];
+  const base = `../blog_data/hurst_sf_vs_haar_fbm_H${H}`;
+  const [manifest, bin] = await Promise.all([
+    fetch(base + ".json").then(r => r.json()),
+    fetch(base + ".bin").then(r => r.arrayBuffer()),
+  ]);
+  const getVar = (name) => {
+    const v = manifest.variables[name];
+    return Array.from(new Float32Array(bin, v.offset * 4, v.length));
+  };
+  cache[H] = { manifest, getVar };
+  return cache[H];
+}
+
+function localSlope(x, y) {
+  const lx = x.map(Math.log10), ly = y.map(Math.log10);
+  const mid = [], slope = [];
+  for (let i = 0; i < lx.length - 1; i++) {
+    if (!isFinite(ly[i]) || !isFinite(ly[i + 1])) {
+      mid.push(Math.pow(10, 0.5 * (lx[i] + lx[i + 1])));
+      slope.push(NaN);
+      continue;
+    }
+    mid.push(Math.pow(10, 0.5 * (lx[i] + lx[i + 1])));
+    slope.push((ly[i + 1] - ly[i]) / (lx[i + 1] - lx[i]));
+  }
+  return { mid, slope };
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "inside",
+  zeroline: false, showgrid: false, linecolor: "#000",
+  tickfont: { size: 9 }, titlefont: { size: 11 },
+};
+
+async function render(H) {
+  const { manifest, getVar } = await loadCase(H);
+  const sfX = getVar("sf_lags");
+  const sfY = getVar("sf_values");
+  const hrX = getVar("haar_lags");
+  const hrY = getVar("haar_values");
+
+  const sf = localSlope(sfX, sfY);
+  const hr = localSlope(hrX, hrY);
+  const Htheory = manifest.attrs.H;
+
+  const trace = (x, y, color, name, axNum) => ({
+    x, y, mode: "lines+markers",
+    line: { width: 1.5, color }, marker: { size: 4, color },
+    xaxis: "x" + axNum, yaxis: "y" + axNum, name,
+    hovertemplate: "%{x:.3g}, %{y:.3g}<extra>" + name + "</extra>",
+  });
+
+  const traces = [
+    trace(sfX, sfY, ROLE.structure_function, "Structure function", ""),
+    trace(hrX, hrY, ROLE.haar, "Haar fluctuation", ""),
+    trace(sf.mid, sf.slope, ROLE.structure_function, "Structure function", "2"),
+    trace(hr.mid, hr.slope, ROLE.haar, "Haar fluctuation", "2"),
+  ];
+  traces[1].showlegend = traces[3].showlegend = false; // legend once per role
+
+  const layout = {
+    showlegend: true,
+    legend: { x: 0.02, y: 0.98, xanchor: "left", yanchor: "top",
+              font: { size: 9 }, bgcolor: "rgba(255,255,255,0.7)" },
+    paper_bgcolor: "white", plot_bgcolor: "white",
+    margin: { l: 65, r: 30, t: 20, b: 55 },
+    grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
+    xaxis:  { ...axisStyle, type: "log", title: "Scale" },
+    yaxis:  { ...axisStyle, type: "log", title: "Scaling function value" },
+    xaxis2: { ...axisStyle, type: "log", title: "Scale" },
+    yaxis2: { ...axisStyle, title: "Exponent",
+              range: [Math.min(-0.05, Htheory - 0.3),
+                      Math.max(0.95, Htheory + 0.3)] },
+    shapes: [
+      { type: "line", xref: "x2", yref: "y2",
+        x0: hr.mid[0], x1: hr.mid[hr.mid.length - 1],
+        y0: Htheory, y1: Htheory,
+        line: { color: "#000", width: 1, dash: "dash" }, opacity: 0.7 },
+    ],
+    annotations: [
+      { xref: "x2 domain", yref: "y2",
+        x: 0.03, y: Htheory, xanchor: "left", yanchor: "top",
+        text: `H = ${Htheory}`,
+        font: { size: 8, color: "#000" },
+        opacity: 0.9, showarrow: false, yshift: -2 },
+    ],
+  };
+  const config = { displaylogo: false, responsive: true,
+                   modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
+  Plotly.react("plot", traces, layout, config);
+}
+
+document.querySelectorAll(".h-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".h-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    render(btn.dataset.h);
+  });
+});
+
+render("0.3");
+</script>
+</body>
+</html>

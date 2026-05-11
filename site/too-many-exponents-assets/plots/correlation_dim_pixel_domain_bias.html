@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Correlation dimension scaling — fBm</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: white;
+               font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+                            Arial, sans-serif; color: #2d2d2d; }
+  .controls { display: flex; align-items: center; gap: 8px;
+              padding: 6px 12px 0; font-size: 12px; }
+  .controls .label { color: #6b6b6b; }
+  .h-btn { background: white; border: 1px solid #ccc; color: #2d2d2d;
+           padding: 3px 10px; cursor: pointer; font: inherit; border-radius: 3px;
+           transition: background 0.12s ease, color 0.12s ease; }
+  .h-btn:hover { background: #f0f0f0; }
+  .h-btn.active { background: #3674B3; color: white; border-color: #3674B3; }
+  #plot { width: 100vw; height: calc(100vh - 30px); }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">H =</span>
+  <button class="h-btn" data-h="0.3">0.3</button>
+  <button class="h-btn active" data-h="0.5">0.5</button>
+  <button class="h-btn" data-h="0.7">0.7</button>
+</div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+const cache = {};
+
+async function loadCase(H) {
+  if (cache[H]) return cache[H];
+  const base = `../blog_data/correlation_dim_pixel_domain_bias_H${H}`;
+  const [manifest, bin] = await Promise.all([
+    fetch(base + ".json").then(r => r.json()),
+    fetch(base + ".bin").then(r => r.arrayBuffer()),
+  ]);
+  const getVar = (name) => {
+    const v = manifest.variables[name];
+    return Array.from(new Float32Array(bin, v.offset * 4, v.length));
+  };
+  cache[H] = { manifest, getVar };
+  return cache[H];
+}
+
+function localSlope(x, y) {
+  const lx = x.map(Math.log10), ly = y.map(Math.log10);
+  const mid = [], slope = [];
+  for (let i = 0; i < lx.length - 1; i++) {
+    mid.push(Math.pow(10, 0.5 * (lx[i] + lx[i + 1])));
+    slope.push((ly[i + 1] - ly[i]) / (lx[i + 1] - lx[i]));
+  }
+  return { mid, slope };
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "inside",
+  zeroline: false, showgrid: false, linecolor: "#000",
+  tickfont: { size: 9 }, titlefont: { size: 11 },
+};
+
+async function render(H) {
+  const { manifest, getVar } = await loadCase(H);
+  const l = getVar("lengths");
+  const C = getVar("C_l");
+  const { mid, slope } = localSlope(l, C);
+  const D = 2 - manifest.attrs.H;
+
+  const traces = [
+    { x: l, y: C, mode: "lines", line: { width: 1.5, color: PALETTE.blue },
+      xaxis: "x", yaxis: "y", name: "C(l)",
+      hovertemplate: "l=%{x:.3g}<br>C=%{y:.3g}<extra></extra>" },
+    { x: mid, y: slope, mode: "lines",
+      line: { width: 1.5, color: PALETTE.blue },
+      xaxis: "x2", yaxis: "y2", name: "slope",
+      hovertemplate: "l=%{x:.3g}<br>slope=%{y:.3f}<extra></extra>" },
+  ];
+  const layout = {
+    showlegend: false, paper_bgcolor: "white", plot_bgcolor: "white",
+    margin: { l: 65, r: 30, t: 20, b: 55 },
+    grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
+    xaxis:  { ...axisStyle, type: "log", title: "Scale l" },
+    yaxis:  { ...axisStyle, type: "log", title: "C(l)" },
+    xaxis2: { ...axisStyle, type: "log", title: "Scale l" },
+    yaxis2: { ...axisStyle, title: "Exponent = d log C / d log l",
+              range: [0.5, 2.1] },
+    shapes: [
+      { type: "line", xref: "x2", yref: "y2",
+        x0: mid[0], x1: mid[mid.length - 1], y0: D, y1: D,
+        line: { color: PALETTE.magenta, width: 1, dash: "dash" },
+        opacity: 0.7 },
+    ],
+    annotations: [
+      { xref: "x2 domain", yref: "y2",
+        x: 0.97, y: D, xanchor: "right", yanchor: "bottom",
+        text: `Theoretical exponent = ${D.toFixed(1)}`,
+        font: { size: 8, color: PALETTE.magenta },
+        opacity: 0.9, showarrow: false, yshift: 2 },
+    ],
+  };
+  const config = { displaylogo: false, responsive: true,
+                   modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
+  Plotly.react("plot", traces, layout, config);
+}
+
+document.querySelectorAll(".h-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".h-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    render(btn.dataset.h);
+  });
+});
+
+render("0.5");
+</script>
+</body>
+</html>

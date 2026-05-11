@@ -36,6 +36,51 @@ import numpy as np
 import pandas as pd
 
 
+def _json_safe(v):
+    if isinstance(v, np.generic):
+        v = v.item()
+    if isinstance(v, float) and not np.isfinite(v):
+        return None
+    if isinstance(v, (int, float, str, bool)) or v is None:
+        return v
+    return str(v)
+
+
+def write_arrays_binary(arrays: dict, attrs: dict, stem: str,
+                        out_dir: Path | str) -> dict:
+    """Write named 1D arrays as concatenated Float32 .bin + JSON manifest.
+
+    Matches the per-case layout written by ``export_nc_to_binary.py``:
+        <stem>.bin  -> Float32 LE, all arrays back-to-back
+        <stem>.json -> {"attrs": {...},
+                         "variables": {name: {offset, length, shape}}}
+    Offsets are in Float32 elements, not bytes.
+    """
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    manifest = {"attrs": {k: _json_safe(v) for k, v in attrs.items()},
+                "variables": {}}
+    chunks: list[bytes] = []
+    offset = 0
+    for name, arr in arrays.items():
+        a = np.ascontiguousarray(np.asarray(arr), dtype="<f4").ravel()
+        manifest["variables"][name] = {
+            "offset": offset, "length": int(a.size), "shape": [int(a.size)],
+        }
+        chunks.append(a.tobytes())
+        offset += a.size
+
+    bin_path = out_dir / f"{stem}.bin"
+    json_path = out_dir / f"{stem}.json"
+    with bin_path.open("wb") as f:
+        for c in chunks:
+            f.write(c)
+    with json_path.open("w") as f:
+        json.dump(manifest, f, separators=(",", ":"))
+    return manifest
+
+
 def _pad_to(n_bytes: int, alignment: int = 4) -> int:
     rem = n_bytes % alignment
     return 0 if rem == 0 else alignment - rem

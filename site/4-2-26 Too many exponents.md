@@ -44,13 +44,13 @@ Does this mean that nothing is ever truly scale invariant, since every image has
 
 Here's how this looks in practice for the box dimension of 32 large 2D $8192^2$ simulations of a brownian field. I'll define the box dimension later more precisely, but for now what's important is that this is a function which is theoretically expected to be a power law for this simulation, which means that departures from power-law behaviour are only caused by pixel and domain geometry. On the left is a plot of the relevant power-law function, and on the right is a plot of the exponent as a function of scale.  
 
-![Box dimension pixel domain bias](figures/box_dimension_pixel_domain_bias.png)
+<iframe src="too-many-exponents-assets/plots/box_dimension_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
 
 If the function was a power law, the exponent would be constant with scale. You can see that it is almost constant for the middle scales, but near pixel scales and near domain scale it deviates. With respect to this measure of scale invariance, this field is therefore only moderately scale invariant away from pixel scales and domain scales.
 
 If you are actually trying to measure the fractal dimension, you have to make a choice about which scales you use to compute the dimension. You have to choose a threshold for what "affected by pixel/domain geometry" means, balancing removing the worst of the discretization effects and retaining a relatively wide range of scales to fit the exponent to (typically using linear regression). Although there are some specific heuristics you can use for some specific power-law functions, there is no general method, and so it usually ends up being a subjective choice, which is unfortunate. Appropriate fitting thresholds can also vary significantly based on which specific power-law function you consider. For example, consider a different power-law exponent, the correlation dimension, which is theoretically equal to the box dimension above:
 
-![Correlation dimension pixel domain bias](figures/correlation_dimension_pixel_domain_bias.png)
+<iframe src="too-many-exponents-assets/plots/correlation_dim_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
 
 This exponent is far more constant over the middle range of scales than the box dimension, despite it being computed for the exact same fields. There are still discretization effects at small scales and influence from the square domain shape at large scales, which cause deviations from the theoretical exponent, but both issues are much more contained to the limiting scales. Different power law functions can be better still — the power spectrum for these fields is precisely scale invariant all the way to the exact pixel and domain scales, because the method I used to generate it ensures this by construction. 
 
@@ -78,7 +78,7 @@ $S_H = \langle |\Delta_H f(r)|\rangle\qquad \Delta_H f(r) = \overline{f}_{r/2}(x
 
 where the overbars just denote averaging over the first or second halves of the interval $(x_i, x_i+r)$, i.e. $\overline{f}_\ell(x) = \frac{1}{\ell}\int_x^{x+\ell} f(x')\,dx'$. In a theoretically infinite domain with input Hurst exponent $0\le H\le 1$, both functions scale as the separation or averaging distance raised to the Hurst exponent. But look at what happens for a field with finite resolution, here a set of $32$ fBm fields of size $8192^2$ and with input $H=0.3$:
 
-![Structure function vs Haar fluctuation for FIF](figures/hurst_sf_vs_haar_fbm_H0.3.png)
+<iframe src="too-many-exponents-assets/plots/hurst_sf_vs_haar_fbm.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
 Both are relatively scale invariant for scales between 100 and 1000, but the Haar fluctuation is nearly perfectly scaling to grid scales while the structure function deviates. The discrepancy arises because of the distinction between differences and averages. At any single scale, the Haar fluctuation "picks up" less variability than the structure function, which is why the Haar curve is below the structure function curve above. This is perhaps intuitive if you think through it, but in any case, you should expect at least some difference at each scale given that the definitions are so different. 
 
@@ -90,7 +90,7 @@ It turns out that simulations produced using the spectral synthesis method are r
 
 But you can also coarsen a field via subsampling, not averaging. For example, here I took the set of $8192^2$ fBm with $H=0.3$ and coarsened them by simply extracting every eighth pixel in both dimensions to obtain a $1024^2$ grid. The result:
 
-![Structure function vs Haar fluctuation for subsampled fBm](figures/hurst_sf_vs_haar_fbm_subsampled_H0.3.png)
+<iframe src="too-many-exponents-assets/plots/hurst_sf_vs_haar_fbm_subsampled.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
 In this case, it is the structure function that is almost perfectly scaling to grid scales. The reason is the coarsening method. Structure functions are defined with respect to values, not averages, and my coarsening method extracted values, not averages, and so the grid-scale variability is what is expected by the structure function but not Haar fluctuations. 
 
@@ -142,7 +142,7 @@ For some objects, like level sets of fBm fields, the Reyni dimensions are not a 
 
 In the limit of an infinite domain, the Reyni and sandbox dimensions converge, but in finite domains convergence is faster for the sandbox dimension and for higher values of $q$. Both of these effects contributed to our prior observation that the correlation dimension is more scale invariant than the $q=0$ box dimension.
 
-<img src="figures/renyi_local_slopes_fbm_H0.3.png" title="" alt="Local Renyi dimension for box and sandbox methods, fBm H=0.3, 8192^2" width="695"> 
+<iframe src="too-many-exponents-assets/plots/renyi_local_slopes_fbm.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
 #### An annoying finite-domain subtlety
 

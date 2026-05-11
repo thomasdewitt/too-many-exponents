@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rényi local slopes — fBm</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: white;
+               font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+                            Arial, sans-serif; color: #2d2d2d; }
+  .controls { display: flex; align-items: center; gap: 8px;
+              padding: 6px 12px 0; font-size: 12px; }
+  .controls .label { color: #6b6b6b; }
+  .h-btn { background: white; border: 1px solid #ccc; color: #2d2d2d;
+           padding: 3px 10px; cursor: pointer; font: inherit; border-radius: 3px;
+           transition: background 0.12s ease, color 0.12s ease; }
+  .h-btn:hover { background: #f0f0f0; }
+  .h-btn.active { background: #3674B3; color: white; border-color: #3674B3; }
+  #plot { width: 100vw; height: calc(100vh - 30px); }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">H =</span>
+  <button class="h-btn active" data-h="0.3">0.3</button>
+  <button class="h-btn" data-h="0.5">0.5</button>
+  <button class="h-btn" data-h="0.7">0.7</button>
+</div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+// Tropical Contrast colormap (lime dropped, per repo convention)
+const COLORSCALE = [
+  [0.00, PALETTE.dark_green],
+  [0.33, PALETTE.blue],
+  [0.67, PALETTE.magenta],
+  [1.00, PALETTE.gold],
+];
+const Q_GRID = [];
+for (let q = 0; q <= 5; q += 0.25) Q_GRID.push(Math.round(q * 100) / 100);
+const Q_MIN = 0, Q_MAX = 5;
+
+function hexToRgb(h) {
+  const m = h.replace("#", "");
+  return [parseInt(m.slice(0,2),16), parseInt(m.slice(2,4),16), parseInt(m.slice(4,6),16)];
+}
+function rgbToCss([r,g,b]) { return `rgb(${r|0},${g|0},${b|0})`; }
+const RGB_STOPS = COLORSCALE.map(([t, c]) => [t, hexToRgb(c)]);
+function sampleColorscale(t) {
+  if (t <= 0) return rgbToCss(RGB_STOPS[0][1]);
+  if (t >= 1) return rgbToCss(RGB_STOPS[RGB_STOPS.length-1][1]);
+  for (let i = 0; i < RGB_STOPS.length - 1; i++) {
+    const [t0, c0] = RGB_STOPS[i], [t1, c1] = RGB_STOPS[i + 1];
+    if (t >= t0 && t <= t1) {
+      const f = (t - t0) / (t1 - t0);
+      return rgbToCss(c0.map((v, k) => v + f * (c1[k] - v)));
+    }
+  }
+}
+
+const cache = {};
+async function loadCase(H) {
+  if (cache[H]) return cache[H];
+  const base = `../8192/H${H}_C10`;
+  const [manifest, bin] = await Promise.all([
+    fetch(base + ".json").then(r => r.json()),
+    fetch(base + ".bin").then(r => r.arrayBuffer()),
+  ]);
+  const getVar = (name) => {
+    const v = manifest.variables[name];
+    return Array.from(new Float32Array(bin, v.offset * 4, v.length));
+  };
+  cache[H] = { manifest, getVar };
+  return cache[H];
+}
+
+function qLabel(q) {
+  return "q" + (Number.isInteger(q) ? q.toString() : q.toString());
+}
+
+function localDq(x, y, q) {
+  const lx = x.map(Math.log10);
+  const out = [];
+  if (Math.abs(q - 1) < 1e-10) {
+    // y already in log10 form (entropy)
+    for (let i = 0; i < lx.length - 1; i++) {
+      out.push((y[i + 1] - y[i]) / (lx[i + 1] - lx[i]));
+    }
+  } else {
+    const ly = y.map(Math.log10);
+    for (let i = 0; i < lx.length - 1; i++) {
+      out.push(((ly[i + 1] - ly[i]) / (lx[i + 1] - lx[i])) / (q - 1));
+    }
+  }
+  return out;
+}
+
+function midpoints(x) {
+  const lx = x.map(Math.log10), out = [];
+  for (let i = 0; i < lx.length - 1; i++)
+    out.push(Math.pow(10, 0.5 * (lx[i] + lx[i + 1])));
+  return out;
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "inside",
+  zeroline: false, showgrid: false, linecolor: "#000",
+  tickfont: { size: 9 }, titlefont: { size: 11 },
+};
+
+function buildPanel(getVar, prefix, signQ1, axNum) {
+  const x = getVar(prefix + "_x");
+  const xMid = midpoints(x);
+  const traces = [];
+  for (const q of Q_GRID) {
+    const y = getVar(`${prefix}_${qLabel(q)}_y`);
+    let D = localDq(x, y, q);
+    if (Math.abs(q - 1) < 1e-10) D = D.map(v => signQ1 * v);
+    traces.push({
+      x: xMid, y: D, mode: "lines",
+      line: { width: 1.2, color: sampleColorscale((q - Q_MIN) / (Q_MAX - Q_MIN)) },
+      xaxis: "x" + axNum, yaxis: "y" + axNum, showlegend: false,
+      hovertemplate: `q=${q}<br>scale=%{x:.3g}<br>D=%{y:.3f}<extra></extra>`,
+    });
+  }
+  return traces;
+}
+
+async function render(H) {
+  const { manifest, getVar } = await loadCase(H);
+  const Hval = manifest.attrs.H;
+  const D = 2 - Hval;
+
+  const boxTraces = buildPanel(getVar, "box_renyi", -1, "");
+  const sandTraces = buildPanel(getVar, "sandbox_renyi_open", +1, "2");
+
+  // Phantom trace to render the colorbar.
+  const colorbarTrace = {
+    x: [null], y: [null], mode: "markers",
+    marker: {
+      color: [Q_MIN], colorscale: COLORSCALE,
+      cmin: Q_MIN, cmax: Q_MAX, size: 0.0001, showscale: true,
+      colorbar: {
+        title: { text: "q", font: { size: 11 } },
+        thickness: 10, len: 0.85, x: 1.02,
+        tickfont: { size: 9 }, ticks: "inside",
+      },
+    },
+    showlegend: false, hoverinfo: "skip",
+  };
+
+  const traces = [...boxTraces, ...sandTraces, colorbarTrace];
+
+  // y-limits — slightly looser than the script's CASES table.
+  const yLo = Math.min(1.0, D - 0.6);
+  const yHi = Math.max(2.2, D + 0.7);
+
+  const layout = {
+    showlegend: false, paper_bgcolor: "white", plot_bgcolor: "white",
+    margin: { l: 65, r: 90, t: 30, b: 55 },
+    grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
+    xaxis:  { ...axisStyle, type: "log", title: "Box size ε" },
+    yaxis:  { ...axisStyle,
+              title: "local D_q = d log Z_q / d log ε / (q−1)",
+              range: [yLo, yHi] },
+    xaxis2: { ...axisStyle, type: "log", title: "Circle radius l" },
+    yaxis2: { ...axisStyle, range: [yLo, yHi] },
+    shapes: [
+      { type: "line", xref: "x", yref: "y",
+        x0: 1, x1: 1e5, y0: D, y1: D,
+        line: { color: "#555", width: 1, dash: "dash" }, opacity: 0.7 },
+      { type: "line", xref: "x2", yref: "y2",
+        x0: 1, x1: 1e5, y0: D, y1: D,
+        line: { color: "#555", width: 1, dash: "dash" }, opacity: 0.7 },
+    ],
+    annotations: [
+      { xref: "x domain", yref: "y domain", x: 0.02, y: 0.97,
+        xanchor: "left", yanchor: "top",
+        text: "box", showarrow: false, font: { size: 11, color: "#000" } },
+      { xref: "x2 domain", yref: "y2 domain", x: 0.02, y: 0.97,
+        xanchor: "left", yanchor: "top",
+        text: "sandbox", showarrow: false, font: { size: 11, color: "#000" } },
+    ],
+  };
+  const config = { displaylogo: false, responsive: true,
+                   modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
+  Plotly.react("plot", traces, layout, config);
+}
+
+document.querySelectorAll(".h-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".h-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    render(btn.dataset.h);
+  });
+});
+
+render("0.3");
+</script>
+</body>
+</html>
