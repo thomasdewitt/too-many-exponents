@@ -36,7 +36,7 @@ const cache = {};
 
 async function loadCase(H) {
   if (cache[H]) return cache[H];
-  const base = `../blog_data/correlation_dim_pixel_domain_bias_H${H}`;
+  const base = `../8192/H${H}_C10`;
   const [manifest, bin] = await Promise.all([
     fetch(base + ".json").then(r => r.json()),
     fetch(base + ".bin").then(r => r.arrayBuffer()),
@@ -67,8 +67,8 @@ const axisStyle = {
 
 async function render(H) {
   const { manifest, getVar } = await loadCase(H);
-  const l = getVar("lengths");
-  const C = getVar("C_l");
+  const l = getVar("sandbox_renyi_open_x");
+  const C = getVar("sandbox_renyi_open_q2_y");
   const { mid, slope } = localSlope(l, C);
   const D = 2 - manifest.attrs.H;
 

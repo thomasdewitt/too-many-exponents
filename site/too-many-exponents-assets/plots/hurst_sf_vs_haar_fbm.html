@@ -37,7 +37,7 @@ const cache = {};
 
 async function loadCase(H) {
   if (cache[H]) return cache[H];
-  const base = `../blog_data/hurst_sf_vs_haar_fbm_H${H}`;
+  const base = `../8192/H${H}_C10`;
   const [manifest, bin] = await Promise.all([
     fetch(base + ".json").then(r => r.json()),
     fetch(base + ".bin").then(r => r.arrayBuffer()),
@@ -73,10 +73,10 @@ const axisStyle = {
 
 async function render(H) {
   const { manifest, getVar } = await loadCase(H);
-  const sfX = getVar("sf_lags");
-  const sfY = getVar("sf_values");
-  const hrX = getVar("haar_lags");
-  const hrY = getVar("haar_values");
+  const sfX = getVar("structure_func_x");
+  const sfY = getVar("structure_func_y");
+  const hrX = getVar("haar_x");
+  const hrY = getVar("haar_y");
 
   const sf = localSlope(sfX, sfY);
   const hr = localSlope(hrX, hrY);
