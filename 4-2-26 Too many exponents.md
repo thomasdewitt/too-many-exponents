@@ -208,9 +208,9 @@ I should note that, here, I am in a somewhat unusual situation where all of the 
 
 Additionally, it's worth noting that the overall error shown in the table above is quite high in an absolute sense. I'm using theoretically perfect simulations of size $4096^2$, much higher resolution than most geophysical data, and yet the departure from theory is large enough that it will be difficult to distinguish many of the exponents such as individual fractal dimensions of various types. 
 
-Some of this is because the table above includes contributions for relatively high-order Renyi dimensions, Haar fluctuation functions, and structure functions, which are dominated by rare extreme fluctuations. If I exclude these and only look at first and second order metrics, error decreases across the board by 0.02 to 0.04, not insignificant but not a huge correction either. The reality is that even for domains as large as $4096^2$, discretization effects remain strong. 
+Some of this is because the table above includes contributions for relatively high-order Renyi dimensions, Haar fluctuation functions, and structure functions, which are dominated by rare and extreme fluctuations. If I exclude these and only look at first and second order metrics, error decreases across the board by 0.02 to 0.04, not insignificant but not a huge correction either. The reality is that even for domains as large as $4096^2$, discretization effects remain strong. 
 
-A thought I had was that, perhaps, the spread of the slope plot, defined as $d\log F/d\log x$ for scaling function $F$ and size metric $x$ over the fitting interval, could be used as an estimate of the bias in the measured exponent. I tried this, and it basically does not work. Too bad.
+A thought I had was that, perhaps, the spread of the slope plot, defined as the standard deviation of $d\log F/d\log x$ for scaling function $F$ and size metric $x$ over the fitting interval, could be used as an estimate of the bias in the measured exponent. I tried this, and it basically does not work. Too bad.
 
 ### Statistical convergence and uncertainty estimation
 
