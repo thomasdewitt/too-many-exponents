@@ -179,6 +179,66 @@ def compute_box_renyi(binary_fields, N):
     return result
 
 
+def compute_sandbox_renyi_excd(binary_fields, N):
+    """Sandbox Rényi family on the exceedance set (set='ones')."""
+    _, _, bins, Z = objscale.ensemble_sandbox_renyi_dimension(
+        binary_fields,
+        q=RENYI_Q,
+        set='ones',
+        minlength=2,
+        interior_circles_only=True,
+        return_values=True,
+        nbins=50,
+        point_reduction_factor=10000,
+    )
+    result = {}
+    result["sandbox_renyi_excd_x"] = xr.Variable("sandbox_renyi_excd_bin", bins)
+    for i, q in enumerate(RENYI_Q):
+        result[f"sandbox_renyi_excd_{_q_label(q)}_y"] = xr.Variable(
+            "sandbox_renyi_excd_bin", Z[i]
+        )
+    return result
+
+
+def compute_sandbox_renyi_open_excd(binary_fields, N):
+    """Sandbox Rényi family on the exceedance set, boundary-truncated centers."""
+    _, _, bins, Z = objscale.ensemble_sandbox_renyi_dimension(
+        binary_fields,
+        q=RENYI_Q,
+        set='ones',
+        minlength=2,
+        interior_circles_only=False,
+        return_values=True,
+        nbins=50,
+        point_reduction_factor=10000,
+    )
+    result = {}
+    result["sandbox_renyi_open_excd_x"] = xr.Variable("sandbox_renyi_open_excd_bin", bins)
+    for i, q in enumerate(RENYI_Q):
+        result[f"sandbox_renyi_open_excd_{_q_label(q)}_y"] = xr.Variable(
+            "sandbox_renyi_open_excd_bin", Z[i]
+        )
+    return result
+
+
+def compute_box_renyi_excd(binary_fields, N):
+    """Box Rényi family on the exceedance set (set='ones')."""
+    _, _, box_sizes, partition = objscale.ensemble_box_renyi_dimension(
+        binary_fields,
+        q=RENYI_Q,
+        set='ones',
+        min_box_size=1,
+        return_values=True,
+    )
+    result = {}
+    result["box_renyi_excd_x"] = xr.Variable("box_renyi_excd_bin", box_sizes)
+    for i, q in enumerate(RENYI_Q):
+        result[f"box_renyi_excd_{_q_label(q)}_y"] = xr.Variable(
+            "box_renyi_excd_bin", partition[i]
+        )
+    return result
+
+
 def compute_ind_corr_dim_largest(binary_fields, N, filled=True, prefix="ind_corr_dim"):
     """Individual correlation dimension of the largest cloud, averaged."""
     dim_name = f"{prefix}_bin"
@@ -358,6 +418,15 @@ EXPONENTS = [
      "binary"),
     ("box_renyi_q0_y",
      lambda fields, N: compute_box_renyi(fields, N),
+     "binary"),
+    ("sandbox_renyi_excd_q0_y",
+     lambda fields, N: compute_sandbox_renyi_excd(fields, N),
+     "binary"),
+    ("sandbox_renyi_open_excd_q0_y",
+     lambda fields, N: compute_sandbox_renyi_open_excd(fields, N),
+     "binary"),
+    ("box_renyi_excd_q0_y",
+     lambda fields, N: compute_box_renyi_excd(fields, N),
      "binary"),
 
     ("ind_corr_dim_y",
