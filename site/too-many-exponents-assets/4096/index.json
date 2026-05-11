@@ -1,0 +1,1315 @@
+{
+  "cases": [
+    {
+      "case": "H0.3_C10",
+      "bin": "H0.3_C10.bin",
+      "manifest": "H0.3_C10.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 29944,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_C10_mt_p20",
+      "bin": "H0.3_C10_mt_p20.bin",
+      "manifest": "H0.3_C10_mt_p20.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.0,
+        "threshold": -0.8441153764724731,
+        "threshold_kind": "percentile",
+        "threshold_param": 20,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25120,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_C10_mt_p80",
+      "bin": "H0.3_C10_mt_p80.bin",
+      "manifest": "H0.3_C10_mt_p80.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.0,
+        "threshold": 0.8436647057533264,
+        "threshold_kind": "percentile",
+        "threshold_param": 80,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.3_C10.03",
+      "bin": "H0.3_alpha1.3_C10.03.bin",
+      "manifest": "H0.3_alpha1.3_C10.03.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 29888,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha1.3_C10.03_mt_q0.5",
+      "bin": "H0.3_alpha1.3_C10.03_mt_q0.5.bin",
+      "manifest": "H0.3_alpha1.3_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 0.9707816771478858,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25168,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.3_C10.03_mt_q1.5",
+      "bin": "H0.3_alpha1.3_C10.03_mt_q1.5.bin",
+      "manifest": "H0.3_alpha1.3_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 1.0798500643424027,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25168,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.3_C10.1",
+      "bin": "H0.3_alpha1.3_C10.1.bin",
+      "manifest": "H0.3_alpha1.3_C10.1.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 29968,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha1.3_C10.1_mt_q0.5",
+      "bin": "H0.3_alpha1.3_C10.1_mt_q0.5.bin",
+      "manifest": "H0.3_alpha1.3_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 0.8847607308243874,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25104,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.3_C10.1_mt_q1.5",
+      "bin": "H0.3_alpha1.3_C10.1_mt_q1.5.bin",
+      "manifest": "H0.3_alpha1.3_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 1.392453446887421,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.03",
+      "bin": "H0.3_alpha1.8_C10.03.bin",
+      "manifest": "H0.3_alpha1.8_C10.03.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 29896,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.03_mt_q0.5",
+      "bin": "H0.3_alpha1.8_C10.03_mt_q0.5.bin",
+      "manifest": "H0.3_alpha1.8_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 0.9726970477257647,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25112,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.03_mt_q1.5",
+      "bin": "H0.3_alpha1.8_C10.03_mt_q1.5.bin",
+      "manifest": "H0.3_alpha1.8_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 1.0847963481757563,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25184,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.05",
+      "bin": "H0.3_alpha1.8_C10.05.bin",
+      "manifest": "H0.3_alpha1.8_C10.05.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.05,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 29968,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.05_mt_q0.5",
+      "bin": "H0.3_alpha1.8_C10.05_mt_q0.5.bin",
+      "manifest": "H0.3_alpha1.8_C10.05_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.05,
+        "threshold": 0.9562713799141555,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25200,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.05_mt_q1.5",
+      "bin": "H0.3_alpha1.8_C10.05_mt_q1.5.bin",
+      "manifest": "H0.3_alpha1.8_C10.05_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.05,
+        "threshold": 1.1430075099885768,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.1",
+      "bin": "H0.3_alpha1.8_C10.1.bin",
+      "manifest": "H0.3_alpha1.8_C10.1.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 29960,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.1_mt_q0.5",
+      "bin": "H0.3_alpha1.8_C10.1_mt_q0.5.bin",
+      "manifest": "H0.3_alpha1.8_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 0.9129025512461335,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25200,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha1.8_C10.1_mt_q1.5",
+      "bin": "H0.3_alpha1.8_C10.1_mt_q1.5.bin",
+      "manifest": "H0.3_alpha1.8_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 1.3242965064636507,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.03",
+      "bin": "H0.3_alpha2_C10.03.bin",
+      "manifest": "H0.3_alpha2_C10.03.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29976,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha2_C10.03_mt_q0.5",
+      "bin": "H0.3_alpha2_C10.03_mt_q0.5.bin",
+      "manifest": "H0.3_alpha2_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 0.9738355550186294,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25200,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.03_mt_q1.5",
+      "bin": "H0.3_alpha2_C10.03_mt_q1.5.bin",
+      "manifest": "H0.3_alpha2_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.03,
+        "threshold": 1.0849673210577175,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25200,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.05",
+      "bin": "H0.3_alpha2_C10.05.bin",
+      "manifest": "H0.3_alpha2_C10.05.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.05,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29952,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha2_C10.05_mt_q0.5",
+      "bin": "H0.3_alpha2_C10.05_mt_q0.5.bin",
+      "manifest": "H0.3_alpha2_C10.05_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.05,
+        "threshold": 0.9574168435154419,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25168,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.05_mt_q1.5",
+      "bin": "H0.3_alpha2_C10.05_mt_q1.5.bin",
+      "manifest": "H0.3_alpha2_C10.05_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.05,
+        "threshold": 1.1459052853949427,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.1",
+      "bin": "H0.3_alpha2_C10.1.bin",
+      "manifest": "H0.3_alpha2_C10.1.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29984,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha2_C10.1_mt_q0.5",
+      "bin": "H0.3_alpha2_C10.1_mt_q0.5.bin",
+      "manifest": "H0.3_alpha2_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 0.919033878653744,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.1_mt_q1.5",
+      "bin": "H0.3_alpha2_C10.1_mt_q1.5.bin",
+      "manifest": "H0.3_alpha2_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.1,
+        "threshold": 1.3219456126854563,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.2",
+      "bin": "H0.3_alpha2_C10.2.bin",
+      "manifest": "H0.3_alpha2_C10.2.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.2,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29984,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.3_alpha2_C10.2_mt_q0.5",
+      "bin": "H0.3_alpha2_C10.2_mt_q0.5.bin",
+      "manifest": "H0.3_alpha2_C10.2_mt_q0.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.2,
+        "threshold": 0.8488312272149425,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.3_alpha2_C10.2_mt_q1.5",
+      "bin": "H0.3_alpha2_C10.2_mt_q1.5.bin",
+      "manifest": "H0.3_alpha2_C10.2_mt_q1.5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.2,
+        "threshold": 1.8002698620711495,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.5_alpha2_C10.1",
+      "bin": "H0.5_alpha2_C10.1.bin",
+      "manifest": "H0.5_alpha2_C10.1.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29952,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.5_alpha2_C10.1_mt_q0.5",
+      "bin": "H0.5_alpha2_C10.1_mt_q0.5.bin",
+      "manifest": "H0.5_alpha2_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.1,
+        "threshold": 0.9417814907324578,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25152,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.5_alpha2_C10.1_mt_q1.5",
+      "bin": "H0.5_alpha2_C10.1_mt_q1.5.bin",
+      "manifest": "H0.5_alpha2_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.1,
+        "threshold": 1.2002517637273322,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_C10",
+      "bin": "H0.7_C10.bin",
+      "manifest": "H0.7_C10.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 29936,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.7_C10_mt_p20",
+      "bin": "H0.7_C10_mt_p20.bin",
+      "manifest": "H0.7_C10_mt_p20.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.0,
+        "threshold": -0.8683261275291443,
+        "threshold_kind": "percentile",
+        "threshold_param": 20,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25104,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_C10_mt_p80",
+      "bin": "H0.7_C10_mt_p80.bin",
+      "manifest": "H0.7_C10_mt_p80.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.0,
+        "threshold": 0.8554250001907349,
+        "threshold_kind": "percentile",
+        "threshold_param": 80,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25200,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_alpha2_C10.03",
+      "bin": "H0.7_alpha2_C10.03.bin",
+      "manifest": "H0.7_alpha2_C10.03.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29952,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.7_alpha2_C10.03_mt_q0.5",
+      "bin": "H0.7_alpha2_C10.03_mt_q0.5.bin",
+      "manifest": "H0.7_alpha2_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.03,
+        "threshold": 0.9839309396857779,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25168,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_alpha2_C10.03_mt_q1.5",
+      "bin": "H0.7_alpha2_C10.03_mt_q1.5.bin",
+      "manifest": "H0.7_alpha2_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.03,
+        "threshold": 1.0493294941000226,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25104,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_alpha2_C10.1",
+      "bin": "H0.7_alpha2_C10.1.bin",
+      "manifest": "H0.7_alpha2_C10.1.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29792,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.7_alpha2_C10.1_mt_q0.5",
+      "bin": "H0.7_alpha2_C10.1_mt_q0.5.bin",
+      "manifest": "H0.7_alpha2_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.1,
+        "threshold": 0.9471014171907622,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25024,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_alpha2_C10.1_mt_q1.5",
+      "bin": "H0.7_alpha2_C10.1_mt_q1.5.bin",
+      "manifest": "H0.7_alpha2_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.1,
+        "threshold": 1.1686861119948257,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25184,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_alpha2_C10.2",
+      "bin": "H0.7_alpha2_C10.2.bin",
+      "manifest": "H0.7_alpha2_C10.2.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.2,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29936,
+      "n_variables": 186
+    },
+    {
+      "case": "H0.7_alpha2_C10.2_mt_q0.5",
+      "bin": "H0.7_alpha2_C10.2_mt_q0.5.bin",
+      "manifest": "H0.7_alpha2_C10.2_mt_q0.5.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.2,
+        "threshold": 0.8974015269844408,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25024,
+      "n_variables": 160
+    },
+    {
+      "case": "H0.7_alpha2_C10.2_mt_q1.5",
+      "bin": "H0.7_alpha2_C10.2_mt_q1.5.bin",
+      "manifest": "H0.7_alpha2_C10.2_mt_q1.5.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.2,
+        "threshold": 1.347880750105341,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_C10",
+      "bin": "H0_C10.bin",
+      "manifest": "H0_C10.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 29968,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_C10_mt_p20",
+      "bin": "H0_C10_mt_p20.bin",
+      "manifest": "H0_C10_mt_p20.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.0,
+        "threshold": -0.7620530724525452,
+        "threshold_kind": "percentile",
+        "threshold_param": 20,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25088,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_C10_mt_p80",
+      "bin": "H0_C10_mt_p80.bin",
+      "manifest": "H0_C10_mt_p80.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.0,
+        "threshold": 0.7620738506317224,
+        "threshold_kind": "percentile",
+        "threshold_param": 80,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25200,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.3_C10.03",
+      "bin": "H0_alpha1.3_C10.03.bin",
+      "manifest": "H0_alpha1.3_C10.03.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 29952,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_alpha1.3_C10.03_mt_q0.5",
+      "bin": "H0_alpha1.3_C10.03_mt_q0.5.bin",
+      "manifest": "H0_alpha1.3_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 0.8891556266387745,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25160,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.3_C10.03_mt_q1.5",
+      "bin": "H0_alpha1.3_C10.03_mt_q1.5.bin",
+      "manifest": "H0_alpha1.3_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 1.2864260481161218,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25208,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.3_C10.1",
+      "bin": "H0_alpha1.3_C10.1.bin",
+      "manifest": "H0_alpha1.3_C10.1.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 29984,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_alpha1.3_C10.1_mt_q0.5",
+      "bin": "H0_alpha1.3_C10.1_mt_q0.5.bin",
+      "manifest": "H0_alpha1.3_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 0.6665072169694722,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.3_C10.1_mt_q1.5",
+      "bin": "H0_alpha1.3_C10.1_mt_q1.5.bin",
+      "manifest": "H0_alpha1.3_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 2.38649712976382,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.3
+      },
+      "bin_bytes": 25176,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.8_C10.03",
+      "bin": "H0_alpha1.8_C10.03.bin",
+      "manifest": "H0_alpha1.8_C10.03.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 29984,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_alpha1.8_C10.03_mt_q0.5",
+      "bin": "H0_alpha1.8_C10.03_mt_q0.5.bin",
+      "manifest": "H0_alpha1.8_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 0.904233833964322,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.8_C10.03_mt_q1.5",
+      "bin": "H0_alpha1.8_C10.03_mt_q1.5.bin",
+      "manifest": "H0_alpha1.8_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 1.314372580574389,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.8_C10.1",
+      "bin": "H0_alpha1.8_C10.1.bin",
+      "manifest": "H0_alpha1.8_C10.1.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 29984,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_alpha1.8_C10.1_mt_q0.5",
+      "bin": "H0_alpha1.8_C10.1_mt_q0.5.bin",
+      "manifest": "H0_alpha1.8_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 0.7139407106402998,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha1.8_C10.1_mt_q1.5",
+      "bin": "H0_alpha1.8_C10.1_mt_q1.5.bin",
+      "manifest": "H0_alpha1.8_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 2.492231179491885,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 1.8
+      },
+      "bin_bytes": 25184,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha2_C10.03",
+      "bin": "H0_alpha2_C10.03.bin",
+      "manifest": "H0_alpha2_C10.03.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29968,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_alpha2_C10.03_mt_q0.5",
+      "bin": "H0_alpha2_C10.03_mt_q0.5.bin",
+      "manifest": "H0_alpha2_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 0.911394464189145,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25208,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha2_C10.03_mt_q1.5",
+      "bin": "H0_alpha2_C10.03_mt_q1.5.bin",
+      "manifest": "H0_alpha2_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.03,
+        "threshold": 1.3204061256383985,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha2_C10.1",
+      "bin": "H0_alpha2_C10.1.bin",
+      "manifest": "H0_alpha2_C10.1.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29976,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_alpha2_C10.1_mt_q0.5",
+      "bin": "H0_alpha2_C10.1_mt_q0.5.bin",
+      "manifest": "H0_alpha2_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 0.7295029035091357,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha2_C10.1_mt_q1.5",
+      "bin": "H0_alpha2_C10.1_mt_q1.5.bin",
+      "manifest": "H0_alpha2_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.1,
+        "threshold": 2.5654787240761103,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25168,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha2_C10.2",
+      "bin": "H0_alpha2_C10.2.bin",
+      "manifest": "H0_alpha2_C10.2.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.2,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29928,
+      "n_variables": 186
+    },
+    {
+      "case": "H0_alpha2_C10.2_mt_q0.5",
+      "bin": "H0_alpha2_C10.2_mt_q0.5.bin",
+      "manifest": "H0_alpha2_C10.2_mt_q0.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.2,
+        "threshold": 0.5357793087598307,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25216,
+      "n_variables": 160
+    },
+    {
+      "case": "H0_alpha2_C10.2_mt_q1.5",
+      "bin": "H0_alpha2_C10.2_mt_q1.5.bin",
+      "manifest": "H0_alpha2_C10.2_mt_q1.5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.2,
+        "threshold": 6.337880384807454,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25072,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_C10",
+      "bin": "H1_C10.bin",
+      "manifest": "H1_C10.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 29568,
+      "n_variables": 186
+    },
+    {
+      "case": "H1_C10_mt_p20",
+      "bin": "H1_C10_mt_p20.bin",
+      "manifest": "H1_C10_mt_p20.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.0,
+        "threshold": -0.8618069887161255,
+        "threshold_kind": "percentile",
+        "threshold_param": 20,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25056,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_C10_mt_p80",
+      "bin": "H1_C10_mt_p80.bin",
+      "manifest": "H1_C10_mt_p80.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.0,
+        "threshold": 0.8569301962852478,
+        "threshold_kind": "percentile",
+        "threshold_param": 80,
+        "grid_size": 4096,
+        "n_realizations": 128
+      },
+      "bin_bytes": 25184,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_alpha2_C10.03",
+      "bin": "H1_alpha2_C10.03.bin",
+      "manifest": "H1_alpha2_C10.03.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.03,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29936,
+      "n_variables": 186
+    },
+    {
+      "case": "H1_alpha2_C10.03_mt_q0.5",
+      "bin": "H1_alpha2_C10.03_mt_q0.5.bin",
+      "manifest": "H1_alpha2_C10.03_mt_q0.5.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.03,
+        "threshold": 0.9867940116339099,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25168,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_alpha2_C10.03_mt_q1.5",
+      "bin": "H1_alpha2_C10.03_mt_q1.5.bin",
+      "manifest": "H1_alpha2_C10.03_mt_q1.5.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.03,
+        "threshold": 1.0393387273300971,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 24944,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_alpha2_C10.1",
+      "bin": "H1_alpha2_C10.1.bin",
+      "manifest": "H1_alpha2_C10.1.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.1,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29696,
+      "n_variables": 186
+    },
+    {
+      "case": "H1_alpha2_C10.1_mt_q0.5",
+      "bin": "H1_alpha2_C10.1_mt_q0.5.bin",
+      "manifest": "H1_alpha2_C10.1_mt_q0.5.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.1,
+        "threshold": 0.9527075872022311,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 24896,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_alpha2_C10.1_mt_q1.5",
+      "bin": "H1_alpha2_C10.1_mt_q1.5.bin",
+      "manifest": "H1_alpha2_C10.1_mt_q1.5.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.1,
+        "threshold": 1.1413281631298409,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25088,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_alpha2_C10.2",
+      "bin": "H1_alpha2_C10.2.bin",
+      "manifest": "H1_alpha2_C10.2.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.2,
+        "threshold": 1.0,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 29760,
+      "n_variables": 186
+    },
+    {
+      "case": "H1_alpha2_C10.2_mt_q0.5",
+      "bin": "H1_alpha2_C10.2_mt_q0.5.bin",
+      "manifest": "H1_alpha2_C10.2_mt_q0.5.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.2,
+        "threshold": 0.8984974665337148,
+        "threshold_kind": "moment",
+        "threshold_param": 0.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 24912,
+      "n_variables": 160
+    },
+    {
+      "case": "H1_alpha2_C10.2_mt_q1.5",
+      "bin": "H1_alpha2_C10.2_mt_q1.5.bin",
+      "manifest": "H1_alpha2_C10.2_mt_q1.5.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.2,
+        "threshold": 1.3014068261904945,
+        "threshold_kind": "moment",
+        "threshold_param": 1.5,
+        "grid_size": 4096,
+        "n_realizations": 128,
+        "alpha": 2.0
+      },
+      "bin_bytes": 25152,
+      "n_variables": 160
+    }
+  ]
+}

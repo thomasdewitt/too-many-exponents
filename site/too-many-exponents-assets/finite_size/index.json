@@ -1,0 +1,130 @@
+{
+  "cases": [
+    {
+      "case": "1024",
+      "bin": "1024.bin",
+      "manifest": "1024.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 1024,
+        "total_fields": 2560,
+        "total_pixels": 2684354560,
+        "fields_per_chunk": 256,
+        "n_chunks": 10,
+        "renyi_q": 2.0
+      },
+      "bin_bytes": 8332,
+      "n_variables": 8
+    },
+    {
+      "case": "16384",
+      "bin": "16384.bin",
+      "manifest": "16384.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 16384,
+        "total_fields": 10,
+        "total_pixels": 2684354560,
+        "fields_per_chunk": 1,
+        "n_chunks": 10,
+        "renyi_q": 2.0
+      },
+      "bin_bytes": 8508,
+      "n_variables": 8
+    },
+    {
+      "case": "2048",
+      "bin": "2048.bin",
+      "manifest": "2048.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 2048,
+        "total_fields": 640,
+        "total_pixels": 2684354560,
+        "fields_per_chunk": 64,
+        "n_chunks": 10,
+        "renyi_q": 2.0
+      },
+      "bin_bytes": 8420,
+      "n_variables": 8
+    },
+    {
+      "case": "256",
+      "bin": "256.bin",
+      "manifest": "256.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 256,
+        "total_fields": 40960,
+        "total_pixels": 2684354560,
+        "fields_per_chunk": 4096,
+        "n_chunks": 10,
+        "renyi_q": 2.0
+      },
+      "bin_bytes": 8112,
+      "n_variables": 8
+    },
+    {
+      "case": "4096",
+      "bin": "4096.bin",
+      "manifest": "4096.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 4096,
+        "total_fields": 160,
+        "total_pixels": 2684354560,
+        "fields_per_chunk": 16,
+        "n_chunks": 10,
+        "renyi_q": 2.0
+      },
+      "bin_bytes": 8464,
+      "n_variables": 8
+    },
+    {
+      "case": "512",
+      "bin": "512.bin",
+      "manifest": "512.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 512,
+        "total_fields": 10240,
+        "total_pixels": 2684354560,
+        "fields_per_chunk": 1024,
+        "n_chunks": 10,
+        "renyi_q": 2.0
+      },
+      "bin_bytes": 8244,
+      "n_variables": 8
+    },
+    {
+      "case": "8192",
+      "bin": "8192.bin",
+      "manifest": "8192.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 8192,
+        "total_fields": 40,
+        "total_pixels": 2684354560,
+        "fields_per_chunk": 4,
+        "n_chunks": 10,
+        "renyi_q": 2.0
+      },
+      "bin_bytes": 8464,
+      "n_variables": 8
+    }
+  ]
+}

@@ -34,7 +34,22 @@ import pandas as pd
 import xarray as xr
 from scaleinvariance import K_analytic
 
+from binary_io import write_table_binary
 from colors import PALETTE, ROLE, palette_cmap
+
+
+def _expand_coef(df):
+    """Replace the comma-separated `coef` string column with coef_1/2/3 floats."""
+    if "coef" not in df.columns:
+        return df
+    parts = df["coef"].str.split(",", expand=True)
+    parts = parts.apply(pd.to_numeric, errors="coerce")
+    parts.columns = [f"coef_{i+1}" for i in range(parts.shape[1])]
+    return pd.concat(
+        [df.drop(columns=["coef"]).reset_index(drop=True),
+         parts.reset_index(drop=True)],
+        axis=1,
+    )
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -42,7 +57,7 @@ from colors import PALETTE, ROLE, palette_cmap
 
 RESULTS_DIR = "analysis-results/4096"
 FIGURES_DIR = "figures/empirical_relationships"
-TABLES_DIR = "analysis-results/empirical_relationships"
+TABLES_DIR = "site/too-many-exponents-assets/empirical_relationships"
 FIT_FRACTION = 0.25
 MIN_ROWS = 6  # minimum non-NaN rows for a regression to run
 
@@ -869,9 +884,8 @@ def main():
           flush=True)
 
     os.makedirs(TABLES_DIR, exist_ok=True)
-    table_path = os.path.join(TABLES_DIR, f"exponents_{tag}.csv")
-    df.to_csv(table_path, index=False)
-    print(f"  wrote {table_path}", flush=True)
+    write_table_binary(df, f"exponents_{tag}", TABLES_DIR)
+    print(f"  wrote {TABLES_DIR}/exponents_{tag}.bin (+ .json)", flush=True)
 
     df_search = df.copy()
 
@@ -893,18 +907,19 @@ def main():
     res_sorted = res.sort_values(
         ["adj_r2", "loo_r2"], ascending=False,
     ).reset_index(drop=True)
-    full_path = os.path.join(TABLES_DIR, f"regressions_{tag}.csv")
-    res_sorted.to_csv(full_path, index=False)
-    print(f"  wrote {full_path}", flush=True)
+    write_table_binary(_expand_coef(res_sorted), f"regressions_{tag}",
+                       TABLES_DIR)
+    print(f"  wrote {TABLES_DIR}/regressions_{tag}.bin (+ .json)", flush=True)
 
     cross = res_sorted[~res_sorted["within_family"]].reset_index(drop=True)
-    top_cross_path = os.path.join(TABLES_DIR, f"top_cross_family_{tag}.csv")
-    cross.head(200).to_csv(top_cross_path, index=False)
-    print(f"  wrote {top_cross_path}", flush=True)
+    write_table_binary(_expand_coef(cross.head(200)),
+                       f"top_cross_family_{tag}", TABLES_DIR)
+    print(f"  wrote {TABLES_DIR}/top_cross_family_{tag}.bin (+ .json)",
+          flush=True)
 
-    top_any_path = os.path.join(TABLES_DIR, f"top_any_{tag}.csv")
-    res_sorted.head(200).to_csv(top_any_path, index=False)
-    print(f"  wrote {top_any_path}", flush=True)
+    write_table_binary(_expand_coef(res_sorted.head(200)),
+                       f"top_any_{tag}", TABLES_DIR)
+    print(f"  wrote {TABLES_DIR}/top_any_{tag}.bin (+ .json)", flush=True)
 
     print("\nTop cross-family candidates (by adj R²):", flush=True)
     cols_to_show = ["target", "form_str", "predictors", "n", "r2",
@@ -949,16 +964,14 @@ def main():
         return any(fams.issubset(g) for g in trivial_family_groups)
     inv_df["trivial"] = inv_df["families"].apply(_is_trivial)
 
-    inv_path = os.path.join(TABLES_DIR, f"invariants_{tag}.csv")
-    inv_df.to_csv(inv_path, index=False)
-    print(f"  wrote {inv_path}", flush=True)
+    write_table_binary(inv_df, f"invariants_{tag}", TABLES_DIR)
+    print(f"  wrote {TABLES_DIR}/invariants_{tag}.bin (+ .json)", flush=True)
 
     inv_nontrivial = inv_df[~inv_df["trivial"]].reset_index(drop=True)
-    top_inv_path = os.path.join(
-        TABLES_DIR, f"top_nontrivial_invariants_{tag}.csv",
-    )
-    inv_nontrivial.head(200).to_csv(top_inv_path, index=False)
-    print(f"  wrote {top_inv_path}", flush=True)
+    write_table_binary(inv_nontrivial.head(200),
+                       f"top_nontrivial_invariants_{tag}", TABLES_DIR)
+    print(f"  wrote {TABLES_DIR}/top_nontrivial_invariants_{tag}.bin "
+          f"(+ .json)", flush=True)
 
     print("\nTop nontrivial invariants (by CV):", flush=True)
     cols_to_show = ["vars", "form", "n", "mean", "cv", "families"]
