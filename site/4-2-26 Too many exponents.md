@@ -120,7 +120,11 @@ But this simple definition is almost never used in cloud physics. The closest th
 
 What is common is to carve up the field into a large number of distinct objects based on two things: a field threshold and a connectivity definition. This is an attempt to formalize our intuitive notion of "clouds," where clouds are entities with unique identities. I'm not a fan of this idea physically (link), but it's extremely common and it's going to give you a bunch of new exponents to play with.
 
-If we must have individual clouds, then my favorite rule is to use apply a constant threshold, which gives a binary cloudy/not cloudy image, and then define cloudy pixels as "connected" when they are adjacent. A set of connected pixels constitutes a single cloud. Not all studies use this simple rule, however. Observational constraints often cause the threshold to effectively vary across the image, for example because the sun angle makes thin clouds more or less visible, even holding their water content fixed. Additionally, many studies apply fancy connectivity thresholds that are designed based on an implicit notion of what "truly" consititutes a cloud, such as dividing clouds if they are connect by only a few pixels. In any case, here I will consider the simple method of a constant threshold and adjacent connectivity here, as it's the simplest to understand theoretically. 
+If we must have individual clouds, then my favorite rule is to use apply a constant threshold, which gives a binary cloudy/not cloudy image, and then define cloudy pixels as "connected" when they are adjacent. A set of connected pixels constitutes a single cloud. Visually, here is the progression from field to exceedance set to individual clouds:
+
+<iframe src="too-many-exponents-assets/plots/field_exceedance_connectivity.html" width="600" height="620" frameborder="0" loading="lazy"></iframe>
+
+Not all studies use this simple connectivity rule, however. Observational constraints often cause the threshold to effectively vary across the image, for example because the sun angle makes thin clouds more or less visible, even holding their water content fixed. Additionally, many studies apply fancy connectivity thresholds that are designed based on an implicit notion of what "truly" consititutes a cloud, such as dividing clouds if they are connect by only a few pixels. In any case, here I will consider the simple method of a constant threshold and adjacent connectivity here, as it's the simplest to understand theoretically. 
 
 Because the connectivity definition adds complexity and the simpler level/exceedance sets are better understood theoretically, I'll consider level and exceedance sets first.
 
@@ -176,7 +180,7 @@ I'd like to move on, now, from simple level and exceedance sets to objects defin
 
 $n(s) \propto s^{-(1+\tau)}$.
 
-Here, I'll consider four options for the object size metric $s$. Two are straightforward: cloud area $a$, defined as the number of connected pixels, and cloud bounding box width $w$, the length along one dimension of the smallest bounding box that covers the cloud. You could also consider the other dimension of the bounding box (height/length), but the fields I consider are isotropic, meaning the directions are arbitrary and the statistics along each direction are identical. 
+Here, I'll consider four options for the object size metric $s$. Two are straightforward: cloud area $a$, defined as the number of connected pixels, and cloud bounding box width $w$, the length along one dimension of the smallest bounding box that covers the cloud. You could also consider the other dimension of the bounding box (height/length), but the fields I consider are isotropic, meaning the statistics along each direction are identical. 
 
 The final two variables for $s$ are more subtle, and both represent the perimeter of the cloud. The first, "summed" perimeter $p_s$, is the perimeter along the exterior edge of the cloud *plus* any perimeter along any edge contained within the cloud. By "contained within" the cloud, I mean a boundary that demarcates a cloud hole. A donut-shaped cloud has a single value for summed perimeter. In contrast, "nested" perimeter $p_n$ treates every individual cloud boundary as a distinct value, whether it constitutes a cloud's exterior edge or the edge of a cloud hole. For this variable, a donut-shaped cloud is responsible for two unique values of $p_n$, one for its exterior and one for its hole.
 
@@ -184,7 +188,7 @@ In the last section, we mainly considered fractal dimensions of cloud fields ove
 
 In (), we introduced the term "ensemble" dimension to indicate a level set calculation done over all clouds in the cloud field at once — an ensemble of clouds — and "individual" to indicate a dimension computed for a single isolated cloud defined through a level set plus a connectivity rule. We now have to further distinguish between "filled individual", indicating a dimension computed for an isolated, hole-filled cloud, and " unfilled individual", indicating a dimension computed for an isolated cloud that does not have its holes filled.
 
-Some people might think filling holes "misses an important physical property defining the cloud field". But if you are already isolating out a single cloud and ignoring its neighbors for the purposes of computing a fractal dimension, is it really that much less physical to ignore the cloud holes? In my view it's already physically unrealistic to turn clouds into objects in the first place, so this question is moot to me. But in terms of just characterizing the geometry of a thing, it makes sense to me to either consider the fractal dimension of *all* edge contours in an image, i.e. the ensemble dimension of the level set, or a *single* edge contour, i.e. the filled dimension, not some arbitrary mix of selection of some but not all edge countors, which is what the unfilled dimension measures. Regardless, as I'll show, any of these choices results in a different numerical values for each of the dimensions, so they should be considered as distinct things. Too many exponents!
+Some people might think filling holes "misses an important physical property defining the cloud field". But if you are already isolating out a single cloud and ignoring its neighbors for the purposes of computing a fractal dimension, is it really that much less physical to ignore the cloud holes? In my view it's already physically unrealistic to turn clouds into objects in the first place. But in the interest of simply characterizing the geometry of a thing, it makes sense to me to either consider the fractal dimension of *all* edge contours in an image, i.e. the ensemble dimension of the level set, or a *single* edge contour, i.e. the filled dimension, not some arbitrary mix of selection of some but not all edge countors, which is what the unfilled dimension measures. Regardless, as I'll show, any of these choices results in a different numerical values for each of the dimensions, so they should be considered as distinct things. Too many exponents!
 
 For individual box dimensions, there is an alternative methodology which is theoretically equivalent to the method described above but is less strongly affected by disctretization effects. I won't derive it here, but there is a derivation in our paper. For the individual unfilled dimension, the method starts by computing summed perimeters and bounding box widths for each cloud. For the individual filled dimension, you would fill cloud holes first and then compute filled widths $w_f$ and perimeters $p_f$. Note that filling holes does not change the bounding box width so $w_f=w$. Once you have a list of widths and perimeters, the exponent can fit using the form
 
@@ -194,7 +198,7 @@ $\langle p_s \rangle \propto w^{D_{i,uf}}$
 
 where $p_f$ are perimeters of clouds after their holes are filled, $p_s$ is the sum of hole and exterior perimeter for individual unfilled clouds. Averages are taken over narrow bins of bounding box width. The "individual filled dimension" $\left( D_{i,f}\right)$ and "individual unfilled dimension" $\left( D_{i,uf}\right)$ can then be estimated from a linear regression to a scatterplot of mean filled/summed perimeter as a function of width.
 
-If you've made it this far you are probably more familiar with a different relationship, namely one relating perimeters and areas. But as we show in DeWitt et. al 2026, for the perimeter-area or perimeter-width exponent to be interpretable as a box dimension of the cloud's boundaries, the cloud length metric (either width or the square root of area) must be resolution invariant. This requirement is satisfied by cloud bounding box width, and filled area, but *not* unfilled area. Thus, in the paper we recommended sticking with the individual filled dimension, which can equivalently be computed using either of these equations:
+If you've made it this far you are probably more familiar with a different relationship, namely one relating perimeters and areas. But as we show in DeWitt et. al 2026, for the perimeter-area or perimeter-width exponent to be interpretable as a box dimension of the cloud's boundary, the cloud length metric (either width or the square root of area) must be resolution invariant. This requirement is satisfied by cloud bounding box width, and filled area, but *not* unfilled area. Thus, in the paper we recommended sticking with the individual filled dimension, which can equivalently be computed using either of these equations:
 
 $\langle p_f \rangle \propto w^{D_{i,f}}$  
 
@@ -205,10 +209,6 @@ where, here, each variable is computed for hole-filled clouds. These are equival
 The least interpretable "dimension" could be defined through an analogous relation between *unfilled* perimeter and area. Although this relation must be a power law function due to scale invariance, such a "dimension" would in fact be some mix of the fractal dimension of the cloud boundaries (including contributions from the holes), and the fractal dimension of the cloudy points themselves. In other words, some mix of the dimensions for the exceedance set and the level set of the isolated cloud. If you like, you could think of the act of filling holes as enforcing the set of cloudy points to have a dimension equal to 2, i.e. a normal Euclidian dimension of area, such that $w\propto a_f^{1/2}$ holds.
 
 In DeWitt et. al 2026 we also found that this "false" dimension defined through unfilled areas and perimeters was less scale invariant than the filled one — it varied more with cloud size. This probably indicates a different behavior with regard to discretization effects, as this result also appears in the fBm simulations:
-
-
-
-
 
 ### General methods for exponent estimation
 
@@ -258,8 +258,6 @@ A crucial point is that the *statistical error* discussed above is entirely dist
 
 But let's consider the second effect, discretization bias, more closely for a subset of the parameter space. I'll specifically consider fBm fields, which are less memory intensive to simulate and therefore have a higher upper bound for what I can consider with my 64 GB of available RAM.
 
-
-
 ## Empirical relationships
 
 With all of the methodological details out of the way, we are finally ready to look for any interesting empirical relationships between the exponents computed from the ensemble of synthetic fields. The synthetic fields used 
@@ -271,8 +269,6 @@ I then fit all combinations of the computed exponents to two functional forms:
 $a = x_1 b + x_2 c + x_3$
 
 $a = x_1 b c + x_2$
-
-
 
 ## Appendix
 
