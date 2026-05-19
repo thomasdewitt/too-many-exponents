@@ -301,6 +301,14 @@ label, select, summary,
     margin: 2rem 0;
 }
 
+/* Iframes (or imgs) nested in a <figure> shouldn't double up the outer
+   2rem vertical margin or push the figcaption away — let the figure own
+   the outer spacing and the figcaption sit immediately under the media. */
+.article-body figure iframe,
+.article-body figure img {
+    margin: 0 auto;
+}
+
 .article-body figcaption {
     font-size: 0.88rem;
     color: var(--text-muted);

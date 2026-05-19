@@ -120,9 +120,12 @@ But this simple definition is almost never used in cloud physics. The closest th
 
 What is common is to carve up the field into a large number of distinct objects based on two things: a field threshold and a connectivity definition. This is an attempt to formalize our intuitive notion of "clouds," where clouds are entities with unique identities. I'm not a fan of this idea physically (link), but it's extremely common and it's going to give you a bunch of new exponents to play with.
 
-If we must have individual clouds, then my favorite rule is to use apply a constant threshold, which gives a binary cloudy/not cloudy image, and then define cloudy pixels as "connected" when they are adjacent. A set of connected pixels constitutes a single cloud. Visually, here is the progression from field to exceedance set to individual clouds:
+If we must have individual clouds, then my favorite rule is to use apply a constant threshold, which gives a binary cloudy/not cloudy image, and then define cloudy pixels as "connected" when they are adjacent. A set of connected pixels constitutes a single cloud. 
 
+<figure>
 <iframe src="too-many-exponents-assets/plots/field_exceedance_connectivity.html" width="600" height="620" frameborder="0" loading="lazy"></iframe>
+<figcaption>Conversion of a field to a geometrical set, via thresholding, or to a collection of geometrical sets, via thresholding plus a connectivity rule.</figcaption>
+</figure>
 
 Not all studies use this simple connectivity rule, however. Observational constraints often cause the threshold to effectively vary across the image, for example because the sun angle makes thin clouds more or less visible, even holding their water content fixed. Additionally, many studies apply fancy connectivity thresholds that are designed based on an implicit notion of what "truly" consititutes a cloud, such as dividing clouds if they are connect by only a few pixels. In any case, here I will consider the simple method of a constant threshold and adjacent connectivity here, as it's the simplest to understand theoretically. 
 
