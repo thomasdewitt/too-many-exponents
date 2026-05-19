@@ -280,9 +280,12 @@ label, select, summary,
 }
 
 /* Iframes (interactive Plotly figures) — match the content column.
-   Their HTML width/height attributes act as an intrinsic aspect ratio
-   in modern browsers, so `max-width: 100%; height: auto` shrinks them
-   to fit narrow columns while preserving aspect. */
+   Unlike <img>, iframes do *not* get an intrinsic aspect-ratio from
+   their HTML width/height attributes via the UA stylesheet, so we set
+   it explicitly per size combination we actually use. `max-width: 100%`
+   then clamps each iframe to the content column, and `height: auto`
+   recomputes the height from aspect-ratio. Adding a new iframe with a
+   different aspect requires a new rule below. */
 .article-body iframe {
     max-width: 100%;
     height: auto;
@@ -290,6 +293,9 @@ label, select, summary,
     margin: 2rem auto;
     border: none;
 }
+.article-body iframe[width="800"][height="420"] { aspect-ratio: 800 / 420; }
+.article-body iframe[width="800"][height="450"] { aspect-ratio: 800 / 450; }
+.article-body iframe[width="600"][height="620"] { aspect-ratio: 600 / 620; }
 
 .article-body figure {
     margin: 2rem 0;

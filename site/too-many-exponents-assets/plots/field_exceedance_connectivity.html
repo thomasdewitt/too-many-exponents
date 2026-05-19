@@ -140,7 +140,7 @@ const axisStyle = {
 async function render(view) {
   const d = await loadData();
 
-  let trace, showscale = false, marginRight = 10;
+  let trace;
   const baseTrace = {
     type: "heatmap",
     zsmooth: false,
@@ -154,17 +154,9 @@ async function render(view) {
       colorscale: "Magma",
       zmin: d.attrs.field_min,
       zmax: d.attrs.field_max,
-      showscale: true,
-      colorbar: {
-        thickness: 10, len: 0.9, x: 1.02,
-        tickfont: { size: 11 }, ticks: "outside",
-        outlinecolor: INK, outlinewidth: 1,
-        title: { text: "value", font: { size: 12 } },
-      },
+      showscale: false,
       hovertemplate: "x=%{x}, y=%{y}<br>value=%{z:.3f}<extra></extra>",
     };
-    showscale = true;
-    marginRight = 80;
   } else if (view === "exceedance") {
     trace = {
       ...baseTrace,
@@ -199,7 +191,7 @@ async function render(view) {
   const layout = {
     paper_bgcolor: PARCHMENT, plot_bgcolor: PARCHMENT,
     font: { family: "'EB Garamond', Georgia, serif", color: INK, size: 12 },
-    margin: { l: 10, r: marginRight, t: 10, b: 32 },
+    margin: { l: 10, r: 10, t: 10, b: 32 },
     xaxis: { ...axisStyle, range: [-0.5, d.n - 0.5], fixedrange: true },
     yaxis: { ...axisStyle, range: [d.n - 0.5, -0.5],
              scaleanchor: "x", scaleratio: 1, fixedrange: true },
