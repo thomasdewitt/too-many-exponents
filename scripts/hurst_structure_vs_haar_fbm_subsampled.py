@@ -16,6 +16,9 @@ import scaleinvariance
 
 sys.path.insert(0, str(Path(__file__).parent))
 from binary_io import write_arrays_binary
+# Reuse the lag-list recipes from the canonical compute script so the
+# subsampled curves use the exact same SF / even-Haar lag spacing.
+from compute_exponents import _sf_lags, _haar_lags
 
 scaleinvariance.set_backend("torch")
 scaleinvariance.set_device("cpu")
@@ -26,7 +29,6 @@ OUT_DIR = Path("site/too-many-exponents-assets/blog_data")
 H_VALUES = [0.3, 0.5, 0.7]
 N_FIELDS = 256
 SUBSAMPLE = 8
-LAGS_SPEC = "powers of 1.05"
 
 
 def compute_and_save(H: float) -> None:
@@ -47,22 +49,23 @@ def compute_and_save(H: float) -> None:
     del data
     print(f"  analysis array shape: {data_2d.shape}")
 
+    N_grid = data_2d.shape[1]  # = 8192 // SUBSAMPLE
     t0 = time.time()
-    sf_lags, sf_values = scaleinvariance.structure_function_analysis(
-        data_2d, order=1, axis=1, lags=LAGS_SPEC,
+    sf_lags, sf_values = scaleinvariance.structure_function(
+        data_2d, order=1, axis=1, lags=_sf_lags(N_grid),
     )
     print(f"  structure function: {time.time() - t0:.1f}s")
 
     t0 = time.time()
-    haar_lags, haar_values = scaleinvariance.haar_fluctuation_analysis(
-        data_2d, order=1, axis=1, lags=LAGS_SPEC,
+    haar_lags, haar_values = scaleinvariance.haar_fluctuation(
+        data_2d, order=1, axis=1, lags=_haar_lags(N_grid),
     )
     print(f"  haar fluctuation:   {time.time() - t0:.1f}s")
     del data_2d
 
     attrs = {"H": H, "C1": 0.0, "grid_size": 8192 // SUBSAMPLE,
              "n_realizations": len(files), "subsample_factor": SUBSAMPLE,
-             "lags_spec": LAGS_SPEC}
+             "lags_spec": "even-rounded geomspace (Haar) / int geomspace (SF)"}
     write_arrays_binary(
         {"sf_lags": sf_lags, "sf_values": sf_values,
          "haar_lags": haar_lags, "haar_values": haar_values},

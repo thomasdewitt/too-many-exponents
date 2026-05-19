@@ -117,8 +117,8 @@ async function render(H) {
   const Htheory = manifest.attrs.H;
 
   const trace = (x, y, color, name, axNum) => ({
-    x, y, mode: "lines+markers",
-    line: { width: 1.5, color }, marker: { size: 4, color },
+    x, y, mode: "lines",
+    line: { width: 1.5, color },
     xaxis: "x" + axNum, yaxis: "y" + axNum, name,
     hovertemplate: "%{x:.3g}, %{y:.3g}<extra>" + name + "</extra>",
   });
@@ -129,7 +129,9 @@ async function render(H) {
     trace(sf.mid, sf.slope, ROLE.structure_function, "Structure function", "2"),
     trace(hr.mid, hr.slope, ROLE.haar, "Haar fluctuation", "2"),
   ];
-  traces[1].showlegend = traces[3].showlegend = false;
+  // Legend is shared across the two subplots; suppress the panel-2
+  // copies so each role appears exactly once.
+  traces[2].showlegend = traces[3].showlegend = false;
 
   const layout = {
     showlegend: true,

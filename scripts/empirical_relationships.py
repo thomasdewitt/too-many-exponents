@@ -8,18 +8,16 @@ correlation/size-distribution slopes (one column per exponent; q-indexed
 quantities become separate columns).
 
 Then for every (target, predictor) and (target, predictor_a, predictor_b)
-combination, fit five functional forms
+combination, fit three functional forms
 
     A.  a = x1·b + x2                       (linear single)
     B.  a = x1·b + x2·c + x3                (linear two)
     C.  a = x1·(b·c) + x2                   (product single feature)
-    D.  log a = x1·log b + x2               (log-log single)
-    E.  log a = x1·log b + x2·log c + x3    (log-log multilinear)
 
-Rank candidates by adjusted R² and leave-one-case-out R² (via the hat-matrix
-shortcut). Emit a CSV with every regression and a top-candidates CSV with
-within-family pairs flagged. Plot top non-trivial candidates as (9, 4)
-two-panel figures: target vs predicted (left), residual vs predicted (right).
+Rank candidates by plain R². Emit a CSV with every regression and a
+top-candidates CSV with within-family pairs flagged. Plot top non-trivial
+candidates as (9, 4) two-panel figures: target vs predicted (left), residual
+vs predicted (right).
 """
 
 import argparse
@@ -336,14 +334,8 @@ def build_q_pooled_table(threshold_mode, q_grid=Q_POOLED_GRID):
 # Regression scoring
 # ---------------------------------------------------------------------------
 
-def _score(X, y, groups=None):
-    """OLS fit with R², adjusted R², LOO R².
-
-    If `groups` is None, LOO is leave-one-row-out via the hat-matrix shortcut.
-    If `groups` is an integer array, LOO is leave-one-group-out (one refit per
-    unique group), which is the honest test when rows are pooled within
-    groups (e.g. q-pooled mode where each case contributes 6 rows).
-    """
+def _score(X, y):
+    """OLS fit with plain R². No adjustments, no leave-one-out."""
     n, p_plus_1 = X.shape
     p = p_plus_1 - 1
     if n < p + 2:
@@ -360,55 +352,9 @@ def _score(X, y, groups=None):
     if ss_tot == 0:
         return None
     r2 = 1.0 - ss_res / ss_tot
-
-    if groups is None:
-        # Adjusted R² uses raw n.
-        adj_r2 = 1.0 - (1.0 - r2) * (n - 1) / (n - p - 1)
-        # LOO-row via leverages.
-        Hh = X @ Xpinv
-        h_ii = np.diag(Hh)
-        denom = 1.0 - h_ii
-        if np.any(denom <= 1e-10):
-            loo_r2 = np.nan
-        else:
-            loo_resid = resid / denom
-            ss_loo = float(np.sum(loo_resid ** 2))
-            loo_r2 = 1.0 - ss_loo / ss_tot
-    else:
-        # Effective sample size for adj R² = number of unique groups, since
-        # rows within a group are not independent.
-        unique_groups, group_idx = np.unique(groups, return_inverse=True)
-        n_groups = len(unique_groups)
-        if n_groups < p + 2:
-            adj_r2 = np.nan
-        else:
-            adj_r2 = 1.0 - (1.0 - r2) * (n_groups - 1) / (n_groups - p - 1)
-        # Leave-one-group-out: refit excluding each group, predict held-out.
-        loo_preds = np.empty(n)
-        loo_preds.fill(np.nan)
-        ok = True
-        for g in range(n_groups):
-            keep = group_idx != g
-            if keep.sum() < p + 1:
-                ok = False
-                break
-            try:
-                bg, *_ = np.linalg.lstsq(X[keep], y[keep], rcond=None)
-            except np.linalg.LinAlgError:
-                ok = False
-                break
-            held = ~keep
-            loo_preds[held] = X[held] @ bg
-        if not ok or not np.all(np.isfinite(loo_preds)):
-            loo_r2 = np.nan
-        else:
-            ss_loo = float(np.sum((y - loo_preds) ** 2))
-            loo_r2 = 1.0 - ss_loo / ss_tot
     return {
         "n": int(n),
         "r2": float(r2),
-        "adj_r2": float(adj_r2),
-        "loo_r2": float(loo_r2),
         "coef": [float(c) for c in beta],
     }
 
@@ -452,23 +398,15 @@ FORM_DESCRIPTORS = {
 }
 
 
-def search(df, exponent_cols, verbose=True,
-           require_q_indexed=None, group_col=None):
+def search(df, exponent_cols, verbose=True, require_q_indexed=None):
     """Run the full regression search. Returns a DataFrame of results.
 
     `require_q_indexed`: if a set/list of column names, only run regressions
         where the target or at least one predictor is in this set. Used in
         q-pooled mode to skip regressions that don't actually depend on q.
-    `group_col`: if a column name, LOO is leave-one-group-out (group given
-        by df[group_col]) and adj R² uses the group count instead of row
-        count. Used in q-pooled mode with group_col="case".
     """
     results = []
     q_set = set(require_q_indexed) if require_q_indexed else None
-    if group_col is not None:
-        groups_full = df[group_col].values
-    else:
-        groups_full = None
 
     def _has_q(target, preds):
         if q_set is None:
@@ -489,8 +427,6 @@ def search(df, exponent_cols, verbose=True,
             "predictors": ",".join(predictors),
             "n_predictors": len(predictors),
             "r2": fit["r2"],
-            "adj_r2": fit["adj_r2"],
-            "loo_r2": fit["loo_r2"],
             "n": fit["n"],
             "coef": ",".join(f"{c:.5g}" for c in coef),
             "target_family": family_of(target),
@@ -513,8 +449,7 @@ def search(df, exponent_cols, verbose=True,
                 continue
             feats, y, mask, transform = got
             X = np.column_stack(feats + [np.ones(len(y))])
-            groups = groups_full[mask] if groups_full is not None else None
-            fit = _score(X, y, groups=groups)
+            fit = _score(X, y)
             _record(target, "linear1", [pred], fit, transform)
 
         for pred_a, pred_b in itertools.combinations(exponent_cols, 2):
@@ -528,9 +463,7 @@ def search(df, exponent_cols, verbose=True,
                     continue
                 feats, y, mask, transform = got
                 X = np.column_stack(feats + [np.ones(len(y))])
-                groups = (groups_full[mask] if groups_full is not None
-                          else None)
-                fit = _score(X, y, groups=groups)
+                fit = _score(X, y)
                 _record(target, form, [pred_a, pred_b], fit, transform)
 
     res_df = pd.DataFrame(results)
@@ -725,8 +658,7 @@ def plot_candidate(row, df, outpath):
     coef = [float(c) for c in row["coef"].split(",")]
     preds = row["predictors"].split(",")
     eqn = _fit_equation(row["form"], row["target"], preds, coef)
-    info = (f"{eqn}\nR² = {row['r2']:.4f}   adj R² = {row['adj_r2']:.4f}   "
-            f"LOO R² = {row['loo_r2']:.4f}   N = {row['n']}")
+    info = f"{eqn}\nR² = {row['r2']:.4f}   N = {row['n']}"
     fig.text(0.5, -0.02, info, ha="center", va="top",
              fontsize=9, color="0.2")
 
@@ -890,23 +822,19 @@ def main():
     df_search = df.copy()
 
     if args.q_mode == "pooled":
-        # Restrict to regressions involving at least one q-indexed column;
-        # use leave-one-CASE-out LOO and group-count-based adj R².
+        # Restrict to regressions involving at least one q-indexed column.
         q_indexed = {"q", "K", "xi_h", "D_sandbox", "D_sandbox_excd"}
         print(f"  q-pooled: restricting to regressions involving "
-              f"{sorted(q_indexed)}; LOO is leave-one-case-out",
-              flush=True)
+              f"{sorted(q_indexed)}", flush=True)
         print("Running regression search...", flush=True)
         res = search(df_search, exponent_cols, verbose=True,
-                     require_q_indexed=q_indexed, group_col="case")
+                     require_q_indexed=q_indexed)
     else:
         print("Running regression search...", flush=True)
         res = search(df_search, exponent_cols, verbose=True)
     print(f"  total regressions: {len(res)}", flush=True)
 
-    res_sorted = res.sort_values(
-        ["adj_r2", "loo_r2"], ascending=False,
-    ).reset_index(drop=True)
+    res_sorted = res.sort_values("r2", ascending=False).reset_index(drop=True)
     write_table_binary(_expand_coef(res_sorted), f"regressions_{tag}",
                        TABLES_DIR)
     print(f"  wrote {TABLES_DIR}/regressions_{tag}.bin (+ .json)", flush=True)
@@ -921,9 +849,8 @@ def main():
                        f"top_any_{tag}", TABLES_DIR)
     print(f"  wrote {TABLES_DIR}/top_any_{tag}.bin (+ .json)", flush=True)
 
-    print("\nTop cross-family candidates (by adj R²):", flush=True)
-    cols_to_show = ["target", "form_str", "predictors", "n", "r2",
-                    "adj_r2", "loo_r2", "coef"]
+    print("\nTop cross-family candidates (by R²):", flush=True)
+    cols_to_show = ["target", "form_str", "predictors", "n", "r2", "coef"]
     print(cross[cols_to_show].head(args.top_k).to_string(index=False),
           flush=True)
 

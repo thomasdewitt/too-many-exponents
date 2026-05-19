@@ -300,44 +300,95 @@ def compute_spectrum(raw_fields, N):
     }
 
 
-def compute_structure_func(raw_fields, N, order=1, prefix="structure_func"):
-    """Structure function at given order along axis=0, averaged over realizations."""
-    dim_name = f"{prefix}_bin"
-    lags = np.unique(np.geomspace(2, N // 2, 50).astype(int))
-    all_sf = []
+# --- Lag-list helpers ------------------------------------------------------
+# Extracted so ad-hoc analysis scripts (e.g.
+# scripts/hurst_structure_vs_haar_fbm_subsampled.py) can use the same recipe.
+
+def _sf_lags(N):
+    """Lag list for structure functions: ~46 unique integers from a
+    50-point geomspace truncated to int and deduplicated."""
+    return np.unique(np.geomspace(2, N // 2, 50).astype(int))
+
+
+def _haar_lags(N):
+    """Lag list for Haar fluctuations — round-to-nearest-even.
+    scaleinvariance.haar_fluctuation silently returns NaN for odd lags
+    (the wavelet's two halves can't be equal-sized), so snap the
+    50-point geomspace onto the nearest even integer before passing in.
+    Yields ~30 unique even lags from 2 to N/2."""
+    raw = np.geomspace(2, N // 2, 50)
+    return np.unique((2 * np.round(raw / 2)).astype(int))
+
+
+def _q_prefix(family: str, q: float) -> str:
+    """Variable prefix for one (family, q) pair: 'haar'/'structure_func' for
+    q=1 (the canonical curve, suffix-less), otherwise
+    'haar_order_q{q:g}'/'structure_func_order_q{q:g}'."""
+    return family if q == 1.0 else f"{family}_order_q{q:g}"
+
+
+def compute_structure_func(raw_fields, N):
+    """Structure function at all canonical orders, averaged over realizations.
+
+    Vectorized across orders: scaleinvariance.structure_function with an
+    array `order` arg computes |delta| once per lag and reuses it across
+    orders, so this is roughly n_orders× faster than looping in Python.
+    Emits both the canonical (suffix-less) variables and each
+    `_order_q{q:g}` variant in one call.
+    """
+    lags = _sf_lags(N)
+    orders = np.asarray([1.0] + SF_HAAR_ORDERS_NEW)
+    accum = None
     ref_lags = None
     for field in raw_fields:
         lag_vals, sf = scaleinvariance.structure_function(
-            field, order=order, axis=0, max_sep=N // 2, lags=lags,
+            field, order=orders, axis=0, max_sep=N // 2, lags=lags,
         )
-        if ref_lags is None:
+        # sf shape: (n_orders, n_lags)
+        if accum is None:
+            accum = np.zeros_like(sf, dtype=np.float64)
             ref_lags = lag_vals
-        all_sf.append(sf)
-    mean_sf = np.mean(all_sf, axis=0)
-    return {
-        f"{prefix}_x": xr.Variable(dim_name, ref_lags),
-        f"{prefix}_y": xr.Variable(dim_name, mean_sf),
-    }
+        accum += sf
+    mean_sf = accum / len(raw_fields)
+
+    result = {}
+    for i, q in enumerate(orders):
+        prefix = _q_prefix("structure_func", float(q))
+        dim_name = f"{prefix}_bin"
+        result[f"{prefix}_x"] = xr.Variable(dim_name, ref_lags)
+        result[f"{prefix}_y"] = xr.Variable(dim_name, mean_sf[i])
+    return result
 
 
-def compute_haar(raw_fields, N, order=1, prefix="haar"):
-    """Haar fluctuation at given order along axis=0, averaged over realizations."""
-    dim_name = f"{prefix}_bin"
-    lags = np.unique(np.geomspace(2, N // 2, 50).astype(int))
-    all_haar = []
+def compute_haar(raw_fields, N):
+    """Haar fluctuation at all canonical orders, averaged over realizations.
+
+    Same vectorization story as compute_structure_func — Haar convolution
+    is computed once per lag and reused across orders. Lag list is
+    round-to-nearest-even (see _haar_lags) so we don't get NaN at odd
+    lags.
+    """
+    lags = _haar_lags(N)
+    orders = np.asarray([1.0] + SF_HAAR_ORDERS_NEW)
+    accum = None
     ref_lags = None
     for field in raw_fields:
         lag_vals, haar = scaleinvariance.haar_fluctuation(
-            field, order=order, axis=0, max_sep=N // 2, lags=lags,
+            field, order=orders, axis=0, max_sep=N // 2, lags=lags,
         )
-        if ref_lags is None:
+        if accum is None:
+            accum = np.zeros_like(haar, dtype=np.float64)
             ref_lags = lag_vals
-        all_haar.append(haar)
-    mean_haar = np.mean(all_haar, axis=0)
-    return {
-        f"{prefix}_x": xr.Variable(dim_name, ref_lags),
-        f"{prefix}_y": xr.Variable(dim_name, mean_haar),
-    }
+        accum += haar
+    mean_haar = accum / len(raw_fields)
+
+    result = {}
+    for i, q in enumerate(orders):
+        prefix = _q_prefix("haar", float(q))
+        dim_name = f"{prefix}_bin"
+        result[f"{prefix}_x"] = xr.Variable(dim_name, ref_lags)
+        result[f"{prefix}_y"] = xr.Variable(dim_name, mean_haar[i])
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -450,29 +501,15 @@ EXPONENTS = [
     ("spectrum_y",
      lambda fields, N: compute_spectrum(fields, N),
      "raw"),
-    ("structure_func_y",
-     lambda fields, N: compute_structure_func(fields, N, order=1, prefix="structure_func"),
-     "raw"),
-    ("haar_y",
-     lambda fields, N: compute_haar(fields, N, order=1, prefix="haar"),
-     "raw"),
+    # SF and Haar each emit all orders (canonical + every q in
+    # SF_HAAR_ORDERS_NEW) from a single vectorized call. The check_var is
+    # the canonical (suffix-less) `_y` for each family — so the family
+    # re-runs as a unit whenever the canonical variable is missing. (If
+    # you want to add a new q later without recomputing the rest, you'd
+    # need to split the registry per-order again.)
+    ("structure_func_y", compute_structure_func, "raw"),
+    ("haar_y", compute_haar, "raw"),
 ]
-
-# Append additional SF/Haar orders with `_order_q{val}` suffix.
-for _q in SF_HAAR_ORDERS_NEW:
-    _label = f"q{_q:g}"
-    _sf_prefix = f"structure_func_order_{_label}"
-    EXPONENTS.append((
-        f"{_sf_prefix}_y",
-        lambda fields, N, _q=_q, _p=_sf_prefix: compute_structure_func(fields, N, order=_q, prefix=_p),
-        "raw",
-    ))
-    _h_prefix = f"haar_order_{_label}"
-    EXPONENTS.append((
-        f"{_h_prefix}_y",
-        lambda fields, N, _q=_q, _p=_h_prefix: compute_haar(fields, N, order=_q, prefix=_p),
-        "raw",
-    ))
 
 
 # ---------------------------------------------------------------------------

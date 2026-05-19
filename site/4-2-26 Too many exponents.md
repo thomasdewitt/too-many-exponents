@@ -263,15 +263,116 @@ But let's consider the second effect, discretization bias, more closely for a su
 
 ## Empirical relationships
 
-With all of the methodological details out of the way, we are finally ready to look for any interesting empirical relationships between the exponents computed from the ensemble of synthetic fields. The synthetic fields used 
+With all of the methodological details out of the way, we are finally ready to look for empirical relationships between the exponents computed from the ensemble of synthetic fields. I generated 128 fBm and FIF synthetic fields for each parameter combination, with combinations covering a range of $(H, C_1, \alpha)$ values including $H \in \{0, 0.3, 0.5, 0.7, 1\} $, $C_1 \in \{0, 0.03, 0.1, 0.2\}$, and $\alpha \in \{1.3, 1.8, 2\}$. To avoid numerical overflow error I avoided some low-$\alpha$ and high-$C_1$ combinations. The full list of parameter combinations are below.
 
-To do this, I computed all the geometrical and statistical exponents mentioned so far for the full set of fields. For the geometrical exponents, I computed them for a threshold equal to the field mean, and also two different thresholds: for the fBm fields, I used the 20th and 80th percentiles, computed across all fields. For the FIF multifractal fields, I used the 0.5 and 1.5 moments, again computed across all of the fields, to define the lower and upper thresholds.
+<details>
+<summary>The 27 parameter combinations</summary>
 
-I then fit all combinations of the computed exponents to two functional forms:
+| $H$ | $\alpha$ | $C_1$ | Type |
+|-----|----------|-------|------|
+| 0   | —        | 0     | fBm  |
+| 0   | 1.3      | 0.03  | FIF  |
+| 0   | 1.8      | 0.03  | FIF  |
+| 0   | 2        | 0.03  | FIF  |
+| 0   | 1.3      | 0.1   | FIF  |
+| 0   | 1.8      | 0.1   | FIF  |
+| 0   | 2        | 0.1   | FIF  |
+| 0   | 2        | 0.2   | FIF  |
+| 0.3 | —        | 0     | fBm  |
+| 0.3 | 1.3      | 0.03  | FIF  |
+| 0.3 | 1.8      | 0.03  | FIF  |
+| 0.3 | 2        | 0.03  | FIF  |
+| 0.3 | 1.8      | 0.05  | FIF  |
+| 0.3 | 2        | 0.05  | FIF  |
+| 0.3 | 1.3      | 0.1   | FIF  |
+| 0.3 | 1.8      | 0.1   | FIF  |
+| 0.3 | 2        | 0.1   | FIF  |
+| 0.3 | 2        | 0.2   | FIF  |
+| 0.5 | 2        | 0.1   | FIF  |
+| 0.7 | —        | 0     | fBm  |
+| 0.7 | 2        | 0.03  | FIF  |
+| 0.7 | 2        | 0.1   | FIF  |
+| 0.7 | 2        | 0.2   | FIF  |
+| 1   | —        | 0     | fBm  |
+| 1   | 2        | 0.03  | FIF  |
+| 1   | 2        | 0.1   | FIF  |
+| 1   | 2        | 0.2   | FIF  |
+
+</details>
+
+Once the fields were generated I computed all the geometrical and statistical exponents mentioned so far for the full set of fields. For the geometrical exponents, I computed them for a threshold equal to the field mean, and also two additional higher and lower thresholds: for the fBm fields with $C_1=0$, I used the 20th and 80th percentiles, and for the FIF multifractal fields, I used the 0.5 and 1.5 moments. Moments and percentiles were computed across the 128-realization ensemble.
+
+I then fit all combinations of the computed exponents to three functional forms:
 
 $a = x_1 b + x_2 c + x_3$
 
 $a = x_1 b c + x_2$
+
+$a = x_1 b + x_2$
+
+where $a$, $b$, and $c$ are arbitrary geometrical or statistical exponents. I chose these forms because they are some of the simplest combinations of three exponents that seem nontrivial and would recover several theoretical relationships that I'm aware of. For each unique combination of exponents $a, b$, and $c$, I performed an ordinary least squares fit to determine the constants $x_1$ and $x_2$, and ranked candidates by adjusted $R^2$ and a leave-one-out $R^2$. There are around 70 exponents in total, implying nearly 700,000 individual regressions. 
+
+I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 700,000 individual combinations. 
+
+<details>
+<summary>The 66 computed and input exponents</summary>
+
+**Input parameters (5)**
+
+| Math | Description |
+|------|-------------|
+| $H$ | Hurst exponent |
+| $C_1$ | Codimension of the mean (intermittency parameter) |
+| $\alpha$ | Multifractal index (Lévy index) |
+| $K(q)$, $q\in\{2,3\}$ | Theoretical moment scaling exponent (computed analytically from $C_1, \alpha$) |
+
+**Statistical exponents (7)**
+
+| Math | Description |
+|------|-------------|
+| $\beta$ | Spectral slope of the isotropic power spectrum |
+| $\xi_h(q)$, $q\in\{0.5, 1, 1.5, 2, 2.5, 3\}$ | Order-$q$ Haar fluctuation scaling exponent |
+
+**Geometrical exponents (54)**
+
+| Math | Description |
+|------|-------------|
+| $D^{\mathrm{lev}}_{q,s}$, $q\in\{0, 0.25, \ldots, 5\}$ | Sandbox Rényi dimension of the level set (21 values) |
+| $D^{\mathrm{exc}}_{q,s}$, $q\in\{0, 0.25, \ldots, 5\}$ | Sandbox Rényi dimension of the exceedance set (21 values) |
+| $D^{p,a}_{i,f}$, $D^{p,a}_{i,uf}$ | Individual fractal dimension from perimeter–area, holes filled / unfilled |
+| $D^{p,w}_{i,f}$, $D^{p,w}_{i,uf}$ | Individual fractal dimension from perimeter–width, holes filled / unfilled |
+| $D^{p,h}_{i,f}$, $D^{p,h}_{i,uf}$ | Individual fractal dimension from perimeter–height, holes filled / unfilled |
+| $D^{\mathrm{f}}_c$, $D^{\mathrm{uf}}_c$ | Correlation dimension of the largest cloud, holes filled / unfilled |
+| $\tau_{\mathrm{area}}$ | Cloud area size-distribution exponent |
+| $\tau_{\mathrm{perim}}$ | Cloud summed-perimeter size-distribution exponent |
+| $\tau_{\mathrm{width}}$ | Cloud bounding-box-width size-distribution exponent |
+| $\tau_{\mathrm{nested}}$ | Cloud nested-perimeter size-distribution exponent |
+
+Total: 66 exponents (5 input + 7 statistical + 54 geometrical).
+
+</details>
+
+To begin, let's filter the results by only considering the statistical exponents:
+
+<iframe src="too-many-exponents-assets/empirical_relationships/statistical_explorer.html" id="statistical-explorer-iframe" width="800" frameborder="0" loading="lazy" style="height: 1000px; max-width: 100%; display: block; margin: 2rem auto; border: none;"></iframe>
+<script>
+(function () {
+  // Auto-resize the explorer iframe to match its content height. The iframe
+  // posts {type: 'iframe-resize', src: 'statistical_explorer', height: H}
+  // whenever its internal layout changes.
+  var f = document.getElementById('statistical-explorer-iframe');
+  if (!f) return;
+  window.addEventListener('message', function (e) {
+    if (e.source !== f.contentWindow) return;
+    if (!e.data || e.data.type !== 'iframe-resize') return;
+    f.style.height = e.data.height + 'px';
+  });
+})();
+</script>
+
+A more substantive issue is that many of the exponents are already known to be theoretically equivalent, or nearly so, and will trivially fit each other. The cleanest example is that on fBm fields every Reyni dimension equals $2 - H$ regardless of $q$, so regressing one Reyni dimension on another (or on $H$) gives a spectacular fit that says nothing new. To filter these out, I group exponents into families — Reyni dimensions of the level set, Reyni dimensions of the exceedance set, individual fractal dimensions, size-distribution exponents, the Haar family, the spectrum, and the inputs $\{H, C_1, \alpha\}$ — and flag any candidate where the target and at least one predictor share a family. The flag is a heuristic, not a strict rule. Some within-family pairings really are interesting; relating the $q=0$ to the $q=4$ Reyni dimension of a multifractal level set, for example, is a real claim about the multifractal spectrum. But cross-family candidates are typically the more surprising ones, and they are what I'll focus on below.
+
+Finally, the regression search above can only find relationships that take one of the two assumed functional forms. To partially get around this, I ran a separate search for combinations of exponents that are near-constant across the parameter sweep. For every pair and triple of exponents, I computed each sign combination of their product and ratio — $a \cdot b$, $a / b$, $a \cdot b \cdot c$, $a \cdot b / c$, and so on — and ranked them by the coefficient of variation across cases. A near-zero CV means the combination is approximately independent of $H$, $C_1$, and $\alpha$, and is therefore a candidate invariant. As a sanity check, the analytic $K(q) = \frac{C_1}{\alpha - 1}(q^\alpha - q)$ surfaces this way through ratios involving $K(2)$, $K(3)$, $C_1$, and $\alpha$. Anything else that turns up is potentially something new.
 
 ## Appendix
 

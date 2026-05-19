@@ -312,9 +312,10 @@ label, select, summary,
 .article-body figcaption {
     font-size: 0.88rem;
     color: var(--text-muted);
-    font-style: italic;
-    margin-top: 0.6rem;
+    margin: 0.6rem auto 0;
+    max-width: 85%;
     text-align: center;
+    line-height: 1.5;
 }
 
 .article-body blockquote {
@@ -335,6 +336,70 @@ label, select, summary,
 }
 
 .article-body .katex { font-size: 1em; }
+
+/* Tables. Markdown tables (and any inside <details> collapsibles) get
+   Atlas-themed styling: hairline row separators, generous cell padding,
+   header in bold ink, and `table-layout: auto` so the first (typically
+   short / math) column shrink-wraps while the description column flows. */
+.article-body table {
+    border-collapse: collapse;
+    margin: 1.25rem 0;
+    font-family: var(--font-serif);
+    font-size: 0.98rem;
+    line-height: 1.45;
+    width: auto;
+    max-width: 100%;
+}
+.article-body th,
+.article-body td {
+    padding: 0.45rem 1.1rem 0.45rem 0;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: baseline;
+}
+.article-body th:last-child,
+.article-body td:last-child { padding-right: 0; }
+.article-body th {
+    font-weight: 600;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--rule-strong);
+    padding-bottom: 0.5rem;
+    letter-spacing: 0.01em;
+}
+.article-body tr:last-child td { border-bottom: none; }
+.article-body td .katex { white-space: nowrap; }
+
+/* Collapsibles. Default disclosure triangle replaced with a sienna chevron;
+   summary line gets a subtle rule below it and the contents indent slightly. */
+.article-body details {
+    margin: 1.25rem 0;
+}
+.article-body summary {
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    color: var(--text-muted);
+    padding: 0.3rem 0;
+    list-style: none;
+    border-bottom: 1px solid var(--rule);
+}
+.article-body summary::-webkit-details-marker { display: none; }
+.article-body summary::before {
+    content: '▸';
+    display: inline-block;
+    margin-right: 0.55rem;
+    color: var(--accent);
+    transition: transform var(--transition-fast);
+}
+.article-body details[open] summary::before {
+    transform: rotate(90deg);
+}
+.article-body details[open] summary {
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+.article-body details > *:not(summary) {
+    margin-left: 1.3rem;
+}
 
 .article-body sup {
     font-size: 0.7rem;

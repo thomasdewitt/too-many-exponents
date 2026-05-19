@@ -1,0 +1,1 @@
+{"attrs":{"H":0.5,"C1":0.0,"grid_size":1024,"n_realizations":32,"subsample_factor":8,"lags_spec":"even-rounded geomspace (Haar) / int geomspace (SF)"},"variables":{"sf_lags":{"offset":0,"length":43,"shape":[43]},"sf_values":{"offset":43,"length":43,"shape":[43]},"haar_lags":{"offset":86,"length":39,"shape":[39]},"haar_values":{"offset":125,"length":39,"shape":[39]}}}

@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Empirical relationships explorer</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* No height: 100% on html/body — body sizes to its content, which is what
+     the parent reads via getBoundingClientRect to set the iframe height. */
+  body {
+    margin: 0; padding: 0;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .wrap {
+    display: flex; flex-direction: column;
+    padding: 0.8rem 1rem 1.2rem;
+    box-sizing: border-box;
+    gap: 0.7rem;
+  }
+  /* Suppress internal scrollbars; the iframe auto-resizes to fit content. */
+  html, body { overflow: hidden; }
+
+  /* ───────── controls ───────── */
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; }
+  .label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+  }
+  .h-btn {
+    background: none; border: none; padding: 0.25rem 0;
+    color: #6b5840;
+    font-family: inherit;
+    font-size: 0.95rem;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+  }
+  .h-btn:hover { color: #2b1f15; }
+  .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+  .form-btn-group { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .form-btn {
+    background: #ece4d4;
+    border: 1px solid #d4c8af;
+    color: #4a3a25;
+    padding: 0.25rem 0.7rem;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .form-btn:hover { background: #e3d8be; }
+  .form-btn.active { background: #b8431f; border-color: #b8431f; color: #f4efe5; }
+
+  /* family chips */
+  .chip-group { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+  .chip-wrap { position: relative; display: inline-flex; }
+  .chip {
+    background: #ece4d4;
+    border: 1px solid #d4c8af;
+    color: #4a3a25;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    user-select: none;
+    display: inline-flex; align-items: baseline; gap: 0.25rem;
+    cursor: pointer;
+  }
+  .chip:hover { background: #e3d8be; }
+  .chip.active { background: #2b1f15; border-color: #2b1f15; color: #f4efe5; }
+  .chip.partial {
+    background: #6b5840; border-color: #6b5840; color: #f4efe5;
+  }
+  .chip .count {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.72rem;
+    opacity: 0.75;
+  }
+  .chip .caret {
+    font-size: 0.7rem;
+    opacity: 0.7;
+    margin-left: 0.15rem;
+    border-left: 1px solid currentColor;
+    padding-left: 0.35rem;
+    cursor: pointer;
+  }
+  .chip-popup {
+    position: absolute;
+    top: 100%; left: 0;
+    margin-top: 5px;
+    background: #f9f4e8;
+    border: 1px solid #d4c8af;
+    padding: 0.5rem 0.7rem;
+    z-index: 100;
+    min-width: 170px;
+    max-width: 300px;
+    max-height: 280px;
+    overflow-y: auto;
+    box-shadow: 0 3px 10px rgba(43, 31, 21, 0.18);
+    display: none;
+    border-radius: 3px;
+  }
+  .chip-wrap.open .chip-popup { display: block; }
+  .chip-popup .pp-tools {
+    display: flex; gap: 0.6rem;
+    margin-bottom: 0.4rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid #d4c8af;
+  }
+  .chip-popup .pp-link {
+    background: none; border: none;
+    color: #b8431f;
+    font-family: inherit; font-size: 0.78rem;
+    padding: 0;
+    cursor: pointer;
+  }
+  .chip-popup .pp-link:hover { text-decoration: underline; }
+  .chip-popup label {
+    display: flex; align-items: center;
+    gap: 0.45rem;
+    padding: 0.18rem 0;
+    font-size: 0.92rem;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .chip-popup label input[type="checkbox"] { margin: 0; }
+  .chip-popup label .katex { white-space: nowrap; }
+  .slot-label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a8967a;
+    min-width: 9ch;
+  }
+  .preset {
+    background: none;
+    border: 1px dashed #b8431f;
+    color: #b8431f;
+    padding: 0.18rem 0.55rem;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .preset:hover { background: #b8431f; color: #f4efe5; }
+
+  /* ───────── regression list ───────── */
+  .list {
+    border-top: 1px solid #d4c8af;
+    border-bottom: 1px solid #d4c8af;
+    background: #f9f4e8;
+    max-height: 215px;   /* ~5 rows */
+    overflow-y: auto;
+  }
+  .list-row {
+    display: grid;
+    grid-template-columns: 5ch 1fr 8ch;
+    gap: 0.6rem;
+    padding: 0.32rem 0.7rem;
+    border-bottom: 1px solid #ece4d4;
+    cursor: pointer;
+    align-items: center;
+  }
+  .list-row:last-child { border-bottom: none; }
+  .list-row:hover { background: #ece4d4; }
+  .list-row.selected { background: #ddd0b3; }
+  .list-row .rank {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.78rem;
+    color: #a8967a;
+    text-align: right;
+  }
+  .list-row .eqn { overflow: hidden; }
+  .list-row .r2 {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.85rem;
+    text-align: right;
+    color: #4a3a25;
+  }
+  .list-empty {
+    padding: 0.7rem; color: #a8967a; font-style: italic; text-align: center;
+  }
+  .list-meta {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a8967a;
+  }
+
+  /* ───────── plot + key ───────── */
+  .selected-eqn {
+    text-align: center;
+    font-size: 1.1rem;
+    padding: 0.4rem 0 0.2rem;
+    color: #2b1f15;
+  }
+  .selected-eqn .eqn-meta {
+    display: block;
+    margin-top: 0.35rem;
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.82rem;
+    color: #a8967a;
+  }
+  .selected-eqn .eqn-meta .muted { color: #a8967a; }
+  .selected-eqn .eqn-meta .dirty { color: #b8431f; }
+
+  /* coefficient sliders */
+  .coef-sliders {
+    background: #f9f4e8;
+    border: 1px solid #d4c8af;
+    border-radius: 3px;
+    padding: 0.5rem 0.8rem;
+    margin: 0.4rem 0;
+    display: flex; flex-direction: column;
+    gap: 0.3rem;
+  }
+  .coef-row {
+    display: grid;
+    grid-template-columns: 3ch 1fr 7ch 2ch;
+    gap: 0.7rem;
+    align-items: center;
+  }
+  .coef-label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.88rem;
+    color: #4a3a25;
+  }
+  .coef-slider {
+    width: 100%;
+    accent-color: #b8431f;
+    cursor: pointer;
+  }
+  .coef-value {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.85rem;
+    text-align: right;
+    color: #4a3a25;
+  }
+  .coef-value.dirty { color: #b8431f; font-weight: 500; }
+  .coef-reset {
+    background: none; border: none;
+    color: #a8967a;
+    cursor: pointer;
+    font-size: 0.95rem;
+    padding: 0;
+    line-height: 1;
+  }
+  .coef-reset:hover { color: #b8431f; }
+  .plot-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .plot-cell { flex: 1 1 320px; min-width: 280px; min-height: 0; }
+  .plot-cell > div { width: 100%; height: 320px; }
+
+  .keybox {
+    background: #f9f4e8;
+    border: 1px solid #d4c8af;
+    border-radius: 3px;
+    padding: 0.5rem 0.8rem;
+  }
+  .keybox .key-row {
+    display: flex; gap: 0.7rem; align-items: baseline;
+    padding: 0.15rem 0;
+  }
+  .keybox .key-math { min-width: 5ch; color: #b8431f; }
+  .keybox .key-desc { color: #4a3a25; font-size: 0.95rem; }
+
+  .loading { text-align: center; padding: 2rem; color: #a8967a; }
+  .error {
+    color: #b8431f;
+    background: #fbece4;
+    border: 1px solid #b8431f;
+    padding: 0.5rem 0.8rem;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div id="status" class="loading">Loading…</div>
+</div>
+
+<script>
+// ───────── palette (Tropical Contrast Darker, matches scripts/colors.py) ─────────
+const HSCALE = [
+  [0.00, '#184727'],
+  [0.25, '#5BB33E'],
+  [0.50, '#3674B3'],
+  [0.75, '#B33683'],
+  [1.00, '#B38C34'],
+];
+
+// ───────── binary-table loader (matches scripts/binary_io.py format) ─────────
+const BYTES = { float32: 4, uint8: 1, uint32: 4 };
+const TYPED = { float32: Float32Array, uint8: Uint8Array, uint32: Uint32Array };
+
+async function loadTable(stem) {
+  const [manifest, buf] = await Promise.all([
+    fetch(stem + '.json').then(r => r.json()),
+    fetch(stem + '.bin').then(r => r.arrayBuffer()),
+  ]);
+  const cols = {};
+  for (const [name, c] of Object.entries(manifest.columns)) {
+    const arr = new TYPED[c.dtype](buf, c.byte_offset, c.length);
+    if (c.type === 'categorical') {
+      const cats = c.categories;
+      const out = new Array(c.length);
+      for (let i = 0; i < c.length; i++) out[i] = cats[arr[i]];
+      cols[name] = out;
+    } else {
+      cols[name] = arr;  // typed array; numeric or bool
+    }
+  }
+  return { n_rows: manifest.n_rows, cols };
+}
+
+// ───────── formatting helpers ─────────
+function fmtCoef(c) {
+  if (!isFinite(c)) return '0';
+  const s = Number(c).toPrecision(3);
+  return s.replace(/\.?0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+}
+function signedCoef(c) {
+  if (c >= 0) return '+ ' + fmtCoef(c);
+  return '- ' + fmtCoef(-c);
+}
+
+function texEquation(target, form, predictors, coef, key) {
+  const T = key[target] ? key[target].math : target;
+  const P = predictors.map(p => (key[p] ? key[p].math : p));
+  if (form === 'linear1') {
+    return `${T} = ${fmtCoef(coef[0])}\\,${P[0]} ${signedCoef(coef[1])}`;
+  }
+  if (form === 'linear2') {
+    return `${T} = ${fmtCoef(coef[0])}\\,${P[0]} `
+         + `${signedCoef(coef[1])}\\,${P[1]} ${signedCoef(coef[2])}`;
+  }
+  if (form === 'product') {
+    return `${T} = ${fmtCoef(coef[0])}\\,(${P[0]} \\cdot ${P[1]}) `
+         + `${signedCoef(coef[1])}`;
+  }
+  return T;
+}
+
+function texEquationShort(target, form, predictors, key) {
+  // Compact form for the ranked list — uses placeholder coefficients.
+  const T = key[target] ? key[target].math : target;
+  const P = predictors.map(p => (key[p] ? key[p].math : p));
+  if (form === 'linear1') return `${T} \\sim ${P[0]}`;
+  if (form === 'linear2') return `${T} \\sim ${P[0]} + ${P[1]}`;
+  if (form === 'product') return `${T} \\sim ${P[0]} \\cdot ${P[1]}`;
+  return T;
+}
+
+// ───────── compute predicted values for a regression at given coefs ─────────
+// `coef` is a 2- or 3-element array used as (x_1, x_2[, x_3]). Returns the
+// finite (yObs, yPred, residual, H) arrays plus the live R² at those coefs
+// — letting the caller render predictions and recompute R² when the user
+// drags the coefficient sliders away from the fitted values.
+function predictWithCoef(row, coef, exponents) {
+  const target = row.target;
+  const preds = row.predictors.split(',');
+  const form = row.form;
+  const yObs = Array.from(exponents.cols[target] || []);
+  const H = Array.from(exponents.cols.H || []);
+  const n = yObs.length;
+  if (n === 0) return null;
+
+  const p1 = Array.from(exponents.cols[preds[0]] || []);
+  const p2 = preds.length > 1 ? Array.from(exponents.cols[preds[1]] || []) : null;
+
+  const out = { yObs: [], yPred: [], resid: [], H: [], r2: NaN };
+  for (let i = 0; i < n; i++) {
+    let yp;
+    if (form === 'linear1')      yp = coef[0] * p1[i] + coef[1];
+    else if (form === 'linear2') yp = coef[0] * p1[i] + coef[1] * p2[i] + coef[2];
+    else if (form === 'product') yp = coef[0] * (p1[i] * p2[i]) + coef[1];
+    else                         yp = NaN;
+    if (isFinite(yObs[i]) && isFinite(yp)) {
+      out.yObs.push(yObs[i]);
+      out.yPred.push(yp);
+      out.resid.push(yObs[i] - yp);
+      out.H.push(H[i]);
+    }
+  }
+  // Live R² = 1 − SS_res / SS_tot. Can be negative for predictions worse
+  // than the mean (which happens easily once the user moves a slider far
+  // from the fitted value).
+  const m = out.yObs.length;
+  if (m > 1) {
+    let mean = 0;
+    for (const v of out.yObs) mean += v;
+    mean /= m;
+    let ssRes = 0, ssTot = 0;
+    for (let i = 0; i < m; i++) {
+      ssRes += out.resid[i] * out.resid[i];
+      const d = out.yObs[i] - mean;
+      ssTot += d * d;
+    }
+    out.r2 = ssTot > 0 ? (1 - ssRes / ssTot) : NaN;
+  }
+  return out;
+}
+
+// ───────── families & slot definitions ─────────
+const FAMILY_ORDER = [
+  ['input',      'inputs',     'inputs'],
+  ['K',          'K(q)',       'K(q)'],
+  ['spectrum',   'β',          '\\beta'],
+  ['haar',       'ξ_h',        '\\xi_h'],
+  ['renyi',      'D^{lev}',    'D^{\\mathrm{lev}}'],
+  ['renyi_excd', 'D^{exc}',    'D^{\\mathrm{exc}}'],
+  ['ind_frac',   'D_{ind}',    'D_{i}'],
+  ['corr',       'D_c',        'D_c'],
+  ['size_dist',  'τ',          '\\tau'],
+];
+const STATISTICAL_FAMILIES = new Set(['input', 'K', 'spectrum', 'haar']);
+const SLOTS = [
+  { key: 'filterTarget', label: 'TARGET (a)',     containerId: 'slot-a-chips' },
+  { key: 'filterB',      label: 'PREDICTOR (b)',  containerId: 'slot-b-chips' },
+  { key: 'filterC',      label: 'PREDICTOR (c)',  containerId: 'slot-c-chips' },
+];
+
+// ───────── main ─────────
+(async function init() {
+  const wrap = document.getElementById('wrap');
+  const statusEl = document.getElementById('status');
+  let key, regressions, exponents;
+  try {
+    [key, regressions, exponents] = await Promise.all([
+      fetch('exponent_key.json').then(r => r.json()),
+      loadTable('regressions_canonical'),
+      loadTable('exponents_canonical'),
+    ]);
+  } catch (e) {
+    statusEl.innerHTML = `<div class="error">Failed to load data: ${e}</div>`;
+    return;
+  }
+
+  // ───── build family → [code...] index from the key
+  const exponentsByFamily = {};
+  for (const [code, info] of Object.entries(key)) {
+    if (!exponentsByFamily[info.family]) exponentsByFamily[info.family] = [];
+    exponentsByFamily[info.family].push(code);
+  }
+
+  // ───── state
+  // Default: each slot includes all "statistical" exponents (inputs + K +
+  // spectrum + haar). User can add/remove individual exponents or whole
+  // families via the per-slot popovers.
+  function defaultSlotSet() {
+    const s = new Set();
+    for (const [code, info] of Object.entries(key)) {
+      if (STATISTICAL_FAMILIES.has(info.family)) s.add(code);
+    }
+    return s;
+  }
+  const state = {
+    selectedForms: new Set(['linear1', 'linear2', 'product']),
+    filterTarget: defaultSlotSet(),
+    filterB:      defaultSlotSet(),
+    filterC:      defaultSlotSet(),
+    sortDesc: true,
+    topN: 20,
+    selectedIdx: 0,
+  };
+
+  // ───── build UI skeleton
+  wrap.innerHTML = `
+    <div class="row">
+      <span class="label">form</span>
+      <div class="form-btn-group" id="form-btns">
+        <button class="form-btn" data-form="linear1">a = x₁ b + x₂</button>
+        <button class="form-btn" data-form="linear2">a = x₁ b + x₂ c + x₃</button>
+        <button class="form-btn" data-form="product">a = x₁ b c + x₂</button>
+      </div>
+      <span class="label">sort</span>
+      <button class="h-btn active" id="sort-btn">R² ↓</button>
+      <span class="label">show</span>
+      <select id="topn">
+        <option>10</option><option selected>20</option>
+        <option>50</option><option>100</option><option>500</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span class="slot-label">target (a)</span>
+      <div class="chip-group" id="slot-a-chips"></div>
+    </div>
+    <div class="row">
+      <span class="slot-label">predictor (b)</span>
+      <div class="chip-group" id="slot-b-chips"></div>
+    </div>
+    <div class="row">
+      <span class="slot-label">predictor (c)</span>
+      <div class="chip-group" id="slot-c-chips"></div>
+    </div>
+    <div class="row">
+      <span class="slot-label">presets</span>
+      <button class="preset" data-preset="statistical">statistical only (all slots)</button>
+      <button class="preset" data-preset="all">all exponents (all slots)</button>
+      <button class="preset" data-preset="mirror">copy a → b, c</button>
+    </div>
+
+    <div class="list-meta" id="list-meta"></div>
+    <div class="list" id="list"></div>
+
+    <div class="selected-eqn" id="eqn"></div>
+    <div class="coef-sliders" id="coef-sliders"></div>
+    <div class="plot-row">
+      <div class="plot-cell"><div id="plot-pvo"></div></div>
+      <div class="plot-cell"><div id="plot-res"></div></div>
+    </div>
+    <div class="keybox" id="keybox"></div>
+  `;
+
+  // ───── populate form buttons (default: all 3 active)
+  for (const btn of document.querySelectorAll('#form-btns .form-btn')) {
+    if (state.selectedForms.has(btn.dataset.form)) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.form;
+      if (state.selectedForms.has(f)) {
+        if (state.selectedForms.size === 1) return;  // keep at least one
+        state.selectedForms.delete(f);
+        btn.classList.remove('active');
+      } else {
+        state.selectedForms.add(f);
+        btn.classList.add('active');
+      }
+      rerender();
+    });
+  }
+
+  // ───── per-slot chip builders
+  //
+  // Each slot (target / b / c) gets its own row of family chips. Each chip
+  // has a clickable body (toggles all exponents in that family for this
+  // slot) and a ▾ caret that opens a popover with individual-exponent
+  // checkboxes. The chip state is rendered three ways:
+  //   • full     — all exponents in the family are in this slot's Set
+  //   • partial  — some but not all are in
+  //   • empty    — none are in
+  function chipState(famCodes, slotSet) {
+    let inCount = 0;
+    for (const c of famCodes) if (slotSet.has(c)) inCount++;
+    if (inCount === 0) return { mode: 'empty', inCount };
+    if (inCount === famCodes.length) return { mode: 'full', inCount };
+    return { mode: 'partial', inCount };
+  }
+
+  function updateChipDisplay(chipEl, label, famCodes, slotSet) {
+    const st = chipState(famCodes, slotSet);
+    chipEl.classList.toggle('active', st.mode === 'full');
+    chipEl.classList.toggle('partial', st.mode === 'partial');
+    chipEl.querySelector('.count').textContent =
+      `${st.inCount}/${famCodes.length}`;
+  }
+
+  // Build one slot's row of family chips + popovers.
+  function buildSlot(slot) {
+    const container = document.getElementById(slot.containerId);
+    container.innerHTML = '';
+    const slotSet = state[slot.key];
+
+    for (const [fam, plainLabel, texLabel] of FAMILY_ORDER) {
+      const famCodes = exponentsByFamily[fam] || [];
+      if (famCodes.length === 0) continue;
+
+      const wrapEl = document.createElement('span');
+      wrapEl.className = 'chip-wrap';
+
+      // chip
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML =
+        `<span class="chip-label">\\(${texLabel}\\)</span>` +
+        `<span class="count">0/0</span>` +
+        `<span class="caret" title="select individual">▾</span>`;
+      wrapEl.appendChild(chip);
+
+      // clicking the body (not the caret) toggles all-in / all-out
+      chip.addEventListener('click', (e) => {
+        if (e.target.closest('.caret')) return;  // caret handled below
+        const st = chipState(famCodes, slotSet);
+        if (st.mode === 'full') {
+          for (const c of famCodes) slotSet.delete(c);
+        } else {
+          for (const c of famCodes) slotSet.add(c);
+        }
+        updateChipDisplay(chip, plainLabel, famCodes, slotSet);
+        syncPopupCheckboxes(popup, famCodes, slotSet);
+        rerender();
+      });
+
+      // popup with individual checkboxes
+      const popup = document.createElement('div');
+      popup.className = 'chip-popup';
+      const tools = document.createElement('div');
+      tools.className = 'pp-tools';
+      tools.innerHTML =
+        `<button class="pp-link" data-action="all">all</button>` +
+        `<button class="pp-link" data-action="none">none</button>`;
+      popup.appendChild(tools);
+      const listDiv = document.createElement('div');
+      popup.appendChild(listDiv);
+      for (const code of famCodes) {
+        const lbl = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = slotSet.has(code);
+        cb.dataset.code = code;
+        cb.addEventListener('change', () => {
+          if (cb.checked) slotSet.add(code);
+          else slotSet.delete(code);
+          updateChipDisplay(chip, plainLabel, famCodes, slotSet);
+          rerender();
+        });
+        const span = document.createElement('span');
+        span.innerHTML = `\\(${key[code].math}\\)`;
+        lbl.appendChild(cb);
+        lbl.appendChild(span);
+        listDiv.appendChild(lbl);
+      }
+      tools.addEventListener('click', (e) => {
+        const a = e.target.dataset && e.target.dataset.action;
+        if (!a) return;
+        if (a === 'all') for (const c of famCodes) slotSet.add(c);
+        else            for (const c of famCodes) slotSet.delete(c);
+        syncPopupCheckboxes(popup, famCodes, slotSet);
+        updateChipDisplay(chip, plainLabel, famCodes, slotSet);
+        rerender();
+      });
+      wrapEl.appendChild(popup);
+
+      // caret opens popup
+      chip.querySelector('.caret').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = wrapEl.classList.toggle('open');
+        // close any other open popups
+        for (const w of document.querySelectorAll('.chip-wrap.open')) {
+          if (w !== wrapEl) w.classList.remove('open');
+        }
+        if (open) {
+          // render KaTeX inside the popup the first time it opens
+          if (window.renderMathInElement && !popup.dataset.rendered) {
+            renderMathInElement(popup, {
+              delimiters: [{ left: '\\(', right: '\\)', display: false }],
+              throwOnError: false,
+            });
+            popup.dataset.rendered = '1';
+          }
+          // shift left if it would overflow the viewport
+          popup.style.left = '0px';
+          const rect = popup.getBoundingClientRect();
+          const overhang = rect.right - window.innerWidth + 6;
+          if (overhang > 0) popup.style.left = `-${overhang}px`;
+        }
+      });
+
+      updateChipDisplay(chip, plainLabel, famCodes, slotSet);
+      container.appendChild(wrapEl);
+    }
+
+    // Render KaTeX in the chip labels themselves
+    if (window.renderMathInElement) {
+      renderMathInElement(container, {
+        delimiters: [{ left: '\\(', right: '\\)', display: false }],
+        throwOnError: false,
+      });
+    }
+  }
+
+  function syncPopupCheckboxes(popup, famCodes, slotSet) {
+    for (const cb of popup.querySelectorAll('input[type="checkbox"]')) {
+      cb.checked = slotSet.has(cb.dataset.code);
+    }
+  }
+
+  function refreshAllSlotChips() {
+    for (const slot of SLOTS) buildSlot(slot);
+  }
+
+  for (const slot of SLOTS) buildSlot(slot);
+
+  // close any open popup when clicking outside
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.chip-wrap')) return;
+    for (const w of document.querySelectorAll('.chip-wrap.open')) {
+      w.classList.remove('open');
+    }
+  });
+
+  // ───── presets
+  function applyPreset(preset) {
+    const apply = (set, codes) => {
+      set.clear();
+      for (const c of codes) set.add(c);
+    };
+    if (preset === 'statistical') {
+      const codes = Object.entries(key)
+        .filter(([_, v]) => STATISTICAL_FAMILIES.has(v.family))
+        .map(([k]) => k);
+      apply(state.filterTarget, codes);
+      apply(state.filterB, codes);
+      apply(state.filterC, codes);
+    } else if (preset === 'all') {
+      const codes = Object.keys(key);
+      apply(state.filterTarget, codes);
+      apply(state.filterB, codes);
+      apply(state.filterC, codes);
+    } else if (preset === 'mirror') {
+      apply(state.filterB, [...state.filterTarget]);
+      apply(state.filterC, [...state.filterTarget]);
+    }
+    refreshAllSlotChips();
+    rerender();
+  }
+  for (const btn of document.querySelectorAll('.preset')) {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  }
+
+  // ───── sort + topn
+  document.getElementById('sort-btn').addEventListener('click', () => {
+    state.sortDesc = !state.sortDesc;
+    document.getElementById('sort-btn').textContent =
+      'R² ' + (state.sortDesc ? '↓' : '↑');
+    rerender();
+  });
+  document.getElementById('topn').addEventListener('change', (e) => {
+    state.topN = parseInt(e.target.value, 10);
+    rerender();
+  });
+
+  // ───── filter + sort
+  //
+  // For linear1: predictor must be in filterB.
+  // For linear2/product: the two predictors must admit some assignment
+  //   (p_first → b, p_second → c) OR (p_first → c, p_second → b) consistent
+  //   with both slot filters. This makes the slot filters symmetric in the
+  //   two predictors, matching the symmetry of the form itself.
+  function filteredRows() {
+    const r = regressions.cols;
+    const n = regressions.n_rows;
+    const tgt = state.filterTarget;
+    const fB = state.filterB;
+    const fC = state.filterC;
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      if (!state.selectedForms.has(r.form[i])) continue;
+      if (!tgt.has(r.target[i])) continue;
+      const preds = r.predictors[i].split(',');
+      if (r.form[i] === 'linear1') {
+        if (!fB.has(preds[0])) continue;
+      } else {
+        const [p1, p2] = preds;
+        const ok = (fB.has(p1) && fC.has(p2)) || (fB.has(p2) && fC.has(p1));
+        if (!ok) continue;
+      }
+      rows.push({
+        idx: i,
+        target: r.target[i],
+        form: r.form[i],
+        predictors: r.predictors[i],
+        r2: r.r2[i],
+        n: r.n[i],
+        coef_1: r.coef_1[i],
+        coef_2: r.coef_2[i],
+        coef_3: r.coef_3[i],
+        within_family: r.within_family[i],
+      });
+    }
+    rows.sort((a, b) => state.sortDesc ? b.r2 - a.r2 : a.r2 - b.r2);
+    return rows;
+  }
+
+  // ───── render the ranked list
+  let currentRows = [];
+  function renderList() {
+    currentRows = filteredRows();
+    const total = currentRows.length;
+    const shown = Math.min(state.topN, total);
+    document.getElementById('list-meta').textContent =
+      `showing ${shown} of ${total} regressions`;
+    const listEl = document.getElementById('list');
+    listEl.innerHTML = '';
+    if (total === 0) {
+      listEl.innerHTML = '<div class="list-empty">no regressions match the current filter</div>';
+      return;
+    }
+    if (state.selectedIdx >= shown) state.selectedIdx = 0;
+    for (let i = 0; i < shown; i++) {
+      const row = currentRows[i];
+      const eqn = texEquationShort(row.target, row.form,
+                                    row.predictors.split(','), key);
+      const div = document.createElement('div');
+      div.className = 'list-row' + (i === state.selectedIdx ? ' selected' : '');
+      div.innerHTML = `
+        <div class="rank">${i + 1}</div>
+        <div class="eqn">\\(${eqn}\\)</div>
+        <div class="r2">${row.r2.toFixed(4)}</div>
+      `;
+      div.addEventListener('click', () => {
+        state.selectedIdx = i;
+        renderList();
+        renderPlot();
+      });
+      listEl.appendChild(div);
+    }
+    if (window.renderMathInElement) {
+      renderMathInElement(listEl, {
+        delimiters: [{ left: '\\(', right: '\\)', display: false }],
+        throwOnError: false,
+      });
+    }
+  }
+
+  // ───── render the predicted-vs-observed + residuals plots
+  //
+  // The user can drag x₁, x₂, x₃ sliders away from their fitted values to
+  // probe how strongly each coefficient matters. The plots and live R²
+  // update on every `input` event; the fitted R² stays visible alongside
+  // the live one so the degradation is legible.
+  function renderPlot() {
+    const eqnEl = document.getElementById('eqn');
+    const slidersEl = document.getElementById('coef-sliders');
+    const pvoEl = document.getElementById('plot-pvo');
+    const resEl = document.getElementById('plot-res');
+    const keyEl = document.getElementById('keybox');
+
+    if (!currentRows.length || state.selectedIdx >= currentRows.length) {
+      eqnEl.textContent = '';
+      slidersEl.innerHTML = '';
+      Plotly.purge(pvoEl);
+      Plotly.purge(resEl);
+      keyEl.innerHTML = '';
+      return;
+    }
+
+    const row = currentRows[state.selectedIdx];
+    const preds = row.predictors.split(',');
+    const fittedCoef = [row.coef_1, row.coef_2, row.coef_3];
+    const nCoef = row.form === 'linear2' ? 3 : 2;
+    const currentCoef = fittedCoef.slice(0, nCoef);
+
+    // Build slider controls.
+    slidersEl.innerHTML = '';
+    const valueEls = [];
+    for (let i = 0; i < nCoef; i++) {
+      const fitted = fittedCoef[i];
+      const rangeHalf = Math.max(2 * Math.abs(fitted), 1);
+      const lo = fitted - rangeHalf;
+      const hi = fitted + rangeHalf;
+      const step = (hi - lo) / 200;
+
+      const row_div = document.createElement('div');
+      row_div.className = 'coef-row';
+      row_div.innerHTML = `
+        <span class="coef-label">x<sub>${i + 1}</sub></span>
+        <input type="range" class="coef-slider" min="${lo}" max="${hi}"
+               step="${step}" value="${fitted}">
+        <span class="coef-value">${fmtCoef(fitted)}</span>
+        <button class="coef-reset" title="reset to fitted">↺</button>
+      `;
+      const slider = row_div.querySelector('input');
+      const valueEl = row_div.querySelector('.coef-value');
+      const resetBtn = row_div.querySelector('.coef-reset');
+      valueEls.push(valueEl);
+
+      slider.addEventListener('input', () => {
+        currentCoef[i] = parseFloat(slider.value);
+        valueEl.textContent = fmtCoef(currentCoef[i]);
+        valueEl.classList.toggle('dirty',
+          Math.abs(currentCoef[i] - fitted) > 1e-9);
+        update();
+      });
+      resetBtn.addEventListener('click', () => {
+        currentCoef[i] = fitted;
+        slider.value = String(fitted);
+        valueEl.textContent = fmtCoef(fitted);
+        valueEl.classList.remove('dirty');
+        update();
+      });
+      slidersEl.appendChild(row_div);
+    }
+
+    const axisCommon = {
+      showline: true, mirror: false, ticks: 'outside',
+      zeroline: false, showgrid: false,
+      linecolor: '#2b1f15', tickcolor: '#2b1f15',
+      tickfont: { size: 10, family: 'IBM Plex Mono, monospace' },
+    };
+    const layoutCommon = {
+      paper_bgcolor: '#f4efe5',
+      plot_bgcolor: '#f9f4e8',
+      margin: { l: 50, r: 18, t: 8, b: 40 },
+      showlegend: false,
+      font: { family: 'EB Garamond, Georgia, serif', color: '#2b1f15' },
+    };
+
+    // Single function that re-renders the equation, both plots, and the
+    // R² meta line whenever the user drags a slider.
+    function update() {
+      const pred = predictWithCoef(row, currentCoef, exponents);
+      if (!pred) return;
+
+      // Equation + meta on a new line.
+      const eqnTex = texEquation(row.target, row.form, preds, currentCoef, key);
+      const fittedR2 = row.r2.toFixed(4);
+      const liveR2 = isFinite(pred.r2) ? pred.r2.toFixed(4) : '—';
+      const dirty = currentCoef.some((c, i) =>
+        Math.abs(c - fittedCoef[i]) > 1e-9);
+      const liveCls = dirty ? 'dirty' : 'muted';
+      const wf = row.within_family
+        ? ' &nbsp;·&nbsp; <span class="muted">within-family</span>'
+        : '';
+      eqnEl.innerHTML = `
+        <div>\\(${eqnTex}\\)</div>
+        <span class="eqn-meta">
+          R²<sub>fitted</sub> = ${fittedR2}
+          &nbsp;·&nbsp;
+          <span class="${liveCls}">R²<sub>current</sub> = ${liveR2}</span>
+          &nbsp;·&nbsp; N = ${row.n}${wf}
+        </span>
+      `;
+      if (window.renderMathInElement) {
+        renderMathInElement(eqnEl, {
+          delimiters: [{ left: '\\(', right: '\\)', display: false }],
+          throwOnError: false,
+        });
+      }
+
+      // Axis limits — use yObs only so they don't jump around as the user
+      // pushes predictions far off (the 1:1 frame stays anchored to the
+      // observed data range).
+      const obsLo = Math.min(...pred.yObs);
+      const obsHi = Math.max(...pred.yObs);
+      const padObs = 0.05 * (obsHi - obsLo || 1);
+      // For the x-axis (predicted) we span the union of obs and pred so
+      // the user can see predictions move outside the obs range as they
+      // wiggle coefficients.
+      const predLo = Math.min(...pred.yPred);
+      const predHi = Math.max(...pred.yPred);
+      const xLo = Math.min(obsLo, predLo);
+      const xHi = Math.max(obsHi, predHi);
+      const padX = 0.05 * (xHi - xLo || 1);
+
+      Plotly.react(pvoEl, [
+        {
+          x: [obsLo - padObs, obsHi + padObs],
+          y: [obsLo - padObs, obsHi + padObs],
+          mode: 'lines',
+          line: { color: '#a8967a', width: 1, dash: 'dash' },
+          hoverinfo: 'skip',
+        },
+        {
+          x: pred.yPred, y: pred.yObs,
+          mode: 'markers',
+          marker: {
+            size: 7,
+            color: pred.H, cmin: 0, cmax: 1,
+            colorscale: HSCALE,
+            line: { width: 0 },
+            colorbar: {
+              title: { text: 'H (input)', font: { size: 11 } },
+              thickness: 10, len: 0.8,
+              tickfont: { size: 9, family: 'IBM Plex Mono, monospace' },
+              outlinecolor: '#2b1f15', outlinewidth: 1,
+            },
+          },
+          hovertemplate: 'pred=%{x:.3f}<br>obs=%{y:.3f}<extra></extra>',
+        },
+      ], Object.assign({}, layoutCommon, {
+        xaxis: Object.assign({}, axisCommon, {
+          range: [xLo - padX, xHi + padX],
+          title: { text: 'Predicted', font: { size: 11 } },
+        }),
+        yaxis: Object.assign({}, axisCommon, {
+          range: [obsLo - padObs, obsHi + padObs],
+          title: { text: 'Observed', font: { size: 11 } },
+        }),
+      }), { displayModeBar: false, responsive: true });
+
+      Plotly.react(resEl, [
+        {
+          x: [xLo - padX, xHi + padX], y: [0, 0],
+          mode: 'lines',
+          line: { color: '#a8967a', width: 1, dash: 'dash' },
+          hoverinfo: 'skip',
+        },
+        {
+          x: pred.yPred, y: pred.resid,
+          mode: 'markers',
+          marker: {
+            size: 7,
+            color: pred.H, cmin: 0, cmax: 1,
+            colorscale: HSCALE,
+            line: { width: 0 },
+          },
+          hovertemplate: 'pred=%{x:.3f}<br>resid=%{y:.3f}<extra></extra>',
+        },
+      ], Object.assign({}, layoutCommon, {
+        xaxis: Object.assign({}, axisCommon, {
+          range: [xLo - padX, xHi + padX],
+          title: { text: 'Predicted', font: { size: 11 } },
+        }),
+        yaxis: Object.assign({}, axisCommon, {
+          title: { text: 'Residual', font: { size: 11 } },
+        }),
+      }), { displayModeBar: false, responsive: true });
+    }
+
+    update();  // initial render at fitted coefficients
+
+    // Key (static for this row — doesn't depend on coefs).
+    const used = [row.target, ...preds];
+    const seen = new Set();
+    let html = '';
+    for (const c of used) {
+      if (seen.has(c)) continue; seen.add(c);
+      const info = key[c];
+      if (!info) continue;
+      html += `<div class="key-row">
+        <span class="key-math">\\(${info.math}\\)</span>
+        <span class="key-desc">${info.description}</span>
+      </div>`;
+    }
+    keyEl.innerHTML = html;
+    if (window.renderMathInElement) {
+      renderMathInElement(keyEl, {
+        delimiters: [{ left: '\\(', right: '\\)', display: false }],
+        throwOnError: false,
+      });
+    }
+  }
+
+  function rerender() {
+    renderList();
+    renderPlot();
+  }
+
+  // ───── initial render (wait for KaTeX auto-render to be available)
+  function whenReady(cb) {
+    if (window.renderMathInElement) cb();
+    else setTimeout(() => whenReady(cb), 50);
+  }
+  whenReady(() => {
+    rerender();
+    postHeight();
+  });
+
+  // ───── auto-resize: post our content height to the parent so the
+  // iframe can grow to fit without internal scrolling. The parent
+  // listens for `iframe-resize` messages and sets iframe.style.height.
+  function postHeight() {
+    if (!window.parent || window.parent === window) return;
+    // Use body.getBoundingClientRect rather than documentElement.scrollHeight
+    // — the latter is clamped to the iframe's own height, so the widget
+    // could grow but never shrink.
+    const rect = document.body.getBoundingClientRect();
+    const h = Math.ceil(rect.height) + 2;  // tiny pad to avoid sub-pixel clipping
+    window.parent.postMessage(
+      { type: 'iframe-resize', height: h, src: 'statistical_explorer' },
+      '*'
+    );
+  }
+  // Re-post on any internal size change (KaTeX render, plot resize,
+  // list update, family/form toggle).
+  new ResizeObserver(postHeight).observe(document.body);
+  // Also post a few times after load to catch lazy font/CDN settling.
+  window.addEventListener('load', postHeight);
+  setTimeout(postHeight, 200);
+  setTimeout(postHeight, 1000);
+})();
+</script>
+</body>
+</html>
