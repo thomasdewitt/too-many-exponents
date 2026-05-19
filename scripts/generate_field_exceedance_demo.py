@@ -35,7 +35,7 @@ from scipy import ndimage
 from binary_io import write_arrays_binary
 
 SEED = 7
-N = 256
+N = 1024
 H = 0.4
 C1 = 0.05
 ALPHA = 1.9
@@ -48,7 +48,7 @@ THRESHOLD = 1.0
 N_COLORS = 24
 
 HERE = Path(__file__).resolve().parent
-OUT_DIR = HERE.parent / "site" / "too-many-exponents-assets" / "256"
+OUT_DIR = HERE.parent / "site" / "too-many-exponents-assets" / f"{N}"
 
 
 def main() -> None:

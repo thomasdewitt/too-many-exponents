@@ -51,6 +51,10 @@
   .view-btn:hover { color: #2b1f15; }
   .view-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
   #plot { flex: 1; width: 100%; min-height: 0; }
+  /* Plotly sets inline `cursor: crosshair` on its drag layers — force the
+     plot area to inherit the page cursor so the parchment 4-triangle plus
+     never changes when hovering the field. */
+  #plot, #plot * { cursor: inherit !important; }
 </style>
 </head>
 <body>
@@ -104,8 +108,8 @@ let DATA = null;
 async function loadData() {
   if (DATA) return DATA;
   const [manifest, bin] = await Promise.all([
-    fetch("../256/field_demo.json").then(r => r.json()),
-    fetch("../256/field_demo.bin").then(r => r.arrayBuffer()),
+    fetch("../1024/field_demo.json").then(r => r.json()),
+    fetch("../1024/field_demo.bin").then(r => r.arrayBuffer()),
   ]);
   const N = manifest.attrs.size;
   const getVar = (name) => {
@@ -184,8 +188,7 @@ async function render(view) {
     field: `H = ${d.attrs.H},  α = ${d.attrs.alpha},  C₁ = ${d.attrs.C1},  ${d.n}×${d.n}`,
     exceedance: `threshold = ${d.attrs.threshold} ` +
                 `· ${(100 * d.mask.flat().reduce((s, v) => s + v, 0) / (d.n * d.n)).toFixed(1)}% of pixels above`,
-    cc: `${d.attrs.n_components} connected components ` +
-        `· 4-connectivity (no diagonals)`,
+    cc: `${d.attrs.n_components} connected components`,
   };
 
   const layout = {

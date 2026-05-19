@@ -1,1 +1,0 @@
-{"attrs":{"H":0.4,"alpha":1.9,"C1":0.05,"threshold":1.0,"size":256,"n_components":116,"n_colors":24,"field_min":0.09184585511684418,"field_max":7.512731075286865},"variables":{"field":{"offset":0,"length":65536,"shape":[65536]},"mask":{"offset":65536,"length":65536,"shape":[65536]},"color_idx":{"offset":131072,"length":65536,"shape":[65536]}}}
