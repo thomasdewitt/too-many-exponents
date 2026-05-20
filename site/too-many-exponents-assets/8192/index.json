@@ -11,7 +11,7 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 29992,
+      "bin_bytes": 30040,
       "n_variables": 186
     },
     {
@@ -57,7 +57,7 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 29968,
+      "bin_bytes": 30016,
       "n_variables": 186
     },
     {
@@ -103,7 +103,7 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 29896,
+      "bin_bytes": 29944,
       "n_variables": 186
     },
     {
@@ -149,7 +149,7 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 29960,
+      "bin_bytes": 30008,
       "n_variables": 186
     },
     {
@@ -195,7 +195,7 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 29752,
+      "bin_bytes": 29800,
       "n_variables": 186
     },
     {

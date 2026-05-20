@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Box dimension scaling — fBm</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,13 +69,14 @@ const PALETTE = {
   magenta:    "#B33683", gold: "#B38C34",
 };
 const cache = {};
+const CACHE_BUSTER = `?v=${Date.now()}`;
 
 async function loadCase(H) {
   if (cache[H]) return cache[H];
   const base = `../8192/H${H}_C10`;
   const [manifest, bin] = await Promise.all([
-    fetch(base + ".json").then(r => r.json()),
-    fetch(base + ".bin").then(r => r.arrayBuffer()),
+    fetch(base + ".json" + CACHE_BUSTER).then(r => r.json()),
+    fetch(base + ".bin" + CACHE_BUSTER).then(r => r.arrayBuffer()),
   ]);
   const getVar = (name) => {
     const v = manifest.variables[name];
@@ -98,8 +100,14 @@ const axisStyle = {
   showline: true, mirror: false, ticks: "outside",
   zeroline: false, showgrid: false,
   linecolor: "#2b1f15", tickcolor: "#2b1f15",
-  tickfont: { size: 11 }, titlefont: { size: 12 },
+  tickfont: { size: 15 }, titlefont: { size: 17 },
 };
+
+// Tight log-space range from finite positive x with a small padding.
+function logRange(xs, pad = 0.02) {
+  const lx = xs.filter(v => v > 0 && isFinite(v)).map(Math.log10);
+  return [Math.min(...lx) - pad, Math.max(...lx) + pad];
+}
 
 async function render(H) {
   const { manifest, getVar } = await loadCase(H);
@@ -120,31 +128,34 @@ async function render(H) {
   const layout = {
     showlegend: false,
     paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
-    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 12 },
-    margin: { l: 65, r: 30, t: 20, b: 55 },
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    margin: { l: 80, r: 30, t: 20, b: 65 },
     grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
-    xaxis:  { ...axisStyle, type: "log", title: "Box size ε" },
-    yaxis:  { ...axisStyle, type: "log", title: "N(ε)" },
-    xaxis2: { ...axisStyle, type: "log", title: "Box size ε" },
-    yaxis2: { ...axisStyle, title: "Exponent = −d log N / d log ε",
-              range: [Math.min(0.8, D - 0.5), Math.max(2.1, D + 0.5)] },
+    xaxis:  { ...axisStyle, type: "log", title: "$\\text{Box size }\\varepsilon$",
+              range: logRange(x) },
+    yaxis:  { ...axisStyle, type: "log", title: "$N(\\varepsilon)$" },
+    xaxis2: { ...axisStyle, type: "log", title: "$\\text{Box size }\\varepsilon$",
+              range: logRange(mid), dtick: 1 },
+    yaxis2: { ...axisStyle,
+              title: "$\\text{Box dimension }D_{0,r}$",
+              range: [1, 2] },
     shapes: [
-      { type: "line", xref: "x2", yref: "y2",
-        x0: mid[0], x1: mid[mid.length - 1], y0: D, y1: D,
+      { type: "line", xref: "x2 domain", yref: "y2",
+        x0: 0, x1: 1, y0: D, y1: D,
         line: { color: "#6b5840", width: 1, dash: "dash" },
         opacity: 0.85 },
     ],
     annotations: [
       { xref: "x2 domain", yref: "y2",
-        x: 0.97, y: D, xanchor: "right", yanchor: "top",
-        text: `Theoretical exponent = ${D.toFixed(1)}`,
-        font: { size: 10, color: "#6b5840" },
-        showarrow: false, yshift: -2 },
+        x: 0.03, y: D, xanchor: "left", yanchor: "bottom",
+        text: `$\\text{Theoretical exponent} = ${D.toFixed(1)}$`,
+        font: { size: 14, color: "#6b5840" },
+        showarrow: false, yshift: 2 },
     ],
   };
   const config = {
     displaylogo: false, responsive: true,
-    modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"],
+    displayModeBar: false,
   };
   Plotly.react("plot", traces, layout, config);
 }
@@ -157,7 +168,12 @@ document.querySelectorAll(".h-btn").forEach(btn => {
   });
 });
 
-render("0.5");
+// Allow URL ?h=0.3|0.5|0.7 to set initial H (for sharing / screenshots).
+const _initialH = new URLSearchParams(location.search).get("h") || "0.5";
+document.querySelectorAll(".h-btn").forEach(b => {
+  b.classList.toggle("active", b.dataset.h === _initialH);
+});
+render(_initialH);
 </script>
 </body>
 </html>

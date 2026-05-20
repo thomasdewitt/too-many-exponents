@@ -305,9 +305,12 @@ def compute_spectrum(raw_fields, N):
 # scripts/hurst_structure_vs_haar_fbm_subsampled.py) can use the same recipe.
 
 def _sf_lags(N):
-    """Lag list for structure functions: ~46 unique integers from a
-    50-point geomspace truncated to int and deduplicated."""
-    return np.unique(np.geomspace(2, N // 2, 50).astype(int))
+    """Lag list for structure functions: ~47 unique integers from a
+    50-point geomspace truncated to int, plus lag=1 prepended so the
+    smallest-scale SF point (consecutive-pixel difference) is available
+    for the SF-vs-Haar comparison figure. Without this point, the SF
+    curve starts at r=2 and visually misses where SF(1) ↔ Haar(2)."""
+    return np.unique(np.concatenate([[1], np.geomspace(2, N // 2, 50).astype(int)]))
 
 
 def _haar_lags(N):

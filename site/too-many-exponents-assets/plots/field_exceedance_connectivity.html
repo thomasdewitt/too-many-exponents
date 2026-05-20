@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Field → exceedance set → connected components</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -104,12 +105,13 @@ function buildCcColorscale(nColors) {
 }
 
 let DATA = null;
+const CACHE_BUSTER = `?v=${Date.now()}`;
 
 async function loadData() {
   if (DATA) return DATA;
   const [manifest, bin] = await Promise.all([
-    fetch("../1024/field_demo.json").then(r => r.json()),
-    fetch("../1024/field_demo.bin").then(r => r.arrayBuffer()),
+    fetch("../1024/field_demo.json" + CACHE_BUSTER).then(r => r.json()),
+    fetch("../1024/field_demo.bin" + CACHE_BUSTER).then(r => r.arrayBuffer()),
   ]);
   const N = manifest.attrs.size;
   const getVar = (name) => {
@@ -185,16 +187,16 @@ async function render(view) {
   // Bottom-of-plot annotation summarising the threshold / component count.
   // Lives in paper coordinates so it sits cleanly beneath the image.
   const captionByView = {
-    field: `H = ${d.attrs.H},  α = ${d.attrs.alpha},  C₁ = ${d.attrs.C1},  ${d.n}×${d.n}`,
-    exceedance: `threshold = ${d.attrs.threshold} ` +
-                `· ${(100 * d.mask.flat().reduce((s, v) => s + v, 0) / (d.n * d.n)).toFixed(1)}% of pixels above`,
+    field: `$H = ${d.attrs.H},\\ \\alpha = ${d.attrs.alpha},\\ C_1 = ${d.attrs.C1},\\ ${d.n}\\times${d.n}$`,
+    exceedance: `$\\text{threshold} = ${d.attrs.threshold}\\ \\cdot\\ ` +
+                `${(100 * d.mask.flat().reduce((s, v) => s + v, 0) / (d.n * d.n)).toFixed(1)}\\%\\ \\text{of pixels above}$`,
     cc: `${d.attrs.n_components} connected components`,
   };
 
   const layout = {
     paper_bgcolor: PARCHMENT, plot_bgcolor: PARCHMENT,
-    font: { family: "'EB Garamond', Georgia, serif", color: INK, size: 12 },
-    margin: { l: 10, r: 10, t: 10, b: 32 },
+    font: { family: "'EB Garamond', Georgia, serif", color: INK, size: 17 },
+    margin: { l: 10, r: 10, t: 10, b: 36 },
     xaxis: { ...axisStyle, range: [-0.5, d.n - 0.5], fixedrange: true },
     yaxis: { ...axisStyle, range: [d.n - 0.5, -0.5],
              scaleanchor: "x", scaleratio: 1, fixedrange: true },
@@ -202,7 +204,7 @@ async function render(view) {
       xref: "paper", yref: "paper",
       x: 0, y: -0.01, xanchor: "left", yanchor: "top",
       text: captionByView[view], showarrow: false,
-      font: { size: 11, color: "#6b5840" },
+      font: { size: 14, color: "#6b5840" },
     }],
   };
 

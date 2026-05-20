@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rényi local slopes — fBm</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,12 +96,14 @@ function sampleColorscale(t) {
 }
 
 const cache = {};
+const CACHE_BUSTER = `?v=${Date.now()}`;
+
 async function loadCase(H) {
   if (cache[H]) return cache[H];
   const base = `../8192/H${H}_C10`;
   const [manifest, bin] = await Promise.all([
-    fetch(base + ".json").then(r => r.json()),
-    fetch(base + ".bin").then(r => r.arrayBuffer()),
+    fetch(base + ".json" + CACHE_BUSTER).then(r => r.json()),
+    fetch(base + ".bin" + CACHE_BUSTER).then(r => r.arrayBuffer()),
   ]);
   const getVar = (name) => {
     const v = manifest.variables[name];
@@ -142,8 +145,13 @@ const axisStyle = {
   showline: true, mirror: false, ticks: "outside",
   zeroline: false, showgrid: false,
   linecolor: "#2b1f15", tickcolor: "#2b1f15",
-  tickfont: { size: 11 }, titlefont: { size: 12 },
+  tickfont: { size: 15 }, titlefont: { size: 17 },
 };
+
+function logRange(xs, pad = 0.02) {
+  const lx = xs.filter(v => v > 0 && isFinite(v)).map(Math.log10);
+  return [Math.min(...lx) - pad, Math.max(...lx) + pad];
+}
 
 function buildPanel(getVar, prefix, signQ1, axNum) {
   const x = getVar(prefix + "_x");
@@ -178,9 +186,9 @@ async function render(H) {
       color: [Q_MIN], colorscale: COLORSCALE,
       cmin: Q_MIN, cmax: Q_MAX, size: 0.0001, showscale: true,
       colorbar: {
-        title: { text: "q", font: { size: 12 } },
+        title: { text: "$q$", font: { size: 17 } },
         thickness: 10, len: 0.85, x: 1.02,
-        tickfont: { size: 11 }, ticks: "outside",
+        tickfont: { size: 15 }, ticks: "outside",
         outlinecolor: "#2b1f15", outlinewidth: 1,
       },
     },
@@ -189,41 +197,36 @@ async function render(H) {
 
   const traces = [...boxTraces, ...sandTraces, colorbarTrace];
 
-  // y-limits — slightly looser than the script's CASES table.
-  const yLo = Math.min(1.0, D - 0.6);
-  const yHi = Math.max(2.2, D + 0.7);
+  const xRangeBox = logRange(getVar("box_renyi_x"));
+  const xRangeSand = logRange(getVar("sandbox_renyi_open_x"));
 
   const layout = {
     showlegend: false,
     paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
-    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 12 },
-    margin: { l: 65, r: 90, t: 30, b: 55 },
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    margin: { l: 90, r: 110, t: 30, b: 65 },
     grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
-    xaxis:  { ...axisStyle, type: "log", title: "Box size ε" },
+    xaxis:  { ...axisStyle, type: "log", title: "$\\text{Box size }\\varepsilon$",
+              range: xRangeBox, dtick: 1 },
     yaxis:  { ...axisStyle,
-              title: "local D_q = d log Z_q / d log ε / (q−1)",
-              range: [yLo, yHi] },
-    xaxis2: { ...axisStyle, type: "log", title: "Circle radius l" },
-    yaxis2: { ...axisStyle, range: [yLo, yHi] },
+              title: "$\\text{Box dimension }D_{q,r}$",
+              range: [1, 2] },
+    xaxis2: { ...axisStyle, type: "log", title: "$\\text{Circle radius } l$",
+              range: xRangeSand, dtick: 1 },
+    yaxis2: { ...axisStyle,
+              title: "$\\text{Sandbox dimension }D_{q,r}$",
+              range: [1, 2] },
     shapes: [
-      { type: "line", xref: "x", yref: "y",
-        x0: 1, x1: 1e5, y0: D, y1: D,
+      { type: "line", xref: "x domain", yref: "y",
+        x0: 0, x1: 1, y0: D, y1: D,
         line: { color: "#6b5840", width: 1, dash: "dash" }, opacity: 0.85 },
-      { type: "line", xref: "x2", yref: "y2",
-        x0: 1, x1: 1e5, y0: D, y1: D,
+      { type: "line", xref: "x2 domain", yref: "y2",
+        x0: 0, x1: 1, y0: D, y1: D,
         line: { color: "#6b5840", width: 1, dash: "dash" }, opacity: 0.85 },
-    ],
-    annotations: [
-      { xref: "x domain", yref: "y domain", x: 0.02, y: 0.97,
-        xanchor: "left", yanchor: "top",
-        text: "box", showarrow: false, font: { size: 12, color: "#2b1f15" } },
-      { xref: "x2 domain", yref: "y2 domain", x: 0.02, y: 0.97,
-        xanchor: "left", yanchor: "top",
-        text: "sandbox", showarrow: false, font: { size: 12, color: "#2b1f15" } },
     ],
   };
   const config = { displaylogo: false, responsive: true,
-                   modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
+                   displayModeBar: false };
   Plotly.react("plot", traces, layout, config);
 }
 
@@ -235,7 +238,11 @@ document.querySelectorAll(".h-btn").forEach(btn => {
   });
 });
 
-render("0.3");
+const _initialH = new URLSearchParams(location.search).get("h") || "0.3";
+document.querySelectorAll(".h-btn").forEach(b => {
+  b.classList.toggle("active", b.dataset.h === _initialH);
+});
+render(_initialH);
 </script>
 </body>
 </html>
