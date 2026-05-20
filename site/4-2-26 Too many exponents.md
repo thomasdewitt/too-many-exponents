@@ -6,7 +6,7 @@ But there are myriad ways to define "structure" and "scale". Some definitions ar
 
 Most of these exponents might appear, at first, unrelated. But this apparent diversity is something of an illusion. If a field is scale invariant, there are simply not that many degrees of freedom in how it is constructed, and therefore many of these exponents contain the same information despite their different definitions. This has been proven for at least one class of fields, namely multiplicative cascades, and subset of exponents,  namely moment scaling exponents, by Lovejoy and Schertzer. They showed that a certain large set of different exponents, which you might think are independent, in fact contain the same information. An apparent infinity of different exponents was shown to contain only three independent degrees of freedom.
 
-This collapsed a large portion of the space of possible exponents and was a big win. But they did not consider all possible exponents, and those they did consider do not encompass all of the possible information about the fields they were interested in. You could also construct fields that are still scale invariant but use an entirely different construction method, and their results would not apply. Most unfortunately, the exponents they did consider, which were statistical, are not the ones that are popular in cloud physics today, which are geometrical.
+This collapsed a large portion of the space of possible exponents and was a big win. But they did not consider all possible exponents, and those they did consider do not encompass all of the possible information about the fields they were interested in. You could also construct fields that are still scale invariant but use an entirely different construction method, and their results may not apply. Most unfortunately, the exponents they did consider, which were statistical, are not the ones that are popular in cloud physics today, which are geometrical.
 
 Their result leaves me with the suspicion that an even larger group of exponents secretly contain the same information even though they have different definitions. In particular, I suspect that many of the geometrical exponents, such as fractal dimensions and size distribution exponents, contain identical information about the field structure and could be related to each other. I also suspect there are simple relationships between many geometrical exponents and many statistical exponents.
 
@@ -14,9 +14,11 @@ If this is true, it would be nice to know what the specific relationships are th
 
 The problem is that theoretical exponent relationships can be quite difficult to obtain, and small, seemingly subtle definitional changes can invalidate them. In a publication coming out this week, titled *Towards less subjective methods for ...*, we considered this problem using mostly theoretical arguments for a small number of geometrical exponents that characterize cloud fields. One of the most important points we make is that there is no single "fractal dimension" for cloud fields, even setting aside the question of the threshold used to define cloud. We showed that at least two different dimensions could be usefully defined, and their values a distinct but related through a third exponent defined through a cloud size distribution. 
 
-In the time since the bulk of the scientific work was completed for that publication, I've realized that the landscape of possible exponent definitions is far broader than we considered there. So, here, I want to push farther into the space of possible exponents and the relationships between them. This will mostly be an empirical investigation given the difficulty we had obtaining theoretical relationships, although I'll cover some theory as well. 
+In the time since the bulk of the scientific work was completed for that publication, I've realized that the landscape of possible exponent definitions is far broader than we considered there. So, here, I want to push farther into the space of possible exponents and the relationships between them. I also wanted to record some further findings on the difficulty of estimating these exponents in finite-resolution data. This problem is becoming a persistent thread throughout my work.
 
-The aim is to gain some intuition for how to relate some exponents to others, as each has a different geometrical or statistical interpretation, and also to find some empirical relationships between various exponents. Before I get to specific exponents, I'll also  illustrate some of the subtleties involved in understanding and measuring these exponents.
+Evaluating whether empirical data is scale invariant, or estimating values of the exponents characterizing the scaling properties, is inescapably and nontrivially biased by finite resolution and domain size. Bias can be partially mitigated by changing the methods by which you compute the exponents, but these methodological changes often result in truly distinct exponents that are not equal in value but are often conflated in the literature. There is no single "fractal dimension", but a whole landscape of distinct dimensions with distinct values even for the same underlying data. Each dimension has distinct convergence properties in a finite domain, but in nearly all cases, nontrivial discretization error persists to scales that are orders of magnitude larger or smaller than what you might expect. 
+
+These issues make empirical analysis of scaling properties very subtle and difficult. However, I am optimistic about the possibility of simulating scale invariant fields with known scaling properties and comparing these to observations. Using simulations, finite domain size and discretization effects can be reproduced in simulation with known scaling properties relatively easily, and in this way one could convincingly isolate discretization bias from the underlying scaling properties of the phenomenon you are trying to measure. 
 
 ### Why exponents?
 
@@ -48,7 +50,7 @@ In that paper, we argued that it is far too common to neglect subtle finite doma
 
 Does this mean that nothing is ever truly scale invariant, since every image has pixels and Nature itself is quantum-mechanical and discrete? You could take that position, but it's not very useful. Alternatively, we could refine our notion of scale invariance to mean a field that is scaling over *only some finite range of scale,* or where we find power laws in out observable statistics for some restricted range of sizes.  In this case, an image of clouds could very well be scale invariant, but only for scales that are not influenced by the pixel or domain size. And unfortunately, it depends greatly on which specific power-law function/exponent you are considering which scales are contaminated by pixel or domain geometry. 
 
-Here's how this looks in practice for the box dimension of 32 large 2D $8192^2$ simulations of a brownian field. I'll define the box dimension later more precisely, but for now what's important is that this is a function which is theoretically known to follow a power law for this simulation, which means that departures from power-law behaviour can only caused by finite pixel and domain geometry. On the left is a plot of the relevant power-law function, and on the right is a plot of the exponent as a function of scale.  
+Here's how this looks in practice for the box dimension of 32 large 2D $8192^2$ simulations of a brownian field. I'll define the box dimension later more precisely, but for now what's important is that this is a function which is theoretically known to follow a power law for this simulation, which means that departures from power-law behaviour can only caused by finite pixel and domain geometry. On the left is a plot of the relevant power-law function, and on the right is a plot of the exponent as a function of scale. (footnote: Specifically, the exponent is computed from a linear regression to the logarithm of the scaling function to the logarithm of the scale measure. Each point represents a regression computed to scales spanning a half order of magnitude, logarithmically centered at the plotted scale value. This represents the value of the power-law exponent at a local range of scales.)
 
 <iframe src="too-many-exponents-assets/plots/box_dimension_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
 
@@ -169,11 +171,13 @@ In the limit of an infinite domain, the Reyni and sandbox dimensions converge, b
 
 <iframe src="too-many-exponents-assets/plots/renyi_local_slopes_fbm.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
-#### An annoying finite-domain subtlety
+#### Correlation dimension and domain boundary effects
 
 In a finite domain, unless the effect is corrected for, some of the sandbox circles will inevitably extend beyond the domain boundary and into a no-mans land where there are no set points. In DeWitt et. al 2026, we argued that this should be expected to bias the correlation dimension low, given that there are set points that are "expected" (i.e. would exist in an infinite domain) but not seen or counted. In `objscale` I implemented a fix for this, toggled on or off via the flag `interior_circles_only`, which restricts the admissable circle centers to the central portion of the domain such that the circles are never large enough to extend beyond the domain bounday. If this parameter is set to False, any edge point is admissable, regardless of its proximity to the domain boundary, and so some circles will extend beyond that boundary.
 
 This argument still makes a ton of sense to me. However, using the $8192^2$ fBm domains here, my reasoning appears to simply be wrong. Compare the empirical exponent for these domains to the theoretical infinite-domain value represented by the horizontal lines:
+
+<iframe src="too-many-exponents-assets/plots/renyi_sandbox_q2_interior_vs_open.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
 The empirical exponent is clearly closer to its theoretical value over a wider range of scales when we do *not* restrict circle center locations in almost all cases. This is especially true for the values of $H$ that are between $0$ and $1$, which are the most common in applications such as clouds and topography. It seems that my "fix" actually biases the resulting exponent high in these cases, particularly at larger scales. Honestly, I cannot understand why this is the case. But given this result I'm setting the default in `objscale` to not apply any circle-center location filtering, and all the other results in this post do not apply such filtering.
 
@@ -209,9 +213,13 @@ $\langle p_f \rangle \propto a_f^{D_{i,f}/2}$
 
 where, here, each variable is computed for hole-filled clouds. These are equivalent since $w\propto a_f^{1/2}$. As evidence, consider the following results from the $8192^2$ simulations, comparing individual filled dimensions computed using perimeter-area and perimeter-width relations:
 
+<iframe src="too-many-exponents-assets/plots/perim_area_vs_perim_width.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
+
 The least interpretable "dimension" could be defined through an analogous relation between *unfilled* perimeter and area. Although this relation must be a power law function due to scale invariance, such a "dimension" would in fact be some mix of the fractal dimension of the cloud boundaries (including contributions from the holes), and the fractal dimension of the cloudy points themselves. In other words, some mix of the dimensions for the exceedance set and the level set of the isolated cloud. If you like, you could think of the act of filling holes as enforcing the set of cloudy points to have a dimension equal to 2, i.e. a normal Euclidian dimension of area, such that $w\propto a_f^{1/2}$ holds.
 
 In DeWitt et. al 2026 we also found that this "false" dimension defined through unfilled areas and perimeters was less scale invariant than the filled one — it varied more with cloud size. This probably indicates a different behavior with regard to discretization effects, as this result also appears in the fBm simulations:
+
+<iframe src="too-many-exponents-assets/plots/filled_vs_unfilled_perim_area.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
 ### General methods for exponent estimation
 
@@ -255,11 +263,19 @@ Statistical independence does not hold for any of the exponents you could derive
 
 Violation of statistical independence is fairly straightforward to show empirically. Take a size distribution exponent for unfilled cloud areas as an example. If I compute this exponent for a single realization of a multifractal, there will be some statistical noise in the probability distribution because, say, clouds of a given size happened to be more common in that realization than they would be in expectation. If such noise was independent, the uncertainty calculation in linear regression packages would be well calibrated. Specifically, it would be calibrated in the sense that the spread represented by the reported uncertainty would be close to the spread in actual estimates of the exponents, if I were to run the experiment a large number of times.
 
-To show this, for three subsets of the FIF parameter space, I generated 1024 realizations of the $4096^2$ fields. Each of these realizations is truly statistically independent. For a varying sample size $n$, I randomly selected 32 samples of $n$ fields out of the 1024 population with replacement, representing a standard bootstrapping procedure. I then computed the size distribution exponent for each of the 32 samples and computed the standard deviation of the 32 exponents. This represents a truly well calibrated estimate of the uncertainty, which I can then compare to the uncertainty returned by the `objscale` function for *one* set of $n$ fields, representing the (inaccurate) linear-regression-derived uncertainty. Here is the result, varying $n$ from 1 to 128:
+To show this, for three subsets of the FIF parameter space, I generated 1024 realizations of the $4096^2$ fields. Each of these realizations is truly statistically independent. For a varying sample size $n$, I randomly selected 32 samples of $n$ fields out of the 1024 population with replacement, representing a standard bootstrapping procedure. I then computed three different exponents for each of the 32 samples and computed the standard deviation of the 32 exponents for varying $n$ between 1 and 128. This represents a truly well calibrated estimate of the uncertainty, which I can then compare to the uncertainty returned by the `objscale` function for *one* random selection of $n$ fields, representing the (inaccurate) linear-regression-derived uncertainty. Here is the result:
 
-A crucial point is that the *statistical error* discussed above is entirely distinct from *bias* arising from discretization. On the one hand, I could have, say, a billion fields of size $100^2$ and compute exponents using all of the fields, which would result in very low statistical error but very high discretization bias. On the other hand, I could in principle generate a single $1,000,000,000^2$ field, where a computed exponent could have very little discretization bias but relatively higher statistical error since it's a single array. For most of the experiments I'm reporting here, I chose 128 fields of size $4096^2$ as an attempt to balance statistical error with discretization bias given the computational constraint of me being impatient.
+<iframe src="too-many-exponents-assets/plots/bootstrap_uncertainty.html" width="800" height="520" frameborder="0" loading="lazy"></iframe>
 
-But let's consider the second effect, discretization bias, more closely for a subset of the parameter space. I'll specifically consider fBm fields, which are less memory intensive to simulate and therefore have a higher upper bound for what I can consider with my 64 GB of available RAM.
+As you can see, in almost all cases spanning the three exponents and three input fields, the bootstrap uncertainty, which represents the "true" uncertainty, is much higher for small $n$, i.e. small dataset sizes. And in some cases, the linear regression-derived uncertainty is actually an *overestimate* relative to the true uncertainty for large dataset sizes. Interestingly, the linear regression uncertainty for the area distribution exponent appears relatively close to the bootstrapped uncertainty, although the overal magnitude of the uncertainty is much higher than the other two exponents.
+
+A crucial point is that the *statistical error* discussed above is entirely distinct from *bias* arising from discretization. On the one hand, I could have, say, a billion fields of size $100^2$ and compute exponents using all of the fields, which would result in very low statistical error but very high discretization bias. On the other hand, I could in principle generate a single $1,000,000,000^2$ field, where a computed exponent could have very little discretization bias but relatively higher statistical error since it's a single array. For most of the experiments I'm reporting here, unless stated otherwise I chose 128 fields of size $4096^2$ as an attempt to balance statistical error with discretization bias given the computational constraint of me being impatient.
+
+Let's consider the second effect, discretization bias, more closely for fBm fields, which are less memory intensive to simulate and therefore have a higher upper bound for what I can consider with my 64 GB of available RAM. These also have theoretically known values for the correlation dimension and Hurst exponent.
+
+<iframe src="too-many-exponents-assets/plots/finite_size_convergence.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
+
+The Hurst exponent shows the clearest convergence behavior, smoothly approaching its theoretical value over the full range of array sizes. But even at $16384^2$, it has not fully converged to its theoretical value. The area distribution exponent is next, which shows possible convergence around size $4096^2$ (although in this case I don't know the theoretical value), and the correlation dimension is surprisingly consistent across array sizes, suggesting it converges even for very small arrays. There seems to be a running theme of the correlation dimension being one of the most accurate and well-converged metrics I'm considering here.
 
 ## Empirical relationships
 
@@ -269,7 +285,7 @@ With all of the methodological details out of the way, we are finally ready to l
 <summary>The 27 parameter combinations</summary>
 
 | $H$ | $\alpha$ | $C_1$ | Type |
-|-----|----------|-------|------|
+| --- | -------- | ----- | ---- |
 | 0   | —        | 0     | fBm  |
 | 0   | 1.3      | 0.03  | FIF  |
 | 0   | 1.8      | 0.03  | FIF  |
@@ -319,34 +335,34 @@ I should note that I am intentionally using a very simple statistical technique 
 
 **Input parameters (5)**
 
-| Math | Description |
-|------|-------------|
-| $H$ | Hurst exponent |
-| $C_1$ | Codimension of the mean (intermittency parameter) |
-| $\alpha$ | Multifractal index (Lévy index) |
+| Math                  | Description                                                                    |
+| --------------------- | ------------------------------------------------------------------------------ |
+| $H$                   | Hurst exponent                                                                 |
+| $C_1$                 | Codimension of the mean (intermittency parameter)                              |
+| $\alpha$              | Multifractal index (Lévy index)                                                |
 | $K(q)$, $q\in\{2,3\}$ | Theoretical moment scaling exponent (computed analytically from $C_1, \alpha$) |
 
 **Statistical exponents (7)**
 
-| Math | Description |
-|------|-------------|
-| $\beta$ | Spectral slope of the isotropic power spectrum |
-| $\xi_h(q)$, $q\in\{0.5, 1, 1.5, 2, 2.5, 3\}$ | Order-$q$ Haar fluctuation scaling exponent |
+| Math                                         | Description                                    |
+| -------------------------------------------- | ---------------------------------------------- |
+| $\beta$                                      | Spectral slope of the isotropic power spectrum |
+| $\xi_h(q)$, $q\in\{0.5, 1, 1.5, 2, 2.5, 3\}$ | Order-$q$ Haar fluctuation scaling exponent    |
 
 **Geometrical exponents (54)**
 
-| Math | Description |
-|------|-------------|
-| $D^{\mathrm{lev}}_{q,s}$, $q\in\{0, 0.25, \ldots, 5\}$ | Sandbox Rényi dimension of the level set (21 values) |
-| $D^{\mathrm{exc}}_{q,s}$, $q\in\{0, 0.25, \ldots, 5\}$ | Sandbox Rényi dimension of the exceedance set (21 values) |
-| $D^{p,a}_{i,f}$, $D^{p,a}_{i,uf}$ | Individual fractal dimension from perimeter–area, holes filled / unfilled |
-| $D^{p,w}_{i,f}$, $D^{p,w}_{i,uf}$ | Individual fractal dimension from perimeter–width, holes filled / unfilled |
-| $D^{p,h}_{i,f}$, $D^{p,h}_{i,uf}$ | Individual fractal dimension from perimeter–height, holes filled / unfilled |
-| $D^{\mathrm{f}}_c$, $D^{\mathrm{uf}}_c$ | Correlation dimension of the largest cloud, holes filled / unfilled |
-| $\tau_{\mathrm{area}}$ | Cloud area size-distribution exponent |
-| $\tau_{\mathrm{perim}}$ | Cloud summed-perimeter size-distribution exponent |
-| $\tau_{\mathrm{width}}$ | Cloud bounding-box-width size-distribution exponent |
-| $\tau_{\mathrm{nested}}$ | Cloud nested-perimeter size-distribution exponent |
+| Math                                                   | Description                                                                 |
+| ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| $D^{\mathrm{lev}}_{q,s}$, $q\in\{0, 0.25, \ldots, 5\}$ | Sandbox Rényi dimension of the level set (21 values)                        |
+| $D^{\mathrm{exc}}_{q,s}$, $q\in\{0, 0.25, \ldots, 5\}$ | Sandbox Rényi dimension of the exceedance set (21 values)                   |
+| $D^{p,a}_{i,f}$, $D^{p,a}_{i,uf}$                      | Individual fractal dimension from perimeter–area, holes filled / unfilled   |
+| $D^{p,w}_{i,f}$, $D^{p,w}_{i,uf}$                      | Individual fractal dimension from perimeter–width, holes filled / unfilled  |
+| $D^{p,h}_{i,f}$, $D^{p,h}_{i,uf}$                      | Individual fractal dimension from perimeter–height, holes filled / unfilled |
+| $D^{\mathrm{f}}_c$, $D^{\mathrm{uf}}_c$                | Correlation dimension of the largest cloud, holes filled / unfilled         |
+| $\tau_{\mathrm{area}}$                                 | Cloud area size-distribution exponent                                       |
+| $\tau_{\mathrm{perim}}$                                | Cloud summed-perimeter size-distribution exponent                           |
+| $\tau_{\mathrm{width}}$                                | Cloud bounding-box-width size-distribution exponent                         |
+| $\tau_{\mathrm{nested}}$                               | Cloud nested-perimeter size-distribution exponent                           |
 
 Total: 66 exponents (5 input + 7 statistical + 54 geometrical).
 

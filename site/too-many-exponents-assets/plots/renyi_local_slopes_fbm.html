@@ -117,28 +117,62 @@ function qLabel(q) {
   return "q" + (Number.isInteger(q) ? q.toString() : q.toString());
 }
 
-function localDq(x, y, q) {
-  const lx = x.map(Math.log10);
-  const out = [];
-  if (Math.abs(q - 1) < 1e-10) {
-    // y already in log10 form (entropy)
-    for (let i = 0; i < lx.length - 1; i++) {
-      out.push((y[i + 1] - y[i]) / (lx[i + 1] - lx[i]));
+function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5), yIsLog10 = false, minPoints = 3) {
+  // For each scale x[i], fit OLS in (log10 x, log10 y) over a window of
+  // half-width halfWidthLog in log10(x). Default ±log10(1.5) ≈ ±0.176
+  // dec → window spans x/1.5 to x·1.5. If the window contains fewer
+  // than minPoints points with finite y, fall back to the nearest
+  // minPoints points by |Δlog10(x)| — needed for sparse-bin data such
+  // as powers-of-2 box-counting where the default window would catch
+  // just the centre point. Edge points where the window extends past
+  // the data are omitted. OLS over a window is a strictly better slope
+  // estimator than finite-differencing.
+  const logX = x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const xMin = logX[0], xMax = logX[logX.length - 1];
+  const mid = [], slope = [];
+  for (let i = 0; i < logX.length; i++) {
+    const lx = logX[i];
+    if (lx - halfWidthLog < xMin - 1e-12) continue;
+    if (lx + halfWidthLog > xMax + 1e-12) continue;
+    let idx = [];
+    for (let j = 0; j < logX.length; j++) {
+      if (Math.abs(logX[j] - lx) <= halfWidthLog + 1e-12 && isFinite(logY[j])) {
+        idx.push(j);
+      }
     }
-  } else {
-    const ly = y.map(Math.log10);
-    for (let i = 0; i < lx.length - 1; i++) {
-      out.push(((ly[i + 1] - ly[i]) / (lx[i + 1] - lx[i])) / (q - 1));
+    if (idx.length < minPoints) {
+      const cand = [];
+      for (let j = 0; j < logX.length; j++) {
+        if (isFinite(logY[j])) cand.push([j, Math.abs(logX[j] - lx)]);
+      }
+      cand.sort((a, b) => a[1] - b[1]);
+      idx = cand.slice(0, minPoints).map(c => c[0]);
     }
+    if (idx.length < 2) continue;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const j of idx) {
+      sx += logX[j]; sy += logY[j];
+      sxx += logX[j] * logX[j];
+      sxy += logX[j] * logY[j];
+    }
+    const n = idx.length;
+    const denom = n * sxx - sx * sx;
+    if (Math.abs(denom) < 1e-30) continue;
+    mid.push(x[i]);
+    slope.push((n * sxy - sx * sy) / denom);
   }
-  return out;
+  return { mid, slope };
 }
 
-function midpoints(x) {
-  const lx = x.map(Math.log10), out = [];
-  for (let i = 0; i < lx.length - 1; i++)
-    out.push(Math.pow(10, 0.5 * (lx[i] + lx[i + 1])));
-  return out;
+function localDq(x, y, q) {
+  // At q=1, the partition function is the Shannon entropy S_1 stored
+  // already in log10 form; its log-log slope (in log_10(x)) is D_1.
+  // Otherwise, log10(Z_q) has slope (q-1)·D_q, so divide by (q-1).
+  const isEntropy = Math.abs(q - 1) < 1e-10;
+  const { mid, slope } = localExponentOLS(x, y, Math.log10(1.5), isEntropy);
+  const scaled = isEntropy ? slope : slope.map(v => v / (q - 1));
+  return { mid, D: scaled };
 }
 
 const axisStyle = {
@@ -155,14 +189,15 @@ function logRange(xs, pad = 0.02) {
 
 function buildPanel(getVar, prefix, signQ1, axNum) {
   const x = getVar(prefix + "_x");
-  const xMid = midpoints(x);
   const traces = [];
   for (const q of Q_GRID) {
     const y = getVar(`${prefix}_${qLabel(q)}_y`);
-    let D = localDq(x, y, q);
-    if (Math.abs(q - 1) < 1e-10) D = D.map(v => signQ1 * v);
+    const { mid, D } = localDq(x, y, q);
+    // q=1 sign convention differs between box (S_1 vs ε slope = -D_1)
+    // and sandbox (<log M> vs r slope = +D_1).
+    const Dsigned = Math.abs(q - 1) < 1e-10 ? D.map(v => signQ1 * v) : D;
     traces.push({
-      x: xMid, y: D, mode: "lines",
+      x: mid, y: Dsigned, mode: "lines",
       line: { width: 1.2, color: sampleColorscale((q - Q_MIN) / (Q_MAX - Q_MIN)) },
       xaxis: "x" + axNum, yaxis: "y" + axNum, showlegend: false,
       hovertemplate: `q=${q}<br>scale=%{x:.3g}<br>D=%{y:.3f}<extra></extra>`,
@@ -186,7 +221,9 @@ async function render(H) {
       color: [Q_MIN], colorscale: COLORSCALE,
       cmin: Q_MIN, cmax: Q_MAX, size: 0.0001, showscale: true,
       colorbar: {
-        title: { text: "$q$", font: { size: 17 } },
+        // side:"top" prevents Plotly from rotating the title 90° onto
+        // the right edge of the bar (default for vertical colorbars).
+        title: { text: "$q$", font: { size: 17 }, side: "top" },
         thickness: 10, len: 0.85, x: 1.02,
         tickfont: { size: 15 }, ticks: "outside",
         outlinecolor: "#2b1f15", outlinewidth: 1,
@@ -195,13 +232,26 @@ async function render(H) {
     showlegend: false, hoverinfo: "skip",
   };
 
-  const traces = [...boxTraces, ...sandTraces, colorbarTrace];
+  // Phantom dashed-line trace: the "Theoretical exponent" legend entry,
+  // shared across both subplots since both panels show the same dashed
+  // line at D=2-H.
+  const theoreticalTrace = {
+    x: [null], y: [null], mode: "lines",
+    line: { color: "#6b5840", width: 1, dash: "dash" },
+    xaxis: "x2", yaxis: "y2",
+    name: "Theoretical exponent",
+    showlegend: true, hoverinfo: "skip",
+  };
+
+  const traces = [...boxTraces, ...sandTraces, colorbarTrace, theoreticalTrace];
 
   const xRangeBox = logRange(getVar("box_renyi_x"));
   const xRangeSand = logRange(getVar("sandbox_renyi_open_x"));
 
   const layout = {
-    showlegend: false,
+    showlegend: true,
+    legend: { x: 0.97, y: 0.05, xanchor: "right", yanchor: "bottom",
+              font: { size: 14 }, bgcolor: "rgba(244,239,229,0.85)" },
     paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
     font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
     margin: { l: 90, r: 110, t: 30, b: 65 },
@@ -209,12 +259,12 @@ async function render(H) {
     xaxis:  { ...axisStyle, type: "log", title: "$\\text{Box size }\\varepsilon$",
               range: xRangeBox, dtick: 1 },
     yaxis:  { ...axisStyle,
-              title: "$\\text{Box dimension }D_{q,r}$",
+              title: "$\\text{Local dimension}$",
               range: [1, 2] },
     xaxis2: { ...axisStyle, type: "log", title: "$\\text{Circle radius } l$",
               range: xRangeSand, dtick: 1 },
     yaxis2: { ...axisStyle,
-              title: "$\\text{Sandbox dimension }D_{q,r}$",
+              title: "$\\text{Local dimension}$",
               range: [1, 2] },
     shapes: [
       { type: "line", xref: "x domain", yref: "y",

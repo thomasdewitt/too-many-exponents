@@ -84,12 +84,50 @@ async function loadCase(H) {
   return cache[H];
 }
 
-function localSlope(x, y) {
-  const lx = x.map(Math.log10), ly = y.map(Math.log10);
+function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5), yIsLog10 = false, minPoints = 3) {
+  // For each scale x[i], fit OLS in (log10 x, log10 y) over a window of
+  // half-width halfWidthLog in log10(x). Default ±log10(1.5) ≈ ±0.176
+  // dec → window spans x/1.5 to x·1.5. If the window contains fewer
+  // than minPoints points with finite y, fall back to the nearest
+  // minPoints points by |Δlog10(x)| — needed for sparse-bin data such
+  // as powers-of-2 box-counting where the default window would catch
+  // just the centre point. Edge points where the window extends past
+  // the data are omitted. OLS over a window is a strictly better slope
+  // estimator than finite-differencing.
+  const logX = x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const xMin = logX[0], xMax = logX[logX.length - 1];
   const mid = [], slope = [];
-  for (let i = 0; i < lx.length - 1; i++) {
-    mid.push(Math.pow(10, 0.5 * (lx[i] + lx[i + 1])));
-    slope.push((ly[i + 1] - ly[i]) / (lx[i + 1] - lx[i]));
+  for (let i = 0; i < logX.length; i++) {
+    const lx = logX[i];
+    if (lx - halfWidthLog < xMin - 1e-12) continue;
+    if (lx + halfWidthLog > xMax + 1e-12) continue;
+    let idx = [];
+    for (let j = 0; j < logX.length; j++) {
+      if (Math.abs(logX[j] - lx) <= halfWidthLog + 1e-12 && isFinite(logY[j])) {
+        idx.push(j);
+      }
+    }
+    if (idx.length < minPoints) {
+      const cand = [];
+      for (let j = 0; j < logX.length; j++) {
+        if (isFinite(logY[j])) cand.push([j, Math.abs(logX[j] - lx)]);
+      }
+      cand.sort((a, b) => a[1] - b[1]);
+      idx = cand.slice(0, minPoints).map(c => c[0]);
+    }
+    if (idx.length < 2) continue;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const j of idx) {
+      sx += logX[j]; sy += logY[j];
+      sxx += logX[j] * logX[j];
+      sxy += logX[j] * logY[j];
+    }
+    const n = idx.length;
+    const denom = n * sxx - sx * sx;
+    if (Math.abs(denom) < 1e-30) continue;
+    mid.push(x[i]);
+    slope.push((n * sxy - sx * sy) / denom);
   }
   return { mid, slope };
 }
@@ -110,20 +148,30 @@ async function render(H) {
   const { manifest, getVar } = await loadCase(H);
   const l = getVar("sandbox_renyi_open_x");
   const C = getVar("sandbox_renyi_open_q2_y");
-  const { mid, slope } = localSlope(l, C);
+  // Sandbox correlation integral C(l) ~ l^D, so slope = D directly.
+  const { mid, slope } = localExponentOLS(l, C);
   const D = 2 - manifest.attrs.H;
 
   const traces = [
     { x: l, y: C, mode: "lines", line: { width: 1.5, color: PALETTE.blue },
-      xaxis: "x", yaxis: "y", name: "C(l)",
+      xaxis: "x", yaxis: "y", name: "C(l)", showlegend: false,
       hovertemplate: "l=%{x:.3g}<br>C=%{y:.3g}<extra></extra>" },
     { x: mid, y: slope, mode: "lines",
       line: { width: 1.5, color: PALETTE.blue },
-      xaxis: "x2", yaxis: "y2", name: "slope",
+      xaxis: "x2", yaxis: "y2", name: "slope", showlegend: false,
       hovertemplate: "l=%{x:.3g}<br>slope=%{y:.3f}<extra></extra>" },
+    // Phantom dashed-line trace: surfaces "Theoretical exponent" in
+    // the bottom-right legend.
+    { x: [null], y: [null], mode: "lines",
+      line: { color: "#6b5840", width: 1, dash: "dash" },
+      xaxis: "x2", yaxis: "y2",
+      name: "Theoretical exponent",
+      showlegend: true, hoverinfo: "skip" },
   ];
   const layout = {
-    showlegend: false,
+    showlegend: true,
+    legend: { x: 0.97, y: 0.05, xanchor: "right", yanchor: "bottom",
+              font: { size: 14 }, bgcolor: "rgba(244,239,229,0.85)" },
     paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
     font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
     margin: { l: 80, r: 30, t: 20, b: 65 },
@@ -134,24 +182,14 @@ async function render(H) {
     xaxis2: { ...axisStyle, type: "log", title: "$\\text{Scale } l$",
               range: logRange(mid), dtick: 1 },
     yaxis2: { ...axisStyle,
-              title: "$\\text{Correlation dimension }D_{2,r}$",
+              title: "$\\text{Local dimension}$",
               range: [1, 2] },
     shapes: [
       { type: "line", xref: "x2 domain", yref: "y2",
         x0: 0, x1: 1, y0: D, y1: D,
         line: { color: "#6b5840", width: 1, dash: "dash" },
         opacity: 0.85 },
-    ],
-    annotations: [
-      // Above-right of the dashed line: data converges from below at
-      // large l, so just above the line on the right is clear of curves
-      // and stays adjacent to the line for any H.
-      { xref: "x2 domain", yref: "y2",
-        x: 0.97, y: D, xanchor: "right", yanchor: "bottom",
-        text: `$\\text{Theoretical exponent} = ${D.toFixed(1)}$`,
-        font: { size: 14, color: "#6b5840" },
-        showarrow: false, yshift: 3 },
-    ],
+    ]
   };
   const config = { displaylogo: false, responsive: true,
                    displayModeBar: false };

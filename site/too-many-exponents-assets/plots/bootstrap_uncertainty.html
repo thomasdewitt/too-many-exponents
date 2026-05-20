@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bootstrap vs regression uncertainty</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Atlas theme — parchment + ink + sienna. */
+  html, body { height: 100vh; }
+  body {
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+  }
+  button, label, .h-btn {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  .controls {
+    flex-shrink: 0;
+    display: flex; align-items: baseline; gap: 1.25rem;
+    padding: 0.55rem 1rem 0.3rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .controls .label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+  }
+  .h-btn {
+    background: none;
+    border: none;
+    padding: 0.3rem 0;
+    color: #6b5840;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .h-btn:hover { color: #2b1f15; }
+  .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+  #plot { flex: 1; width: 100%; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">Exponent</span>
+  <button class="h-btn active" data-exp="renyi">Correlation dimension</button>
+  <button class="h-btn" data-exp="hurst">Order-1 Haar Hurst <em>H</em></button>
+  <button class="h-btn" data-exp="area">Area size distribution</button>
+</div>
+<div class="controls">
+  <span class="label">Field</span>
+  <button class="h-btn" data-field="all">All</button>
+  <button class="h-btn active" data-field="H0.3_C10">fBm (<em>H</em>&nbsp;=&nbsp;0.3)</button>
+  <button class="h-btn" data-field="H0.3_alpha1.8_C10.05">FIF (<em>H</em>&nbsp;=&nbsp;0.3, <em>α</em>&nbsp;=&nbsp;1.8, <em>C</em>₁&nbsp;=&nbsp;0.05)</button>
+  <button class="h-btn" data-field="H0.3_alpha2_C10.05">FIF (<em>H</em>&nbsp;=&nbsp;0.3, <em>α</em>&nbsp;=&nbsp;2, <em>C</em>₁&nbsp;=&nbsp;0.05)</button>
+</div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+// Per scripts/colors.py: the three case colours match the matplotlib
+// version of this plot.
+const CASE_COLOR = {
+  "H0.3_C10":              PALETTE.blue,
+  "H0.3_alpha1.8_C10.05":  PALETTE.magenta,
+  "H0.3_alpha2_C10.05":    PALETTE.dark_green,
+};
+const CASE_LABEL = {
+  "H0.3_C10":              "fBm",
+  "H0.3_alpha1.8_C10.05":  "FIF α=1.8",
+  "H0.3_alpha2_C10.05":    "FIF α=2",
+};
+const CASES = Object.keys(CASE_COLOR);
+
+const CACHE_BUSTER = `?v=${Date.now()}`;
+let bootData = null;
+async function loadData() {
+  if (bootData) return bootData;
+  const res = await fetch("../blog_data/bootstrap_uncertainty.json" + CACHE_BUSTER);
+  bootData = await res.json();
+  return bootData;
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "outside",
+  zeroline: false, showgrid: false,
+  linecolor: "#2b1f15", tickcolor: "#2b1f15",
+  tickfont: { size: 15 }, titlefont: { size: 17 },
+};
+
+async function render(exp, field) {
+  const data = await loadData();
+  const traces = [];
+  // field=="all" → show all three cases; otherwise filter to the one case.
+  const casesToShow = field === "all" ? CASES : [field];
+  for (const c of casesToShow) {
+    const series = data.cases[c];
+    const n = series.n;
+    const boot = series.exponents[exp].boot_std;
+    const reg  = series.exponents[exp].reg_err;
+    const color = CASE_COLOR[c];
+    // When only one case is shown the case label in the legend is
+    // redundant; drop it so the legend reads "Bootstrap" / "Regression".
+    const prefix = field === "all" ? `${CASE_LABEL[c]} ` : "";
+    traces.push({
+      x: n, y: boot, mode: "lines+markers",
+      line: { width: 1.5, color }, marker: { size: 5, color },
+      name: `${prefix}${field === "all" ? "bootstrap" : "Bootstrap"}`,
+      hovertemplate: `n=%{x}<br>std=%{y:.4g}<extra>${prefix}bootstrap</extra>`,
+    });
+    traces.push({
+      x: n, y: reg, mode: "lines+markers",
+      line: { width: 1, color, dash: "dash" },
+      marker: { size: 5, symbol: "square", color },
+      opacity: 0.8,
+      name: `${prefix}${field === "all" ? "regression" : "Regression"}`,
+      hovertemplate: `n=%{x}<br>err=%{y:.4g}<extra>${prefix}regression</extra>`,
+    });
+  }
+
+  const layout = {
+    showlegend: true,
+    legend: { x: 0.97, y: 0.97, xanchor: "right", yanchor: "top",
+              font: { size: 14 }, bgcolor: "rgba(244,239,229,0.85)" },
+    paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    margin: { l: 80, r: 30, t: 20, b: 65 },
+    xaxis: { ...axisStyle, type: "log",
+             title: "$\\text{Number of realizations } n$", dtick: 1 },
+    yaxis: { ...axisStyle, type: "linear",
+             title: "$\\text{Uncertainty in exponent value}$", rangemode: "tozero" },
+  };
+  const config = { displaylogo: false, responsive: true,
+                   displayModeBar: false };
+  Plotly.react("plot", traces, layout, config);
+}
+
+// Active selection per button group (data-exp vs data-field).
+let curExp = new URLSearchParams(location.search).get("exp") || "renyi";
+let curField = new URLSearchParams(location.search).get("field") || "H0.3_C10";
+
+function setActive(attr, value) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => {
+    b.classList.toggle("active", b.dataset[attr] === value);
+  });
+}
+
+document.querySelectorAll("[data-exp]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    curExp = btn.dataset.exp;
+    setActive("exp", curExp);
+    render(curExp, curField);
+  });
+});
+document.querySelectorAll("[data-field]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    curField = btn.dataset.field;
+    setActive("field", curField);
+    render(curExp, curField);
+  });
+});
+
+setActive("exp", curExp);
+setActive("field", curField);
+render(curExp, curField);
+</script>
+</body>
+</html>

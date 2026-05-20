@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finite-size convergence — fBm</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Atlas theme — parchment + ink + sienna. */
+  html, body { height: 100vh; }
+  body {
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+  }
+  button, label, .h-btn {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  .controls {
+    flex-shrink: 0;
+    display: flex; align-items: baseline; gap: 1.25rem;
+    padding: 0.55rem 1rem 0.3rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .controls .label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+  }
+  .h-btn {
+    background: none;
+    border: none;
+    padding: 0.3rem 0;
+    color: #6b5840;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .h-btn:hover { color: #2b1f15; }
+  .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+  #plot { flex: 1; width: 100%; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">Exponent</span>
+  <button class="h-btn active" data-exp="structure_function">Order-1 structure function Hurst <em>H</em></button>
+  <button class="h-btn" data-exp="renyi">Correlation dimension</button>
+  <button class="h-btn" data-exp="area">Area size distribution</button>
+</div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+// Each exponent gets its own colour from the tropical-contrast palette.
+const EXP_COLOR = {
+  renyi:              PALETTE.blue,
+  structure_function: PALETTE.gold,
+  area:               PALETTE.magenta,
+};
+const EXP_YLABEL = {
+  renyi:              "$\\text{Correlation dimension }D_{2}$",
+  structure_function: "$\\text{Hurst exponent }H$",
+  area:               "$\\text{Size distribution exponent}$",
+};
+const EXP_NAME = {
+  renyi:              "Correlation dimension",
+  structure_function: "Order-1 structure function Hurst",
+  area:               "Area size distribution slope",
+};
+
+const CACHE_BUSTER = `?v=${Date.now()}`;
+let fsData = null;
+async function loadData() {
+  if (fsData) return fsData;
+  const res = await fetch("../blog_data/finite_size_convergence.json" + CACHE_BUSTER);
+  fsData = await res.json();
+  return fsData;
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "outside",
+  zeroline: false, showgrid: false,
+  linecolor: "#2b1f15", tickcolor: "#2b1f15",
+  tickfont: { size: 15 }, titlefont: { size: 17 },
+};
+
+async function render(exp) {
+  const data = await loadData();
+  const series = data.exponents[exp];
+  const N = data.sizes;
+  const mean = series.mean;
+  const std  = series.std;
+  const color = EXP_COLOR[exp];
+  const theory = data.theoretical[exp];  // undefined for "area"
+
+  const traces = [{
+    x: N, y: mean,
+    // No error bars: the surrounding discussion makes the point that
+    // standard regression-style uncertainty estimates are unreliable
+    // for scale-invariant fields. The per-chunk std plotted here would
+    // be a different (bootstrap-like) quantity but the distinction is
+    // a sidebar this plot doesn't need to carry.
+    mode: "lines+markers",
+    line: { width: 1.5, color },
+    marker: { size: 5, color },
+    name: EXP_NAME[exp],
+    showlegend: false,
+    hovertemplate: "N=%{x}<br>exponent=%{y:.4g}<extra></extra>",
+  }];
+
+  const shapes = [], legendTraces = [];
+  if (theory !== undefined && theory !== null) {
+    shapes.push({
+      type: "line", xref: "x domain", yref: "y",
+      x0: 0, x1: 1, y0: theory, y1: theory,
+      line: { color: "#6b5840", width: 1, dash: "dash" },
+      opacity: 0.85,
+    });
+    // Phantom dashed-line trace for the legend entry.
+    legendTraces.push({
+      x: [null], y: [null], mode: "lines",
+      line: { color: "#6b5840", width: 1, dash: "dash" },
+      name: "Theoretical exponent",
+      showlegend: true, hoverinfo: "skip",
+    });
+  }
+  traces.push(...legendTraces);
+
+  // Standardize the y-range to span 0.2 across all three exponents so
+  // discretization-bias magnitudes are directly comparable by eye.
+  // Centre on the theoretical value if defined, otherwise on the data
+  // extent so the curve is fully visible.
+  const Y_SPAN = 0.2;
+  let yCenter;
+  if (theory !== undefined && theory !== null) {
+    yCenter = theory;
+  } else {
+    yCenter = 0.5 * (Math.min(...mean) + Math.max(...mean));
+  }
+  const lo = yCenter - Y_SPAN / 2;
+  const hi = yCenter + Y_SPAN / 2;
+  const pad = 0;
+
+  const layout = {
+    showlegend: theory !== undefined && theory !== null,
+    legend: { x: 0.97, y: 0.05, xanchor: "right", yanchor: "bottom",
+              font: { size: 14 }, bgcolor: "rgba(244,239,229,0.85)" },
+    paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    margin: { l: 80, r: 30, t: 20, b: 65 },
+    xaxis: { ...axisStyle, type: "log", title: "$\\text{Grid size }N$",
+             dtick: 1 },
+    yaxis: { ...axisStyle, type: "linear",
+             title: EXP_YLABEL[exp],
+             range: [lo - pad, hi + pad] },
+    shapes,
+  };
+  const config = { displaylogo: false, responsive: true,
+                   displayModeBar: false };
+  Plotly.react("plot", traces, layout, config);
+}
+
+document.querySelectorAll(".h-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".h-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    render(btn.dataset.exp);
+  });
+});
+
+const _initialExp = new URLSearchParams(location.search).get("exp") || "structure_function";
+document.querySelectorAll(".h-btn").forEach(b => {
+  b.classList.toggle("active", b.dataset.exp === _initialExp);
+});
+render(_initialExp);
+</script>
+</body>
+</html>
