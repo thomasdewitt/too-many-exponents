@@ -401,23 +401,35 @@ def compute_haar(raw_fields, N):
 # Extra SF/Haar orders to compute alongside canonical order=1.
 SF_HAAR_ORDERS_NEW = [0.5, 1.5, 2.0, 2.5, 3.0]
 
-# Percentile-based thresholds. Applied to BOTH fBm and FIF — unifies the
-# threshold convention so a single x-axis (exceedance fraction or
-# percentile rank) can be compared cleanly across field families.
-# Percentile 50 sits at the median, which for FIF is below the mean
-# (canonical threshold = 1) and for fBm coincides with the canonical
-# zero-mean threshold. 5/95 push into the tails.
-PERCENTILES = [5, 20, 50, 80, 95]
+# FIF thresholds: <f^q> ensemble moments (q=1 skipped, = canonical; q=2 dropped).
+FIF_MOMENTS = [0.5, 1.5]
+
+# fBm thresholds: ensemble percentiles (p=50 skipped, = canonical = 0).
+FBM_PERCENTILES = [20, 80]
 
 
-def ensemble_percentiles(raw_fields, percentiles):
-    """Ensemble percentiles over the concatenation of all pixel values
-    across all realizations.
+def ensemble_fif_moments(raw_fields, q_values):
+    """Ensemble moments <f^q> = (1/N_total) * sum over all fields of sum(f^q).
 
-    Memory: peak ~3× the raw-field byte count (the concatenated buffer
-    plus np.percentile's internal sort), so 128 × 4096² float32 ≈ 24 GB
-    peak. Fits comfortably on this box.
+    FIF realizations can contain small numerical-noise negatives (up to a few
+    percent of pixels at high C1 / low α) from the spectral fractional
+    integration. Clamp to 0 before raising to non-integer q so the moment
+    doesn't degenerate to NaN; bias is negligible since negatives sit at the
+    noise floor near zero.
     """
+    total_n = sum(f.size for f in raw_fields)
+    thresholds = []
+    for q in q_values:
+        s = 0.0
+        for field in raw_fields:
+            x = np.maximum(field.astype(np.float64), 0.0)
+            s += float(np.sum(x ** q))
+        thresholds.append(s / total_n)
+    return thresholds
+
+
+def ensemble_fbm_percentiles(raw_fields, percentiles):
+    """Ensemble percentiles computed on all samples concatenated."""
     all_samples = np.concatenate([f.ravel() for f in raw_fields])
     result = np.percentile(all_samples, percentiles)
     del all_samples
@@ -545,8 +557,11 @@ def process_param_set(key, files, size, results_dir, n_realizations):
     canonical_path = nc_path(results_dir, size, key)
     canon_binary, canon_raw = _split_needed(existing_vars(canonical_path))
 
-    # Threshold variants — percentile-based for both fBm and FIF.
-    thr_specs = [(f"{key}_mt_p{p}", p, "percentile") for p in PERCENTILES]
+    # Threshold variants
+    if is_fif:
+        thr_specs = [(f"{key}_mt_q{q:g}", q, "moment") for q in FIF_MOMENTS]
+    else:
+        thr_specs = [(f"{key}_mt_p{p}", p, "percentile") for p in FBM_PERCENTILES]
 
     thr_work = []  # list of (thr_key, path, param, kind, needed_binary)
     for thr_key, thr_param, kind in thr_specs:
@@ -590,7 +605,10 @@ def process_param_set(key, files, size, results_dir, n_realizations):
     # Threshold variants.
     if thr_work:
         params_all = [s[1] for s in thr_specs]
-        thr_vals_all = ensemble_percentiles(raw_fields, params_all)
+        if is_fif:
+            thr_vals_all = ensemble_fif_moments(raw_fields, params_all)
+        else:
+            thr_vals_all = ensemble_fbm_percentiles(raw_fields, params_all)
         thr_val_map = {p: v for (_, p, _), v in zip(thr_specs, thr_vals_all)}
         print(f"  [{key}] ensemble thresholds: " +
               ", ".join(f"{p}->{thr_val_map[p]:.4g}" for p in params_all), flush=True)
