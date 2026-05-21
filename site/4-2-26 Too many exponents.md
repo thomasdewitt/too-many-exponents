@@ -279,7 +279,23 @@ The Hurst exponent shows the clearest convergence behavior, smoothly approaching
 
 There is one final issue relating to statistical convergence. Independent of both discretization and statistical error, there is the question of the accuracy of the method by which I am generating fields in the first place. I mentioned above that fields generated using the FIF algorithm benefit from being initially constructed at finer resolution, before being upscaled by averaging consecutive blocks. Here, I generated $16384^2$ FIF fields and coarsened by averaging consecutive $4\times 4$ blocks. You can see that this is independent of discretization error as I mentioned above, because a native resolution $4096^2$ field has the same domain geometry as a coarsened $16834^2$ field, yet the coarsened field has superior scaling properties as I'll show below. In other words, any scaling function computed from a $4096^2$ FIF field is not scale invariant for two reasons: discretization error, which is a fixed property of the domain geometry, and numerical error, which can be reduced by creating larger simulations and then coarsening them.
 
-So how much can this numerical error be reduced? Is coarsening by $4\times$ sufficient? The answer, again, depends on the particular scaling function used. 
+This may remind you of the discussion in *The statistical exponents* where I showed that certain coarsening methods pair better with certain scaling functions, with coarsening by subsampling and coarsening by averaging being two limiting cases. This ambiguity cannot account for numerical error in FIF simulations, however, because at native resolution there is no scaling function that is perfectly scaling to grid scales for the FIF. This is not true for the fBm simulations in considered in that section, which have a perfectly scale invariant power spectrum to grid scales by construction, and in this sense have no numerical error at all. 
+
+So how much can this numerical error be reduced? Is coarsening by $4\times$ sufficient? The answer, again, depends on the particular scaling function used. This is not only because some scaling functions are implicitely averaging while others are implicitely subsampling, but is also because some scaling functions weigh rare, extreme field values differently. Specifically, let's consider Haar fluctuations and explore how coarsening via averaging reduces numerical error. Recall that the Haar fluctuation function is defined with respect to differences of respective field averages as defined above:
+
+$S_{\text{haar}} = \langle |\Delta_H f(r)|\rangle\qquad \Delta_H f(r) = \overline{f}_{r/2}(x_i+r/2) - \overline{f}_{r/2}(x_i)$
+
+This is implicitely a "first order" fluctuation function. A more general definition involves some arbitrary order $q$:
+
+$S_{q}= \langle |\Delta_H f(r)|^q\rangle$
+
+where the simpler version above is just the $q=1$ case. Considering other values of $q$ applies a different weighting for unusually large or small differences, and this is one way to measure intermittency: a highly intermittent field contains relatively more smalle-scale but large-amplitude jumps. In any case, there is a theoretical relationship between the scaling exponent $\xi_q$ and the moment $q$ for multifractals:
+
+$S_q\propto r^{\xi_q}$
+
+$\xi_q = qH-K(q,)\qquad K(q) = \frac{C_1}{\alpha-1}\left(q^\alpha - q\right)$
+
+These provide a means of evaluating numerical error for FIF simulations as a function of coarsening amount. Here, I'll consider one-dimension rather than two-dimensional fields given that $4\times$ is the ceiling for what I can consider numerically in 2D. Below, I consider Haar fluctuation functions, and the computed exponents, for an ensemble of 100 one-dimensional simulations of size 4096. I will compare native-resolution simulations to simulations that were simulated initially $u$ times larger and then coarsened via averaging consecutive regions of length $u$. 
 
 ## Empirical relationships between scaling exponents
 
