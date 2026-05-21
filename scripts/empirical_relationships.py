@@ -75,11 +75,20 @@ IND_FRAC_VARIANTS = [
 # ---------------------------------------------------------------------------
 
 def _slope_window(x_log, y_log, fraction=FIT_FRACTION):
+    """OLS slope of y_log vs x_log on the central `fraction` of the
+    log-x range.
+
+    Crucially: the [lo, hi] range used to define the fit window is taken
+    over only the *valid* (finite-x, finite-y) points. Empty bins —
+    e.g. trailing zeros in size distributions where log10(0)=−inf is
+    not finite — therefore do NOT inflate the range, and the central
+    window correctly tracks the populated portion of the data.
+    """
     mask = np.isfinite(x_log) & np.isfinite(y_log)
     if mask.sum() < 3:
         return np.nan
     x, y = x_log[mask], y_log[mask]
-    lo, hi = x.min(), x.max()
+    lo, hi = x.min(), x.max()      # min/max over the valid points only
     c = 0.5 * (lo + hi)
     half = 0.5 * (hi - lo) * fraction
     sel = (x >= c - half) & (x <= c + half)

@@ -114,9 +114,8 @@ async function render(exp) {
     // for scale-invariant fields. The per-chunk std plotted here would
     // be a different (bootstrap-like) quantity but the distinction is
     // a sidebar this plot doesn't need to carry.
-    mode: "lines+markers",
+    mode: "lines",
     line: { width: 1.5, color },
-    marker: { size: 5, color },
     name: EXP_NAME[exp],
     showlegend: false,
     hovertemplate: "N=%{x}<br>exponent=%{y:.4g}<extra></extra>",

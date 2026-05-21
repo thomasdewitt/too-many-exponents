@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rényi dimensions vs intermittency</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Atlas theme — parchment + ink + sienna. */
+  html, body { height: 100vh; }
+  body {
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+  }
+  button, label, .h-btn {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  .controls {
+    flex-shrink: 0;
+    display: flex; align-items: baseline; gap: 1.25rem;
+    padding: 0.55rem 1rem 0.3rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .controls .label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+  }
+  .h-btn {
+    background: none;
+    border: none;
+    padding: 0.3rem 0;
+    color: #6b5840;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .h-btn:hover { color: #2b1f15; }
+  .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+  #plot { flex: 1; width: 100%; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">X-axis</span>
+  <button class="h-btn active" data-x="C1"><em>C</em>₁</button>
+  <button class="h-btn" data-x="K2"><em>K</em>(2)</button>
+</div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+// Tropical Contrast colormap (lime dropped) — same gradient used by
+// renyi_local_slopes for q coloring.
+const COLORSCALE = [
+  [0.00, PALETTE.dark_green],
+  [0.33, PALETTE.blue],
+  [0.67, PALETTE.magenta],
+  [1.00, PALETTE.gold],
+];
+const Q_MIN = 0, Q_MAX = 5;
+
+function hexToRgb(h) {
+  const m = h.replace("#", "");
+  return [parseInt(m.slice(0,2),16), parseInt(m.slice(2,4),16), parseInt(m.slice(4,6),16)];
+}
+function rgbToCss([r,g,b]) { return `rgb(${r|0},${g|0},${b|0})`; }
+const RGB_STOPS = COLORSCALE.map(([t, c]) => [t, hexToRgb(c)]);
+function sampleColorscale(t) {
+  if (t <= 0) return rgbToCss(RGB_STOPS[0][1]);
+  if (t >= 1) return rgbToCss(RGB_STOPS[RGB_STOPS.length-1][1]);
+  for (let i = 0; i < RGB_STOPS.length - 1; i++) {
+    const [t0, c0] = RGB_STOPS[i], [t1, c1] = RGB_STOPS[i + 1];
+    if (t >= t0 && t <= t1) {
+      const f = (t - t0) / (t1 - t0);
+      return rgbToCss(c0.map((v, k) => v + f * (c1[k] - v)));
+    }
+  }
+}
+
+// X-axis options. Display label is plain unicode (Plotly's
+// titlefont path), the LaTeX form is reserved for the axis title.
+const X_CFG = {
+  C1: { title: "$C_1$",   get: c => c.C1, label: "C₁",   range: [-0.01, 0.22] },
+  K2: { title: "$K(2)$",  get: c => c.K2, label: "K(2)", range: [-0.02, 0.42] },
+};
+
+const CACHE_BUSTER = `?v=${Date.now()}`;
+let dataPromise = null;
+async function loadData() {
+  if (!dataPromise) {
+    dataPromise = fetch("../blog_data/threshold_renyi.json" + CACHE_BUSTER)
+      .then(r => r.json());
+  }
+  return dataPromise;
+}
+
+// Tooltip-side rounding: the FIF α stored in the .nc files was a
+// float32 1.3 → roundtrips to 1.2999999523... etc. Round to 2 d.p. for
+// display so the hover label reads "α=1.3".
+function fmt(x, digits = 2) {
+  if (x === null || x === undefined || !isFinite(x)) return String(x);
+  const p = Math.pow(10, digits);
+  return (Math.round(x * p) / p).toString();
+}
+
+function caseLabel(c) {
+  if (c.is_fbm) return `fBm H=${fmt(c.H, 2)}`;
+  return `FIF H=${fmt(c.H, 2)}, α=${fmt(c.alpha, 2)}, C₁=${fmt(c.C1, 3)}`;
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "outside",
+  zeroline: false, showgrid: false,
+  linecolor: "#2b1f15", tickcolor: "#2b1f15",
+  tickfont: { size: 15 }, titlefont: { size: 17 },
+};
+
+// Restrict to canonical H values for the post (drop the H=0 white-noise
+// and H=1 over-smooth boundary cases). H comes through the JSON as the
+// float32 round-trip (e.g. 0.30000001192092896) so compare with a
+// rounded surrogate rather than strict equality.
+const H_KEEP = new Set(["0.3", "0.5", "0.7"]);
+function caseAllowed(c) { return H_KEEP.has(c.H.toFixed(1)); }
+
+async function render(xKey) {
+  const data = await loadData();
+  const cfg = X_CFG[xKey];
+  const Q = data.q_values;
+
+  // One scatter trace per q-color, so the colorbar maps to a single
+  // marker.color array uniformly. We bundle ALL (case, q) points into
+  // one trace and color by q via marker.color + colorscale.
+  const xs = [], ys = [], colors = [], hovers = [];
+  for (const c of data.cases) {
+    if (!caseAllowed(c)) continue;
+    const meanThr = c.thresholds.mean;
+    if (!meanThr) continue;
+    const x = cfg.get(c);
+    const lbl = caseLabel(c);
+    for (let i = 0; i < Q.length; i++) {
+      const q = Q[i];
+      const D = meanThr.Dq[i];
+      xs.push(x);
+      ys.push(D);
+      colors.push(q);
+      hovers.push(`${lbl}<br>q=${q}<br>D_q=${D.toFixed(3)}` +
+                  `<extra>${cfg.label}=${fmt(x, 4)}</extra>`);
+    }
+  }
+
+  const traces = [{
+    x: xs, y: ys, mode: "markers",
+    marker: {
+      color: colors, colorscale: COLORSCALE,
+      cmin: Q_MIN, cmax: Q_MAX, size: 6,
+      showscale: true,
+      colorbar: {
+        // side:"top" keeps the title upright above the vertical bar.
+        title: { text: "$q$", font: { size: 17 }, side: "top" },
+        thickness: 10, len: 0.85, x: 1.02,
+        tickfont: { size: 15 }, ticks: "outside",
+        outlinecolor: "#2b1f15", outlinewidth: 1,
+      },
+      line: { width: 0 },
+    },
+    text: hovers,
+    hovertemplate: "%{text}",
+    showlegend: false,
+  }];
+
+  const layout = {
+    showlegend: false,
+    paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    margin: { l: 90, r: 110, t: 30, b: 65 },
+    xaxis: { ...axisStyle, type: "linear",
+             title: cfg.title, range: cfg.range },
+    yaxis: { ...axisStyle, type: "linear",
+             title: "$\\text{Rényi dimension } D_q$",
+             range: [1, 2] },
+  };
+  const config = { displaylogo: false, responsive: true,
+                   displayModeBar: false };
+  Plotly.react("plot", traces, layout, config);
+}
+
+let curX = new URLSearchParams(location.search).get("x") || "C1";
+if (!["C1","K2"].includes(curX)) curX = "C1";
+
+function setActive(attr, value) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => {
+    b.classList.toggle("active", b.dataset[attr] === value);
+  });
+}
+
+document.querySelectorAll("[data-x]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    curX = btn.dataset.x;
+    setActive("x", curX);
+    render(curX);
+  });
+});
+
+setActive("x", curX);
+render(curX);
+</script>
+</body>
+</html>

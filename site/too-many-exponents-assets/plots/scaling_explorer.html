@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scaling explorer — pick a field and an exponent</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Atlas theme — parchment + ink + sienna. */
+  html, body { height: 100vh; }
+  body {
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+  }
+
+  .dial-bank {
+    flex-shrink: 0;
+    display: flex; align-items: flex-start; flex-wrap: nowrap;
+    gap: 0.4rem 0.7rem;
+    padding: 0.5rem 0.7rem 0.4rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .group {
+    display: flex; align-items: flex-start; gap: 0.35rem;
+    padding: 0.15rem 0.5rem 0.15rem 0;
+    border-right: 1px solid #d9cdb7;
+  }
+  .group:last-child { border-right: none; padding-right: 0; }
+  .group-label {
+    align-self: flex-end;
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+    margin-right: 0.3rem; margin-bottom: 0.7rem;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+  .dial {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.15rem; user-select: none;
+    /* Fixed width so the dial doesn't shift sideways when the value
+       label width changes (e.g. "Sandbox Rényi" vs "Spectrum"). */
+    width: 78px;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  .dial.disabled { opacity: 0.32; cursor: default; }
+
+  /* Readout pillar — top-right of the bank, mirroring the dial column
+     layout (small uppercase label + larger value). Shows the single-
+     number middle-25% fit for the current selection. */
+  .readout {
+    margin-left: auto;
+    display: flex; flex-direction: column;
+    align-items: flex-end;
+    padding-top: 0.2rem;
+    min-width: 90px;
+    flex-shrink: 0;
+  }
+  .readout-label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.6rem; letter-spacing: 0.16em;
+    text-transform: uppercase; color: #a8967a;
+  }
+  .readout-value {
+    font-family: 'EB Garamond', serif;
+    font-size: 1.7rem; color: #b8431f;
+    font-weight: 600;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout-sub {
+    font-family: 'EB Garamond', serif;
+    font-size: 0.8rem; color: #6b5840;
+    font-style: italic;
+  }
+  /* Theoretical value: smaller and ink-color so the fit value (rust)
+     remains the most prominent number. Hidden when no theoretical is
+     defined for the current selection (.readout-no-theory adds opacity). */
+  .readout-label-sep { margin-top: 0.2rem; }
+  .readout-value-2 {
+    font-family: 'EB Garamond', serif;
+    font-size: 1.2rem; color: #2b1f15;
+    font-weight: 500;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout.no-theory .readout-label-sep,
+  .readout.no-theory .readout-value-2 {
+    opacity: 0.32;
+  }
+  .dial svg { display: block; }
+  .dial .knob-name {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem; letter-spacing: 0.06em;
+    /* No text-transform: source case is honored so "Order q" stays
+       mixed-case and Greek letters don't get uppercased into their
+       Latin look-alikes (lowercase α → uppercase Α which renders the
+       same as Latin A in most fonts). */
+    color: #6b5840;
+    text-align: center;
+  }
+  .dial .knob-value {
+    font-family: 'EB Garamond', serif;
+    font-size: 0.85rem; color: #2b1f15;
+    font-weight: 600;
+    min-height: 1.05rem;
+    text-align: center;
+    /* Allow the value label to wrap to a second line for the family
+       dial whose labels can be 14-22 chars; the column width is locked. */
+    line-height: 1.05;
+    width: 100%;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Knob graphics. Filled ring with a sienna pointer. */
+  .knob-body  { fill: #ede1c9; stroke: #6b5840; stroke-width: 1.1; }
+  .knob-tick  { stroke: #a8967a; stroke-width: 1; }
+  .knob-tick-active { stroke: #2b1f15; stroke-width: 1.4; }
+  .knob-tick-disabled { stroke: #d4c4a8; stroke-width: 0.8; }
+  .knob-pointer { stroke: #b8431f; stroke-width: 2.0; stroke-linecap: round; }
+  .knob-hub { fill: #2b1f15; }
+
+  #plot-wrap { flex: 1; position: relative; min-height: 0; }
+  #plot { width: 100%; height: 100%; }
+  #plot-overlay {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(244,239,229,0.85);
+    color: #6b5840;
+    font-size: 1.1rem; font-style: italic;
+    pointer-events: none;
+  }
+  #plot-overlay.shown { display: flex; }
+</style>
+</head>
+<body>
+<div class="dial-bank">
+  <div class="group">
+    <span class="group-label">Field</span>
+    <div id="dial-H"></div>
+    <div id="dial-C1"></div>
+    <div id="dial-alpha"></div>
+    <div id="dial-threshold"></div>
+  </div>
+  <div class="group">
+    <span class="group-label">Exponent</span>
+    <div id="dial-family"></div>
+    <div id="dial-order"></div>
+    <div id="dial-variant"></div>
+  </div>
+  <div class="readout">
+    <span class="readout-label">Fit value</span>
+    <span class="readout-value" id="fit-value">—</span>
+    <span class="readout-sub">middle 25%</span>
+    <span class="readout-label readout-label-sep">Theoretical</span>
+    <span class="readout-value-2" id="theory-value">—</span>
+  </div>
+</div>
+<div id="plot-wrap">
+  <div id="plot"></div>
+  <div id="plot-overlay">Combination not available</div>
+</div>
+
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+
+// ---------------------------------------------------------------------------
+// Dial component — discrete-snap rotary knob.
+// ---------------------------------------------------------------------------
+//
+// Each dial has an ordered array of {value, label} options. The current
+// position is the index. Interaction:
+//   click on the body → snap to nearest tick under the click point
+//   wheel ↑ / ↓        → step +1 / −1
+// Hosts plug in a `change` callback (called with the new value) and may
+// also pass an `isAllowed(value)` predicate to grey individual ticks.
+
+const DIAL_R = 22;         // outer knob radius
+const DIAL_PAD = 8;        // padding around knob for ticks + labels
+const TICK_INNER = DIAL_R + 2;
+const TICK_OUTER = DIAL_R + 7;
+const POINTER_LEN = DIAL_R - 4;
+// Ticks span 270° centered at "down". 7 o'clock to 5 o'clock going clockwise.
+const ARC_START = 225 * Math.PI / 180;   // first tick angle (radians, math conv: 0 = right, +CCW)
+const ARC_TOTAL = 270 * Math.PI / 180;   // arc length
+
+class Dial {
+  constructor(host, { name, valueFormat, options, initial, onChange,
+                       isAllowed = () => true, isVisible = () => true }) {
+    this.host = host;
+    this.name = name;
+    this.valueFormat = valueFormat || (v => String(v));
+    this.options = options;
+    this.idx = Math.max(0, options.findIndex(o => o.value === initial));
+    if (this.idx < 0) this.idx = 0;
+    this.onChange = onChange;
+    this.isAllowed = isAllowed;
+    this.isVisible = isVisible;
+    this.disabled = false;
+    this._build();
+  }
+
+  _build() {
+    const W = (DIAL_R + DIAL_PAD) * 2;
+    const H = W;
+    this.host.classList.add("dial");
+    this.host.innerHTML =
+      `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"></svg>` +
+      `<div class="knob-name">${this.name}</div>` +
+      `<div class="knob-value"></div>`;
+    this.svg = this.host.querySelector("svg");
+    this.valEl = this.host.querySelector(".knob-value");
+    this.cx = W / 2; this.cy = H / 2;
+    // Body circle
+    const c = (cls, attrs) => {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      el.setAttribute("class", cls);
+      this.svg.appendChild(el);
+      return el;
+    };
+    const ln = (cls, attrs) => {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      el.setAttribute("class", cls);
+      this.svg.appendChild(el);
+      return el;
+    };
+    c("knob-body", { cx: this.cx, cy: this.cy, r: DIAL_R });
+    this.tickEls = [];
+    for (let i = 0; i < this.options.length; i++) {
+      const a = this._tickAngle(i);
+      const t = ln("knob-tick", {
+        x1: this.cx + Math.cos(a) * TICK_INNER,
+        y1: this.cy - Math.sin(a) * TICK_INNER,
+        x2: this.cx + Math.cos(a) * TICK_OUTER,
+        y2: this.cy - Math.sin(a) * TICK_OUTER,
+      });
+      this.tickEls.push(t);
+    }
+    this.pointer = ln("knob-pointer", {
+      x1: this.cx, y1: this.cy, x2: this.cx, y2: this.cy,
+    });
+    c("knob-hub", { cx: this.cx, cy: this.cy, r: 1.8 });
+    // Interactions
+    this.svg.addEventListener("click", e => this._onClick(e));
+    this.svg.addEventListener("wheel", e => this._onWheel(e), { passive: false });
+    this._refresh();
+  }
+
+  _tickAngle(i) {
+    if (this.options.length === 1) return ARC_START - ARC_TOTAL / 2;
+    const t = i / (this.options.length - 1);
+    // Sweep clockwise from ARC_START. In math angle convention (CCW+),
+    // that's ARC_START - t * ARC_TOTAL.
+    return ARC_START - t * ARC_TOTAL;
+  }
+
+  _onClick(e) {
+    if (this.disabled) return;
+    const rect = this.svg.getBoundingClientRect();
+    const x = e.clientX - rect.left - this.cx;
+    const y = this.cy - (e.clientY - rect.top);
+    const ang = Math.atan2(y, x);
+    // Find tick whose angle is closest, considering the wrap.
+    let best = 0, bestDelta = Infinity;
+    for (let i = 0; i < this.options.length; i++) {
+      let d = Math.abs(ang - this._tickAngle(i));
+      d = Math.min(d, 2 * Math.PI - d);
+      if (d < bestDelta) { bestDelta = d; best = i; }
+    }
+    if (this._setIdx(best)) this.onChange?.(this.options[this.idx].value);
+  }
+
+  _onWheel(e) {
+    if (this.disabled) return;
+    e.preventDefault();
+    const step = e.deltaY > 0 ? -1 : +1;
+    // Step but skip disallowed ticks.
+    let i = this.idx;
+    for (let k = 0; k < this.options.length; k++) {
+      i = (i + step + this.options.length) % this.options.length;
+      if (this.isAllowed(this.options[i].value)) {
+        if (this._setIdx(i)) this.onChange?.(this.options[this.idx].value);
+        return;
+      }
+    }
+  }
+
+  _setIdx(newIdx) {
+    if (newIdx === this.idx) return false;
+    if (!this.isAllowed(this.options[newIdx].value)) return false;
+    this.idx = newIdx;
+    this._refresh();
+    return true;
+  }
+
+  // External: snap to a given value if currently invalid.
+  ensureValid() {
+    if (!this.isAllowed(this.options[this.idx].value)) {
+      // Find nearest allowed.
+      for (let r = 1; r < this.options.length; r++) {
+        for (const di of [-r, +r]) {
+          const j = this.idx + di;
+          if (j >= 0 && j < this.options.length
+              && this.isAllowed(this.options[j].value)) {
+            this.idx = j; this._refresh(); return true;
+          }
+        }
+      }
+    }
+    this._refresh();
+    return false;
+  }
+
+  setDisabled(d) {
+    this.disabled = d;
+    this.host.classList.toggle("disabled", d);
+    this._refresh();
+  }
+
+  getValue() { return this.options[this.idx].value; }
+
+  _refresh() {
+    // Update tick classes
+    for (let i = 0; i < this.options.length; i++) {
+      const allowed = !this.disabled && this.isAllowed(this.options[i].value);
+      let cls = "knob-tick";
+      if (this.disabled) cls = "knob-tick-disabled";
+      else if (!allowed) cls = "knob-tick-disabled";
+      else if (i === this.idx) cls = "knob-tick-active";
+      this.tickEls[i].setAttribute("class", cls);
+    }
+    // Pointer angle
+    const a = this._tickAngle(this.idx);
+    this.pointer.setAttribute("x2", this.cx + Math.cos(a) * POINTER_LEN);
+    this.pointer.setAttribute("y2", this.cy - Math.sin(a) * POINTER_LEN);
+    // Value label
+    this.valEl.textContent = this.disabled
+      ? "—"
+      : this.valueFormat(this.options[this.idx].value);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Catalog of exponents. Each family has:
+//   key      — short ID
+//   label    — human name
+//   needs    — { order: bool, variant: bool, raw_field: bool }
+//   orders   — list of valid order values (if needs.order)
+//   variants — list of {value, label} (if needs.variant)
+//   prefix(opts) — returns the .nc variable name prefix without _x/_y
+//   transformY(y, q) — optional Y transform (default identity)
+//   slopeToD(slope, q) — convert OLS slope to displayed exponent
+//   labelY(q, variant) — y-axis label
+//   labelLocal(q, variant) — local-exponent y-axis label
+//   theoretical({H, alpha, C1, q}) — theoretical exponent value or undefined
+// raw_field=true means the exponent is computed on the raw field, so it
+// is unavailable in threshold variants (_mt_q0.5 / _mt_q1.5 / _mt_p20 /
+// _mt_p80).
+// ---------------------------------------------------------------------------
+
+const FAMILY = {
+  spectrum: {
+    label: "Power spectrum",
+    needs: { order: false, variant: false, raw_field: true },
+    prefix: () => "spectrum",
+    slopeToD: s => -s,                          // P(k) ~ k^-β -> slope = -β
+    labelY: () => "$P(k)$",
+    labelLocal: () => "$\\text{Local }\\beta$",
+    // compute_exponents.py uses scaleinvariance.power_spectrum_binned on
+    // 1D slices (not radial), so β = (2H+1) − K(2) for a universal
+    // multifractal — intermittency adds small-scale variance, flattening
+    // the spectrum. fBm collapses to 2H+1.
+    theoretical: ({ H, C1, alpha }) => 2 * H + 1 - K(2, alpha, C1),
+    xLabel: () => "$k$",
+  },
+  structure_function: {
+    label: "Structure function",
+    needs: { order: true, variant: false, raw_field: true },
+    orders: [0.5, 1, 1.5, 2, 2.5, 3],
+    prefix: ({ q }) => (q === 1 ? "structure_func" : `structure_func_order_q${qLabel(q)}`),
+    slopeToD: s => s,
+    labelY: ({ q }) => `$S_{${q}}(r)$`,
+    labelLocal: ({ q }) => `$\\text{Local }\\xi_{sf}(${q})$`,
+    theoretical: ({ H, C1, alpha, q }) => H * q - K(q, alpha, C1),
+    xLabel: () => "$r$",
+  },
+  haar: {
+    label: "Haar fluctuation",
+    needs: { order: true, variant: false, raw_field: true },
+    orders: [0.5, 1, 1.5, 2, 2.5, 3],
+    prefix: ({ q }) => (q === 1 ? "haar" : `haar_order_q${qLabel(q)}`),
+    slopeToD: s => s,
+    labelY: ({ q }) => `$H_{${q}}(r)$`,
+    labelLocal: ({ q }) => `$\\text{Local }\\xi_{h}(${q})$`,
+    theoretical: ({ H, C1, alpha, q }) => H * q - K(q, alpha, C1),
+    xLabel: () => "$r$",
+  },
+  sandbox_renyi: {
+    label: "Sandbox Rényi",
+    needs: { order: true, variant: true, raw_field: false },
+    // All 21 q values computed and stored in the .nc files. The dial
+    // accommodates them; mouse wheel makes stepping through easy.
+    orders: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5,
+             2.75, 3, 3.25, 3.5, 3.75, 4, 4.25, 4.5, 4.75, 5],
+    // Variant axis combines two orthogonal choices:
+    //   level vs. exceedance:   where sandbox centers are sampled —
+    //       "level" samples from anywhere in the field (the default
+    //       objscale behavior on a binary mask), "exceedance" samples
+    //       only from points inside the exceedance set itself
+    //   interior vs. open:      whether sandbox circles must lie fully
+    //       inside the domain or are truncated at the boundary
+    variants: [
+      { value: "lvl_int",  label: "level, interior" },
+      { value: "lvl_open", label: "level, open" },
+      { value: "exc_int",  label: "exceedance, interior" },
+      { value: "exc_open", label: "exceedance, open" },
+    ],
+    // x is shared across all q within a variant — only y depends on q.
+    xVarFor: ({ variant }) => ({
+      lvl_int:  "sandbox_renyi_x",
+      lvl_open: "sandbox_renyi_open_x",
+      exc_int:  "sandbox_renyi_excd_x",
+      exc_open: "sandbox_renyi_open_excd_x",
+    })[variant],
+    prefix: ({ q, variant }) => {
+      const prefixMap = {
+        lvl_int:  "sandbox_renyi",
+        lvl_open: "sandbox_renyi_open",
+        exc_int:  "sandbox_renyi_excd",
+        exc_open: "sandbox_renyi_open_excd",
+      };
+      return `${prefixMap[variant]}_q${qLabel(q)}`;
+    },
+    // Sandbox Rényi: slope = (q-1)*D_q for q!=1; slope = D_1 for q=1.
+    slopeToD: (slope, q) => (Math.abs(q - 1) < 1e-9 ? slope : slope / (q - 1)),
+    // q=1 entry stores <log M> directly (not log10 of a partition function),
+    // so the local-slope helper treats y as already-log-valued.
+    yIsAlreadyLog: q => Math.abs(q - 1) < 1e-9,
+    labelY: ({ q }) => `$Z_{${q}}(l)$`,
+    labelLocal: ({ q }) => "$\\text{Local }D_{q}$",
+    // For fBm (C₁=0) the exceedance/level set of a Gaussian field is a
+    // q-independent fractal with dimension D = 2 − H (Mandelbrot 1975,
+    // for level sets of an isotropic 2D Brownian function and its
+    // generalizations). Holds for all variants and all q in the fBm
+    // limit. For C₁ > 0 the multifractal Rényi spectrum becomes a
+    // nontrivial function of q for which no compact closed form is
+    // adopted in this post.
+    theoretical: ({ H, C1, q }) => (C1 === 0 ? 2 - H : undefined),
+    xLabel: () => "$l$",
+  },
+  box_renyi: {
+    label: "Box Rényi",
+    needs: { order: true, variant: true, raw_field: false },
+    orders: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5,
+             2.75, 3, 3.25, 3.5, 3.75, 4, 4.25, 4.5, 4.75, 5],
+    // Box Rényi has only level vs exceedance — no boundary variant
+    // (every box is fully inside the domain by construction).
+    variants: [
+      { value: "level", label: "level" },
+      { value: "excd",  label: "exceedance" },
+    ],
+    xVarFor: ({ variant }) =>
+      variant === "excd" ? "box_renyi_excd_x" : "box_renyi_x",
+    prefix: ({ q, variant }) => {
+      const base = variant === "excd" ? "box_renyi_excd" : "box_renyi";
+      return `${base}_q${qLabel(q)}`;
+    },
+    // Box: slope = -(q-1) * D_q for q != 1; slope = -D_1 for q=1.
+    slopeToD: (slope, q) => (Math.abs(q - 1) < 1e-9 ? -slope : -slope / (q - 1)),
+    yIsAlreadyLog: q => Math.abs(q - 1) < 1e-9,
+    labelY: ({ q }) => `$Z_{${q}}(\\varepsilon)$`,
+    labelLocal: ({ q }) => "$\\text{Local }D_{q}$",
+    // Same fBm limit as the sandbox family: D = 2 − H for all q when
+    // C₁ = 0. C₁ > 0 → no closed-form D_q(q) adopted here.
+    theoretical: ({ H, C1, q }) => (C1 === 0 ? 2 - H : undefined),
+    xLabel: () => "$\\varepsilon$",
+  },
+  ind_corr: {
+    label: "Individual corr. dim",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "filled",   label: "filled" },
+      { value: "unfilled", label: "unfilled" },
+    ],
+    prefix: ({ variant }) =>
+      variant === "unfilled" ? "ind_corr_dim_unfilled" : "ind_corr_dim",
+    slopeToD: s => s,
+    labelY: () => "$\\bar{C}(l)$",
+    labelLocal: () => "$\\text{Local }D_{2,r}$",
+    theoretical: () => undefined,
+    xLabel: () => "$l$",
+  },
+  // The ind_frac_*_pa data stores log10(sqrt(area)) on x and log10(perim)
+  // on y, so the OLS slope is the perimeter dimension directly (matches
+  // perim_area_vs_perim_width.html's "<p> ∝ length_scale^D_{i,f}").
+  ind_pa: {
+    label: "Individual P–A",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "filled",   label: "filled" },
+      { value: "unfilled", label: "unfilled" },
+    ],
+    prefix: ({ variant }) =>
+      variant === "filled" ? "ind_frac_filled_pa" : "ind_frac_unfilled_pa",
+    slopeToD: s => s,
+    xIsAlreadyLog: () => true,
+    yIsAlreadyLog: () => true,
+    labelY: () => "$\\langle p \\rangle$",
+    labelLocal: () => "$\\text{Local }D_{i,f}$",
+    theoretical: () => undefined,
+    xLabel: () => "$\\sqrt{a}$",
+  },
+  ind_pw: {
+    label: "Individual P–W",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "filled",   label: "filled" },
+      { value: "unfilled", label: "unfilled" },
+    ],
+    prefix: ({ variant }) =>
+      variant === "filled" ? "ind_frac_filled_pw" : "ind_frac_unfilled_pw",
+    slopeToD: s => s,
+    xIsAlreadyLog: () => true,
+    yIsAlreadyLog: () => true,
+    labelY: () => "$\\langle p \\rangle$",
+    labelLocal: () => "$\\text{Local }D_{i,f}$",
+    theoretical: () => undefined,
+    xLabel: () => "$w$",
+  },
+  ind_ph: {
+    label: "Individual P–H",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "filled",   label: "filled" },
+      { value: "unfilled", label: "unfilled" },
+    ],
+    prefix: ({ variant }) =>
+      variant === "filled" ? "ind_frac_filled_ph" : "ind_frac_unfilled_ph",
+    slopeToD: s => s,
+    xIsAlreadyLog: () => true,
+    yIsAlreadyLog: () => true,
+    labelY: () => "$\\langle p \\rangle$",
+    labelLocal: () => "$\\text{Local }D_{i,f}$",
+    theoretical: () => undefined,
+    xLabel: () => "$h$",
+  },
+  // Size distributions: variable naming is irregular — the y vars are
+  // stored as ``size_dist_<metric>_<variant>`` directly, with no ``_y``
+  // suffix, and the companion ``_x`` is stored already in log10 form
+  // (so bin centers like 0.072 ≈ log10(1.18) cover the 1-pixel area
+  // bin). Mark xIsAlreadyLog so the renderer / local-slope helper
+  // doesn't take a second log.
+  size_area: {
+    label: "Size dist (area)",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "good",  label: "good" },
+      { value: "trunc", label: "truncated" },
+    ],
+    prefix: ({ variant }) => `size_dist_area_${variant}`,
+    xVar: "size_dist_area_x",
+    yVarFor: ({ variant }) => `size_dist_area_${variant}`,
+    xIsAlreadyLog: () => true,
+    trimTrailingZeros: true,                      // many large bins are empty
+    slopeToD: s => -s,                            // dN/d(log s) ~ s^(-α_s)
+    labelY: () => "$dN/d(\\log A)$",
+    labelLocal: () => "$\\text{Local exponent}$",
+    theoretical: () => undefined,
+    xLabel: () => "$A$",
+  },
+  size_perim: {
+    label: "Size dist (perim)",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "good",  label: "good" },
+      { value: "trunc", label: "truncated" },
+    ],
+    prefix: ({ variant }) => `size_dist_perim_${variant}`,
+    xVar: "size_dist_perim_x",
+    yVarFor: ({ variant }) => `size_dist_perim_${variant}`,
+    xIsAlreadyLog: () => true,
+    trimTrailingZeros: true,
+    slopeToD: s => -s,
+    labelY: () => "$dN/d(\\log P)$",
+    labelLocal: () => "$\\text{Local exponent}$",
+    theoretical: () => undefined,
+    xLabel: () => "$P$",
+  },
+  size_width: {
+    label: "Size dist (width)",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "good",  label: "good" },
+      { value: "trunc", label: "truncated" },
+    ],
+    prefix: ({ variant }) => `size_dist_width_${variant}`,
+    xVar: "size_dist_width_x",
+    yVarFor: ({ variant }) => `size_dist_width_${variant}`,
+    xIsAlreadyLog: () => true,
+    trimTrailingZeros: true,
+    slopeToD: s => -s,
+    labelY: () => "$dN/d(\\log W)$",
+    labelLocal: () => "$\\text{Local exponent}$",
+    theoretical: () => undefined,
+    xLabel: () => "$W$",
+  },
+  size_nested_perim: {
+    label: "Size dist (nested perim)",
+    needs: { order: false, variant: true, raw_field: false },
+    variants: [
+      { value: "good",  label: "good" },
+      { value: "trunc", label: "truncated" },
+    ],
+    prefix: ({ variant }) => `size_dist_nested_perim_${variant}`,
+    xVar: "size_dist_nested_perim_x",
+    yVarFor: ({ variant }) => `size_dist_nested_perim_${variant}`,
+    xIsAlreadyLog: () => true,
+    trimTrailingZeros: true,
+    slopeToD: s => -s,
+    labelY: () => "$dN/d(\\log P_{\\text{nested}})$",
+    labelLocal: () => "$\\text{Local exponent}$",
+    theoretical: () => undefined,
+    xLabel: () => "$P_{\\text{nested}}$",
+  },
+};
+
+const FAMILY_KEYS = Object.keys(FAMILY);
+
+// q-label string used in variable names. Integers are bare; otherwise the
+// trailing zero is dropped (matches scripts/compute_exponents.py:_q_label).
+function qLabel(q) {
+  if (Number.isInteger(q)) return String(q);
+  return String(q);  // current data uses "0.5", "1.5", ... no trailing zero
+}
+
+// K(q) for FIF; 0 for fBm (C1=0).
+function K(q, alpha, C1) {
+  if (!C1) return 0;
+  if (alpha === null || !isFinite(alpha)) return 0;
+  if (Math.abs(alpha - 1) < 1e-6) return C1 * q * Math.log(q);
+  return C1 * (Math.pow(q, alpha) - q) / (alpha - 1);
+}
+
+// ---------------------------------------------------------------------------
+// Case index: build a lookup (H, C1, alpha, threshold) -> file stem.
+// ---------------------------------------------------------------------------
+
+const THRESH_TAGS = {
+  mean: "",
+  low:  "_mt_q0.5,_mt_p20",   // FIF / fBm
+  high: "_mt_q1.5,_mt_p80",
+};
+
+const CACHE_BUSTER = `?v=${Date.now()}`;
+let indexPromise = null;
+async function loadIndex() {
+  if (!indexPromise) {
+    indexPromise = fetch("../4096/index.json" + CACHE_BUSTER)
+      .then(r => r.json());
+  }
+  return indexPromise;
+}
+const caseCache = {};
+async function loadCase(stem) {
+  if (!caseCache[stem]) {
+    const base = `../4096/${stem}`;
+    caseCache[stem] = Promise.all([
+      fetch(base + ".json" + CACHE_BUSTER).then(r => r.json()),
+      fetch(base + ".bin"  + CACHE_BUSTER).then(r => r.arrayBuffer()),
+    ]).then(([manifest, bin]) => {
+      const getVar = name => {
+        const v = manifest.variables[name];
+        if (!v) return null;
+        return Array.from(new Float32Array(bin, v.offset * 4, v.length));
+      };
+      return { manifest, getVar };
+    });
+  }
+  return caseCache[stem];
+}
+
+// Build a (Hkey, C1key, alphaKey, threshold) -> case stem lookup at startup.
+let CASE_MAP = null;
+function fkey(h, c1, alpha, threshold) {
+  return [h.toFixed(2), c1.toFixed(3), alpha === null ? "fbm" : alpha.toFixed(2),
+          threshold].join("|");
+}
+async function buildCaseMap() {
+  if (CASE_MAP) return CASE_MAP;
+  const idx = await loadIndex();
+  const map = {};
+  for (const c of idx.cases) {
+    const a = c.attrs;
+    let threshold;
+    if (c.case.includes("_mt_q0.5") || c.case.includes("_mt_p20")) threshold = "low";
+    else if (c.case.includes("_mt_q1.5") || c.case.includes("_mt_p80")) threshold = "high";
+    else threshold = "mean";
+    const alpha = a.C1 === 0 ? null : (a.alpha ?? 2);
+    map[fkey(a.H, a.C1, alpha, threshold)] = c.case;
+  }
+  CASE_MAP = map;
+  return map;
+}
+
+// ---------------------------------------------------------------------------
+// Local-slope OLS (same algorithm used elsewhere in the post).
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Single-number fit: OLS over the middle `fraction` of the log-x range,
+// where the range is taken over ONLY points with both x and y finite
+// (and y > 0 once log-transformed). This matches the convention in
+// scripts/empirical_relationships.py:_slope_window so the readout value
+// agrees with the precomputed exponents_pooled table used elsewhere in
+// the post. Critically, empty bins (e.g. trailing zeros in size
+// distributions) do NOT skew the [lo, hi] range — only the valid bins
+// do.
+// ---------------------------------------------------------------------------
+function middleQuartileFit(x, y, { xIsLog10 = false, yIsLog10 = false,
+                                    fraction = 0.25 } = {}) {
+  const logX = xIsLog10 ? x.slice() : x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const validIdx = [];
+  for (let i = 0; i < logX.length; i++) {
+    if (isFinite(logX[i]) && isFinite(logY[i])) validIdx.push(i);
+  }
+  if (validIdx.length < 3) return { slope: NaN, lo: NaN, hi: NaN, n: 0 };
+  const validX = validIdx.map(i => logX[i]);
+  const lo = Math.min(...validX), hi = Math.max(...validX);
+  const c = 0.5 * (lo + hi);
+  const half = 0.5 * (hi - lo) * fraction;
+  const fitLo = c - half, fitHi = c + half;
+  const fitIdx = validIdx.filter(i => logX[i] >= fitLo && logX[i] <= fitHi);
+  if (fitIdx.length < 2) return { slope: NaN, lo: fitLo, hi: fitHi, n: 0 };
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const j of fitIdx) {
+    sx += logX[j]; sy += logY[j];
+    sxx += logX[j] ** 2; sxy += logX[j] * logY[j];
+  }
+  const n = fitIdx.length;
+  const denom = n * sxx - sx * sx;
+  if (Math.abs(denom) < 1e-30) return { slope: NaN, lo: fitLo, hi: fitHi, n };
+  return { slope: (n * sxy - sx * sy) / denom, lo: fitLo, hi: fitHi, n };
+}
+
+function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5),
+                          { xIsLog10 = false, yIsLog10 = false, minPoints = 3 } = {}) {
+  const logX = xIsLog10 ? x.slice() : x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const finite = i => isFinite(logX[i]) && isFinite(logY[i]);
+  const finiteIdx = [];
+  for (let i = 0; i < logX.length; i++) if (finite(i)) finiteIdx.push(i);
+  if (!finiteIdx.length) return { mid: [], slope: [] };
+  const xMin = Math.min(...finiteIdx.map(i => logX[i]));
+  const xMax = Math.max(...finiteIdx.map(i => logX[i]));
+  const mid = [], slope = [];
+  for (let i = 0; i < logX.length; i++) {
+    if (!finite(i)) continue;
+    const lx = logX[i];
+    if (lx - halfWidthLog < xMin - 1e-12) continue;
+    if (lx + halfWidthLog > xMax + 1e-12) continue;
+    let idx = [];
+    for (const j of finiteIdx) {
+      if (Math.abs(logX[j] - lx) <= halfWidthLog + 1e-12) idx.push(j);
+    }
+    if (idx.length < minPoints) {
+      idx = finiteIdx.slice().sort(
+        (a, b) => Math.abs(logX[a] - lx) - Math.abs(logX[b] - lx)
+      ).slice(0, minPoints);
+    }
+    if (idx.length < 2) continue;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const j of idx) {
+      sx += logX[j]; sy += logY[j];
+      sxx += logX[j] ** 2; sxy += logX[j] * logY[j];
+    }
+    const n = idx.length;
+    const denom = n * sxx - sx * sx;
+    if (Math.abs(denom) < 1e-30) continue;
+    mid.push(xIsLog10 ? Math.pow(10, lx) : x[i]);
+    slope.push((n * sxy - sx * sy) / denom);
+  }
+  return { mid, slope };
+}
+
+// ---------------------------------------------------------------------------
+// State + rendering.
+// ---------------------------------------------------------------------------
+
+// Allow ?H=&C1=&alpha=&threshold=&family=&order=&variant= URL params for
+// shareable / screenshottable dial states.
+const _qp = new URLSearchParams(location.search);
+const state = {
+  H:         _qp.has("H")         ? parseFloat(_qp.get("H"))   : 0.3,
+  C1:        _qp.has("C1")        ? parseFloat(_qp.get("C1"))  : 0.0,
+  alpha:     _qp.has("alpha")     ? (_qp.get("alpha") === "null" ? null
+                                       : parseFloat(_qp.get("alpha")))
+                                  : null,
+  threshold: _qp.get("threshold") || "mean",
+  family:    _qp.get("family")    || "spectrum",
+  order:     _qp.has("order")     ? parseFloat(_qp.get("order")) : 1,
+  variant:   _qp.get("variant")   || "lvl_int",
+};
+
+let dials = {};
+
+async function rerender() {
+  const cmap = await buildCaseMap();
+  // Snap state values to valid options where possible.
+  // alpha = null when C1 = 0 (fBm).
+  if (state.C1 === 0) state.alpha = null;
+  else if (state.alpha === null) state.alpha = 2;
+
+  const fam = FAMILY[state.family];
+
+  // Threshold validity: raw-field exponents only exist at "mean".
+  if (fam.needs.raw_field && state.threshold !== "mean") {
+    state.threshold = "mean";
+  }
+
+  // Find a matching case file (snap to nearest available combo).
+  let stem = cmap[fkey(state.H, state.C1, state.alpha, state.threshold)];
+  // Update dial value labels (they re-read state via valueFormat each render)
+  for (const d of Object.values(dials)) d.ensureValid();
+  setOverlay(""); // clear
+
+  const variantValid = fam.needs.variant;
+  const orderValid   = fam.needs.order;
+  dials.order.setDisabled(!orderValid);
+  dials.variant.setDisabled(!variantValid);
+  dials.alpha.setDisabled(state.C1 === 0);
+  dials.threshold.options.forEach((o, i) => {});
+
+  if (!stem) { setOverlay("No data for this combination"); return; }
+  // Variant ticks: shape them to current family.
+  rebuildVariantDial();
+  rebuildOrderDial();
+  // Re-snap variant/order if they don't match the family's options.
+  if (variantValid) {
+    if (!fam.variants.some(v => v.value === state.variant)) {
+      state.variant = fam.variants[0].value;
+      dials.variant.idx = 0; dials.variant._refresh();
+    }
+  }
+  if (orderValid) {
+    if (!fam.orders.includes(state.order)) {
+      // Snap to nearest order
+      let bestI = 0, bestD = Infinity;
+      fam.orders.forEach((o, i) => {
+        const d = Math.abs(o - state.order);
+        if (d < bestD) { bestD = d; bestI = i; }
+      });
+      state.order = fam.orders[bestI];
+      dials.order.idx = bestI; dials.order._refresh();
+    }
+  }
+
+  await render(stem);
+}
+
+function setOverlay(msg) {
+  const el = document.getElementById("plot-overlay");
+  if (msg) { el.textContent = msg; el.classList.add("shown"); }
+  else el.classList.remove("shown");
+}
+
+async function render(stem) {
+  const fam = FAMILY[state.family];
+  const { manifest, getVar } = await loadCase(stem);
+  const ctx = { q: state.order, variant: state.variant,
+                H: state.H, C1: state.C1, alpha: state.alpha };
+  const prefix = fam.prefix(ctx);
+  // Resolve the x-variable name. Three patterns in the data:
+  //   - prefix+"_x"          — default (e.g. SF, Haar, ind_*)
+  //   - fam.xVar             — static name (e.g. size_dist_*_x)
+  //   - fam.xVarFor(ctx)     — varies with variant/order (e.g. Rényi
+  //                            shares one x across all q within a variant)
+  const xName = fam.xVarFor ? fam.xVarFor(ctx)
+                            : (fam.xVar || (prefix + "_x"));
+  const yName = fam.yVarFor ? fam.yVarFor(ctx) : (prefix + "_y");
+  let x = getVar(xName);
+  let y = getVar(yName);
+  if (!x || !y) {
+    setOverlay(`Variable not present in this case (${prefix})`);
+    Plotly.purge("plot");
+    return;
+  }
+
+  // For size-distribution-style data the right tail contains many empty
+  // log-bins (count = 0) for sizes that never occur. Truncate at the
+  // last non-zero bin so the x-axis focuses on the populated range.
+  // Leading zeros (from the discretization artifact at small sizes —
+  // log-bins that happen to fall between adjacent integer sizes) are
+  // left alone; they sit inside the populated range and reading
+  // through them is part of the story.
+  if (fam.trimTrailingZeros) {
+    let last = y.length - 1;
+    while (last > 0 && !(isFinite(y[last]) && y[last] > 0)) last--;
+    if (last < y.length - 1) {
+      x = x.slice(0, last + 1);
+      y = y.slice(0, last + 1);
+    }
+  }
+
+  const xIsLog10 = fam.xIsAlreadyLog?.(state.order) ?? false;
+  const yIsLog10 = fam.yIsAlreadyLog?.(state.order) ?? false;
+  const { mid, slope } = localExponentOLS(x, y, Math.log10(1.5),
+                                          { xIsLog10, yIsLog10 });
+  const local = slope.map(s => fam.slopeToD(s, state.order));
+
+  // Single-number summary: middle 25% OLS over valid-data range.
+  const fit = middleQuartileFit(x, y, { xIsLog10, yIsLog10 });
+  const fitExponent = isFinite(fit.slope) ? fam.slopeToD(fit.slope, state.order)
+                                          : NaN;
+  const fitValEl = document.getElementById("fit-value");
+  if (isFinite(fitExponent)) fitValEl.textContent = fitExponent.toFixed(3);
+  else fitValEl.textContent = "—";
+
+  // Theoretical-value readout (sits below the fit value). Reuses the
+  // same .theoretical(ctx) call that drives the dashed reference line
+  // on the local-exponent panel — so SF, Haar, β have a value; others
+  // show a faded em-dash.
+  const theoryVal = fam.theoretical(ctx);
+  const theoryEl = document.getElementById("theory-value");
+  const readoutEl = document.querySelector(".readout");
+  if (theoryVal !== undefined && theoryVal !== null && isFinite(theoryVal)) {
+    theoryEl.textContent = theoryVal.toFixed(3);
+    readoutEl.classList.remove("no-theory");
+  } else {
+    theoryEl.textContent = "—";
+    readoutEl.classList.add("no-theory");
+  }
+
+  const traces = [];
+  // Left panel: scaling function. If stored in log10, restore to linear
+  // for plotly's log axis (which will re-log10 it).
+  const xLin = xIsLog10 ? x.map(v => Math.pow(10, v)) : x;
+  const yLin = yIsLog10 ? y.map(v => Math.pow(10, v)) : y;
+  traces.push({
+    x: xLin, y: yLin, mode: "lines",
+    line: { width: 1.5, color: PALETTE.blue },
+    xaxis: "x", yaxis: "y", showlegend: false,
+    hovertemplate: "%{x:.3g}, %{y:.3g}<extra></extra>",
+  });
+  // Right panel: local exponent
+  traces.push({
+    x: mid, y: local, mode: "lines",
+    line: { width: 1.5, color: PALETTE.magenta },
+    xaxis: "x2", yaxis: "y2", showlegend: false,
+    hovertemplate: "scale=%{x:.3g}<br>local=%{y:.3f}<extra></extra>",
+  });
+
+  // Shading: highlight the x-region used for the middle-25% fit on the
+  // RIGHT panel (the local-exponent view), since that is where the user
+  // can see how the local slope sits across the fit window.
+  const shapes = [];
+  if (isFinite(fit.lo) && isFinite(fit.hi)) {
+    shapes.push({
+      type: "rect", xref: "x2", yref: "paper",
+      x0: Math.pow(10, fit.lo), x1: Math.pow(10, fit.hi),
+      y0: 0, y1: 1,
+      fillcolor: "rgba(184, 67, 31, 0.10)",
+      line: { width: 0 },
+      layer: "below",
+    });
+  }
+
+  // Theoretical reference line: drawn only by the three families with
+  // simple closed-form theoretical exponents (SF, Haar, spectrum). Other
+  // families return undefined from .theoretical() and get no dashed line.
+  const theory = fam.theoretical(ctx);
+  let showLegend = false;
+  if (theory !== undefined && theory !== null && isFinite(theory)) {
+    shapes.push({ type: "line", xref: "x2 domain", yref: "y2",
+                  x0: 0, x1: 1, y0: theory, y1: theory,
+                  line: { color: "#6b5840", width: 1, dash: "dash" },
+                  opacity: 0.85 });
+    traces.push({ x: [null], y: [null], mode: "lines",
+                  line: { color: "#6b5840", width: 1, dash: "dash" },
+                  xaxis: "x2", yaxis: "y2",
+                  name: "Theoretical exponent",
+                  showlegend: true, hoverinfo: "skip" });
+    showLegend = true;
+  }
+
+  // Y-range for the local-slope panel: fixed 1.5-wide window centered
+  // on the slope value at the *central data point* (middle index of the
+  // OLS output). Using the central point — rather than (min+max)/2 —
+  // means a single outlier at one extreme of the x range no longer
+  // pulls the window away from the bulk of the data.
+  const Y_SPAN = 1.5;
+  const finiteLocal = local.filter(v => isFinite(v));
+  let yMid;
+  if (finiteLocal.length) {
+    yMid = finiteLocal[Math.floor(finiteLocal.length / 2)];
+  } else {
+    yMid = 1.0;
+  }
+  const yLo = yMid - Y_SPAN / 2;
+  const yHi = yMid + Y_SPAN / 2;
+
+  const axisStyle = {
+    showline: true, mirror: false, ticks: "outside",
+    zeroline: false, showgrid: false,
+    linecolor: "#2b1f15", tickcolor: "#2b1f15",
+    tickfont: { size: 13 }, titlefont: { size: 15 },
+  };
+  const layout = {
+    showlegend: showLegend,
+    legend: { x: 0.97, y: 0.05, xanchor: "right", yanchor: "bottom",
+              font: { size: 12 }, bgcolor: "rgba(244,239,229,0.85)" },
+    paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 15 },
+    margin: { l: 75, r: 30, t: 20, b: 55 },
+    grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
+    // dtick:1 keeps log axes on major decades only (avoids the
+    // 2,5 minor labels that crowd the local-exponent panel).
+    xaxis:  { ...axisStyle, type: "log", title: fam.xLabel(ctx), dtick: 1 },
+    yaxis:  { ...axisStyle, type: "log", title: fam.labelY(ctx), dtick: 1 },
+    xaxis2: { ...axisStyle, type: "log", title: fam.xLabel(ctx), dtick: 1 },
+    yaxis2: { ...axisStyle, type: "linear",
+              title: fam.labelLocal(ctx),
+              range: [yLo, yHi] },
+    shapes,
+  };
+  Plotly.react("plot", traces, layout,
+               { displaylogo: false, responsive: true, displayModeBar: false });
+}
+
+// ---------------------------------------------------------------------------
+// Dial rebuilds (family-dependent dials need their option lists swapped
+// when the family changes).
+// ---------------------------------------------------------------------------
+
+function rebuildOrderDial() {
+  const fam = FAMILY[state.family];
+  if (!fam.needs.order) return;
+  // Rebuild options array if it differs from the current dial's.
+  const newOpts = fam.orders.map(q => ({ value: q, label: String(q) }));
+  if (newOpts.length !== dials.order.options.length ||
+      !newOpts.every((o, i) => dials.order.options[i].value === o.value)) {
+    const host = document.getElementById("dial-order");
+    host.innerHTML = "";
+    dials.order = new Dial(host, {
+      name: "Order q",
+      valueFormat: v => String(v),
+      options: newOpts,
+      initial: fam.orders.includes(state.order) ? state.order : fam.orders[0],
+      onChange: v => { state.order = v; rerender(); },
+    });
+  }
+}
+
+function rebuildVariantDial() {
+  const fam = FAMILY[state.family];
+  if (!fam.needs.variant) return;
+  const newOpts = fam.variants;
+  if (newOpts.length !== dials.variant.options.length ||
+      !newOpts.every((o, i) => dials.variant.options[i].value === o.value)) {
+    const host = document.getElementById("dial-variant");
+    host.innerHTML = "";
+    dials.variant = new Dial(host, {
+      name: "Variant",
+      valueFormat: v => fam.variants.find(o => o.value === v)?.label ?? v,
+      options: newOpts,
+      initial: newOpts.some(o => o.value === state.variant)
+               ? state.variant : newOpts[0].value,
+      onChange: v => { state.variant = v; rerender(); },
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Build dials on startup.
+// ---------------------------------------------------------------------------
+
+(async function init() {
+  await buildCaseMap();
+  // All H values present in the 4096 case bank — H=0 (white noise) and
+  // H=1 (smooth) bracket the canonical 0.3/0.5/0.7 set. The data for
+  // both exists for fBm and for the FIF α=2 sweeps. Per "plot anything"
+  // the explorer exposes all five.
+  const Hs   = [0, 0.3, 0.5, 0.7, 1];
+  const C1s  = [0, 0.03, 0.05, 0.1, 0.2];
+  const ALs  = [1.3, 1.8, 2];
+  const TH   = ["low", "mean", "high"];
+  const FAMS = FAMILY_KEYS;
+
+  dials.H = new Dial(document.getElementById("dial-H"), {
+    name: "H", valueFormat: v => v.toFixed(1),
+    options: Hs.map(v => ({ value: v, label: String(v) })),
+    initial: state.H, onChange: v => { state.H = v; rerender(); },
+    isAllowed: v => combinationExists({ H: v }),
+  });
+  dials.C1 = new Dial(document.getElementById("dial-C1"), {
+    name: "C₁", valueFormat: v => v.toFixed(2),
+    options: C1s.map(v => ({ value: v, label: String(v) })),
+    initial: state.C1, onChange: v => { state.C1 = v; rerender(); },
+    isAllowed: v => combinationExists({ C1: v }),
+  });
+  dials.alpha = new Dial(document.getElementById("dial-alpha"), {
+    name: "Alpha", valueFormat: v => state.C1 === 0 ? "—" : v.toFixed(1),
+    options: ALs.map(v => ({ value: v, label: String(v) })),
+    initial: state.alpha ?? 2, onChange: v => { state.alpha = v; rerender(); },
+    isAllowed: v => state.C1 !== 0 && combinationExists({ alpha: v }),
+  });
+  dials.threshold = new Dial(document.getElementById("dial-threshold"), {
+    name: "Threshold", valueFormat: v => v,
+    options: TH.map(v => ({ value: v, label: v })),
+    initial: state.threshold, onChange: v => { state.threshold = v; rerender(); },
+    isAllowed: v => !FAMILY[state.family].needs.raw_field || v === "mean",
+  });
+  dials.family = new Dial(document.getElementById("dial-family"), {
+    name: "Family",
+    valueFormat: v => FAMILY[v].label,
+    options: FAMS.map(v => ({ value: v, label: FAMILY[v].label })),
+    initial: state.family,
+    onChange: v => { state.family = v; rerender(); },
+  });
+  // Order/variant dials are placeholders, rebuilt on family change.
+  const famInit = FAMILY[state.family];
+  dials.order = new Dial(document.getElementById("dial-order"), {
+    name: "Order q", valueFormat: v => String(v),
+    options: (famInit.orders || [1]).map(v => ({ value: v, label: String(v) })),
+    initial: state.order,
+    onChange: v => { state.order = v; rerender(); },
+  });
+  dials.variant = new Dial(document.getElementById("dial-variant"), {
+    name: "Variant",
+    // Look up the human label from the current family's variants list.
+    // The closure reads state.family dynamically so the label updates
+    // when the family changes.
+    valueFormat: v => {
+      const fam = FAMILY[state.family];
+      return fam.variants?.find(o => o.value === v)?.label ?? String(v);
+    },
+    options: (famInit.variants || [{value:"-", label:"—"}]),
+    initial: state.variant in (famInit.variants ?? []).reduce(
+                (m, o) => (m[o.value] = true, m), {})
+             ? state.variant
+             : ((famInit.variants || [{value:"-"}])[0].value),
+    onChange: v => { state.variant = v; rerender(); },
+  });
+
+  rerender();
+})();
+
+// Existence check across the field-parameter dials. We test whether ANY
+// case matching the locked-in dimensions exists in the case map.
+function combinationExists(override) {
+  const H = override.H ?? state.H;
+  const C1 = override.C1 ?? state.C1;
+  const alpha = override.alpha ?? (C1 === 0 ? null : (state.alpha ?? 2));
+  const threshold = override.threshold ?? state.threshold;
+  return !!CASE_MAP?.[fkey(H, C1, alpha, threshold)];
+}
+</script>
+</body>
+</html>

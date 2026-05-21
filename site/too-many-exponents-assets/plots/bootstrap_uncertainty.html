@@ -117,15 +117,14 @@ async function render(exp, field) {
     // redundant; drop it so the legend reads "Bootstrap" / "Regression".
     const prefix = field === "all" ? `${CASE_LABEL[c]} ` : "";
     traces.push({
-      x: n, y: boot, mode: "lines+markers",
-      line: { width: 1.5, color }, marker: { size: 5, color },
+      x: n, y: boot, mode: "lines",
+      line: { width: 1.5, color },
       name: `${prefix}${field === "all" ? "bootstrap" : "Bootstrap"}`,
       hovertemplate: `n=%{x}<br>std=%{y:.4g}<extra>${prefix}bootstrap</extra>`,
     });
     traces.push({
-      x: n, y: reg, mode: "lines+markers",
+      x: n, y: reg, mode: "lines",
       line: { width: 1, color, dash: "dash" },
-      marker: { size: 5, symbol: "square", color },
       opacity: 0.8,
       name: `${prefix}${field === "all" ? "regression" : "Regression"}`,
       hovertemplate: `n=%{x}<br>err=%{y:.4g}<extra>${prefix}regression</extra>`,

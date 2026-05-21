@@ -277,9 +277,13 @@ Let's consider the second effect, discretization bias, more closely for fBm fiel
 
 The Hurst exponent shows the clearest convergence behavior, smoothly approaching its theoretical value over the full range of array sizes. But even at $16384^2$, it has not fully converged to its theoretical value. The area distribution exponent is next, which shows possible convergence around size $4096^2$ (although in this case I don't know the theoretical value), and the correlation dimension is surprisingly consistent across array sizes, suggesting it converges even for very small arrays. There seems to be a running theme of the correlation dimension being one of the most accurate and well-converged metrics I'm considering here.
 
-## Empirical relationships
+There is one final issue relating to statistical convergence. Independent of both discretization and statistical error, there is the question of the accuracy of the method by which I am generating fields in the first place. I mentioned above that fields generated using the FIF algorithm benefit from being initially constructed at finer resolution, before being upscaled by averaging consecutive blocks. Here, I generated $16384^2$ FIF fields and coarsened by averaging consecutive $4\times 4$ blocks. You can see that this is independent of discretization error as I mentioned above, because a native resolution $4096^2$ field has the same domain geometry as a coarsened $16834^2$ field, yet the coarsened field has superior scaling properties as I'll show below. In other words, any scaling function computed from a $4096^2$ FIF field is not scale invariant for two reasons: discretization error, which is a fixed property of the domain geometry, and numerical error, which can be reduced by creating larger simulations and then coarsening them.
 
-With all of the methodological details out of the way, we are finally ready to look for empirical relationships between the exponents computed from the ensemble of synthetic fields. I generated 128 fBm and FIF synthetic fields for each parameter combination, with combinations covering a range of $(H, C_1, \alpha)$ values including $H \in \{0, 0.3, 0.5, 0.7, 1\} $, $C_1 \in \{0, 0.03, 0.1, 0.2\}$, and $\alpha \in \{1.3, 1.8, 2\}$. To avoid numerical overflow error I avoided some low-$\alpha$ and high-$C_1$ combinations. The full list of parameter combinations are below.
+So how much can this numerical error be reduced? Is coarsening by $4\times$ sufficient? The answer, again, depends on the particular scaling function used. 
+
+## Empirical relationships between scaling exponents
+
+With all of the methodological details out of the way, we are finally ready to consider empirical relationships between the exponents computed from the ensemble of synthetic fields. I generated 128 fBm and FIF synthetic fields for each combination of $(H, C_1, \alpha)$ values including $H \in \{0, 0.3, 0.5, 0.7, 1\} $, $C_1 \in \{0, 0.03, 0.1, 0.2\}$, and $\alpha \in \{1.3, 1.8, 2\}$. To limit numerical overflow errors I avoided some low-$\alpha$ and high-$C_1$ combinations. The full list of parameter combinations are below.
 
 <details>
 <summary>The 27 parameter combinations</summary>
@@ -318,6 +322,29 @@ With all of the methodological details out of the way, we are finally ready to l
 
 Once the fields were generated I computed all the geometrical and statistical exponents mentioned so far for the full set of fields. For the geometrical exponents, I computed them for a threshold equal to the field mean, and also two additional higher and lower thresholds: for the fBm fields with $C_1=0$, I used the 20th and 80th percentiles, and for the FIF multifractal fields, I used the 0.5 and 1.5 moments. Moments and percentiles were computed across the 128-realization ensemble.
 
+<figure>
+<iframe src="too-many-exponents-assets/plots/scaling_explorer.html" width="800" height="650" frameborder="0" loading="lazy"></iframe>
+<figcaption>Scaling explorer. Pick a field with the left bank of dials ($H$, $C_1$, $\alpha$, threshold) and an exponent with the right bank (family, order $q$ where applicable, and variant where applicable). The left panel shows the scaling function on log–log axes; the right panel shows the windowed-OLS local exponent. Where a theoretical value is defined, it appears as a dashed line on the right panel. Click on any dial to snap, or scroll the wheel to step.</figcaption>
+</figure>
+
+### Geometrical exponents as a function of threshold and intermittency
+
+The first thing I'd like to consider is how the geometrical exponents vary as a function of the threshold used to binarize the field, as well as the strength of the intermittency of the field. Theoretically, for non-intermittent fBm fields, the value of the Reyni dimensions should not depend on either the threshold or the order of the dimension, but for intermittent FIF multifractals the value depends both on the threshold and dimension order.
+
+Beyond that, I am not aware of any explicit theoretical relationship between threshold, Reyni order, and the multifractal parameters $C_1$ and $\alpha$, although I believe one is likely to exist. One point that is important to keep in mind is that the scaling between Reyni dimension and order $q$ is distinct from the moment scaling of field values. Both represent moment scaling functions, but for moments computed for different things: either the count of thresholded set points or field values.
+
+<figure>
+<iframe src="too-many-exponents-assets/plots/threshold_renyi_spectrum.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
+<figcaption>Rényi dimension $D_q$ at the mean threshold, plotted against intermittency. Each marker is one $(H, \alpha, C_1, q)$ combination; markers are colored by $q$, and the x-axis switches between $C_1$ and $K(2)$. The marker cloud at $C_1 = 0$ is the fBm cases, where $D_q$ is independent of $q$ (all colors stack onto the same $y$ at $D = 2 - H$). As intermittency grows, the cloud spreads vertically: higher $q$ pulls $D_q$ downward, lower $q$ pushes it upward, recovering the multifractal spectrum.</figcaption>
+</figure>
+
+<figure>
+<iframe src="too-many-exponents-assets/plots/threshold_renyi_exceedance.html" width="800" height="520" frameborder="0" loading="lazy"></iframe>
+<figcaption>$D_q$ at a fixed order as a function of the exceedance fraction (the fraction of pixels above the threshold), with three points per case for the low, mean, and high thresholds. Lines are colored by intermittency, switchable between $C_1$ and $K(2)$; the dimension order $q$ is selectable. fBm cases ($C_1 = 0$) span exceedance fractions 0.2/0.5/0.8 by construction; FIF cases span a narrower window that shifts with intermittency.</figcaption>
+</figure>
+
+### Other relationships
+
 I then fit all combinations of the computed exponents to three functional forms:
 
 $a = x_1 b + x_2 c + x_3$
@@ -328,7 +355,7 @@ $a = x_1 b + x_2$
 
 where $a$, $b$, and $c$ are arbitrary geometrical or statistical exponents. I chose these forms because they are some of the simplest combinations of three exponents that seem nontrivial and would recover several theoretical relationships that I'm aware of. For each unique combination of exponents $a, b$, and $c$, I performed an ordinary least squares fit to determine the constants $x_1$ and $x_2$, and ranked candidates by adjusted $R^2$ and a leave-one-out $R^2$. There are around 70 exponents in total, implying nearly 700,000 individual regressions. 
 
-I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 700,000 individual combinations. 
+I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 700,000 individual combinations. This overall number of regressions is so large that 
 
 <details>
 <summary>The 66 computed and input exponents</summary>
