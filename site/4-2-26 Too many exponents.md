@@ -293,9 +293,16 @@ where the simpler version above is just the $q=1$ case. Considering other values
 
 $S_q\propto r^{\xi_q}$
 
-$\xi_q = qH-K(q,)\qquad K(q) = \frac{C_1}{\alpha-1}\left(q^\alpha - q\right)$
+$\xi_q = qH-K(q),\qquad K(q) = \frac{C_1}{\alpha-1}\left(q^\alpha - q\right)$
 
-These provide a means of evaluating numerical error for FIF simulations as a function of coarsening amount. Here, I'll consider one-dimension rather than two-dimensional fields given that $4\times$ is the ceiling for what I can consider numerically in 2D. Below, I consider Haar fluctuation functions, and the computed exponents, for an ensemble of 100 one-dimensional simulations of size 4096. I will compare native-resolution simulations to simulations that were simulated initially $u$ times larger and then coarsened via averaging consecutive regions of length $u$. 
+These provide a means of evaluating numerical error for FIF simulations as a function of coarsening amount. Here, I'll consider one-dimensional rather than two-dimensional fields given that $4\times$ is the ceiling for what I can consider numerically in 2D. Below, I consider Haar fluctuation functions, and the computed exponents, f or an ensemble of 4096 one-dimensional simulations, each of size 4096 and with $\alpha=2$. I will compare native-resolution simulations to simulations that were simulated initially $u$ times larger and then coarsened via averaging consecutive regions of length $u$. 
+
+<figure>
+<iframe src="too-many-exponents-assets/plots/coarsening_haar.html" width="800" height="600" frameborder="0" loading="lazy"></iframe>
+
+</figure>
+
+As you can see, $4\times$ averaging is not sufficient, while averaging by $128\times$ is essentially identical to $1024\times$. Emprical exponents for almost all cases are very close to theory, but somewhat worryingly the highly intermittent $C_1=0.3$ case does not seem to converge to the theoretical value for $q=3$. I don't know why.(footnote: you may wonder about the divergence of statistical moments, but in this case the critical moment should be $10/3$ for $C_1=0.3$ and $\alpha=2$, which is (slightly) larger than 3. This might be close enough to account for the departure, but I'm not sure. It could also be a result of an error in my implementation, though this would be somewhat surprising given the agreement with theory for all the other cases. This would be worth looking into further.) In any case, numerical error is worse in higher dimensional simulations, and so the 2D results below should be expected to be somewhat problematic, particularly for higher-order statistics.
 
 ## Empirical relationships between scaling exponents
 
@@ -340,18 +347,18 @@ Once the fields were generated I computed all the geometrical and statistical ex
 
 <figure>
 <iframe src="too-many-exponents-assets/plots/scaling_explorer.html" width="800" height="650" frameborder="0" loading="lazy"></iframe>
-<figcaption>Scaling explorer. Pick a field with the left bank of dials ($H$, $C_1$, $\alpha$, threshold) and an exponent with the right bank (family, order $q$ where applicable, and variant where applicable). The left panel shows the scaling function on log–log axes; the right panel shows the windowed-OLS local exponent. Where a theoretical value is defined, it appears as a dashed line on the right panel. Click on any dial to snap, or scroll the wheel to step.</figcaption>
+<figcaption>Scroll over the dials to change their values.</figcaption>
 </figure>
 
 ### Geometrical exponents as a function of threshold and intermittency
 
 The first thing I'd like to consider is how the geometrical exponents vary as a function of the threshold used to binarize the field, as well as the strength of the intermittency of the field. Theoretically, for non-intermittent fBm fields, the value of the Reyni dimensions should not depend on either the threshold or the order of the dimension, but for intermittent FIF multifractals the value depends both on the threshold and dimension order.
 
-Beyond that, I am not aware of any explicit theoretical relationship between threshold, Reyni order, and the multifractal parameters $C_1$ and $\alpha$, although I believe one is likely to exist. One point that is important to keep in mind is that the scaling between Reyni dimension and order $q$ is distinct from the moment scaling of field values. Both represent moment scaling functions, but for moments computed for different things: either the count of thresholded set points or field values.
+I am not aware of any explicit theoretical relationship between threshold, Reyni order, and the multifractal parameters $C_1$ and $\alpha$, although I believe one is likely to exist. One point that is important to keep in mind is that the scaling between Reyni dimension and order $q$ is distinct from the moment scaling of field values. Both represent moment scaling functions, but for moments computed for different things: either the count of thresholded set points or field values.
 
 <figure>
 <iframe src="too-many-exponents-assets/plots/threshold_renyi_spectrum.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
-<figcaption>Rényi dimension $D_q$ at the mean threshold, plotted against intermittency. Each marker is one $(H, \alpha, C_1, q)$ combination; markers are colored by $q$, and the x-axis switches between $C_1$ and $K(2)$. The marker cloud at $C_1 = 0$ is the fBm cases, where $D_q$ is independent of $q$ (all colors stack onto the same $y$ at $D = 2 - H$). As intermittency grows, the cloud spreads vertically: higher $q$ pulls $D_q$ downward, lower $q$ pushes it upward, recovering the multifractal spectrum.</figcaption>
+<figcaption></figcaption>
 </figure>
 
 <figure>
@@ -369,9 +376,11 @@ $a = x_1 b c + x_2$
 
 $a = x_1 b + x_2$
 
-where $a$, $b$, and $c$ are arbitrary geometrical or statistical exponents. I chose these forms because they are some of the simplest combinations of three exponents that seem nontrivial and would recover several theoretical relationships that I'm aware of. For each unique combination of exponents $a, b$, and $c$, I performed an ordinary least squares fit to determine the constants $x_1$ and $x_2$, and ranked candidates by adjusted $R^2$ and a leave-one-out $R^2$. There are around 70 exponents in total, implying nearly 700,000 individual regressions. 
+where $a$, $b$, and $c$ are arbitrary geometrical or statistical exponents. I chose these forms because they are some of the simplest combinations of three exponents that seem nontrivial and would recover several theoretical relationships that I'm aware of. For each unique combination of exponents $a, b$, and $c$, I performed an ordinary least squares fit to determine the constants $x_1$ and $x_2$, and ranked candidates by $R^2$. There are around 70 exponents in total, implying nearly 700,000 individual regressions. 
 
-I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 700,000 individual combinations. This overall number of regressions is so large that 
+I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 700,000 individual combinations. All of this is on top of statistical, numerical, and discretization errors I discussed above. The reality is that I am overall quite skeptical about these results so any interpretation needs to have a high amount of caution.
+
+I've included a data explorer here that makes it much easier to browse the exponent relation landscape. The data explorer is divided into three datasets from which exponents are computed. The first is the full set of $4096^2$ fBm and FIF fields shown in the table above, and with 
 
 <details>
 <summary>The 66 computed and input exponents</summary>
@@ -429,9 +438,7 @@ To begin, let's filter the results by only considering the statistical exponents
 })();
 </script>
 
-A more substantive issue is that many of the exponents are already known to be theoretically equivalent, or nearly so, and will trivially fit each other. The cleanest example is that on fBm fields every Reyni dimension equals $2 - H$ regardless of $q$, so regressing one Reyni dimension on another (or on $H$) gives a spectacular fit that says nothing new. To filter these out, I group exponents into families — Reyni dimensions of the level set, Reyni dimensions of the exceedance set, individual fractal dimensions, size-distribution exponents, the Haar family, the spectrum, and the inputs $\{H, C_1, \alpha\}$ — and flag any candidate where the target and at least one predictor share a family. The flag is a heuristic, not a strict rule. Some within-family pairings really are interesting; relating the $q=0$ to the $q=4$ Reyni dimension of a multifractal level set, for example, is a real claim about the multifractal spectrum. But cross-family candidates are typically the more surprising ones, and they are what I'll focus on below.
 
-Finally, the regression search above can only find relationships that take one of the two assumed functional forms. To partially get around this, I ran a separate search for combinations of exponents that are near-constant across the parameter sweep. For every pair and triple of exponents, I computed each sign combination of their product and ratio — $a \cdot b$, $a / b$, $a \cdot b \cdot c$, $a \cdot b / c$, and so on — and ranked them by the coefficient of variation across cases. A near-zero CV means the combination is approximately independent of $H$, $C_1$, and $\alpha$, and is therefore a candidate invariant. As a sanity check, the analytic $K(q) = \frac{C_1}{\alpha - 1}(q^\alpha - q)$ surfaces this way through ratios involving $K(2)$, $K(3)$, $C_1$, and $\alpha$. Anything else that turns up is potentially something new.
 
 ## Appendix
 
