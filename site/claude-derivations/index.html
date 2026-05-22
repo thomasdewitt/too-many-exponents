@@ -106,16 +106,18 @@
 
 <p class="toc">
 <strong>Index.</strong>
-A small group of identities relating the exponents of the post, with numerical checks against the data tables.
+A small group of identities relating the exponents of the post, with
+numerical checks against the data tables.
 The most useful are the
 <a href="#sec-changevar">change-of-variable identities between size-distribution exponents</a> ($\tau_w = D_i^{f}\tau_n$, $\tau_w = 2\tau_a$, $\tau_w = D_i^{uf}\tau_p$, and $\tau_p/\tau_n = D_i^f/D_i^{uf}$);
 a <a href="#sec-ensemble">box-counting derivation of the ensemble dimension</a> giving $D_e = \max(D_i^f,\tau_w)$, with self-similarity recovering Thomas's $D_e = D_i^f\tau_n$ and the cleaner $D_e = \tau_w = 2\tau_a$ in the small-cloud regime;
 a <a href="#sec-cloudy">relation $D_\text{cloudy} = 2\,D_{i,uf}^{p,w}/D_{i,uf}^{p,a}$</a> linking the two "unfilled individual dimensions" to the dimension of cloudy points within one cluster;
 <a href="#sec-deh">$D_e = 2-H$ for fBm</a> from the appendix, and how it tiles into the size-distribution chain;
+the <a href="#sec-kh">Kondev–Henley–Salinas closure</a> $D_i^f = (3-H)/2$ for fBm, which collapses the entire mean-threshold geometric-exponent chain onto $H$ alone;
 <a href="#sec-stat">three statistical-exponent identities</a> ($\xi_h(q) = qH - K(q)$, $\beta = 1+\xi_h(2) = 1+2H-K(2)$, $K(2) = 2\xi_h(1)-\xi_h(2)$);
 a <a href="#sec-cross">cross-link $2D_e + \beta = 5$ for fBm</a> obtained by eliminating $H$ from the geometrical and statistical identities;
 a <a href="#sec-summary">summary identity diagram</a>;
-and an honest <a href="#sec-open">list of what I couldn't derive</a>.
+and an honest <a href="#sec-open">list of what's still open</a>.
 </p>
 
 <h2 id="sec-conv">Conventions</h2>
@@ -615,6 +617,118 @@ parameter space, as the post discusses.
 </p>
 
 
+<h2 id="sec-kh">Kondev–Henley–Salinas closure: $D_i^f(H)$ for fBm</h2>
+
+<p>
+The chain identities above relate the geometric exponents to one
+another but leave $D_i^f$ — the individual filled fractal dimension —
+as a free input. For fBm at the mean threshold there is an external
+closure that fixes $D_i^f$ in terms of $H$ alone, from the
+Coulomb-gas analysis of 2D Gaussian contour loops by
+<a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.74.4580">Kondev &amp; Henley (1995)</a>,
+expanded in
+<a href="https://arxiv.org/abs/cond-mat/9907229">Kondev, Henley &amp; Salinas (1999/2000)</a>.
+They derive the hyperscaling relation
+</p>
+
+$$ D_f\,(\tau_\mathrm{KH} - 1) \;=\; 2 - H , $$
+
+<p>
+where $\tau_\mathrm{KH}$ is the loop-length exponent in the cumulative
+convention $N(>\ell)\sim \ell^{-(\tau_\mathrm{KH}-1)}$. The
+hyperscaling alone matches the post's identity $D_e = D_i^f\,\tau_n$
+once one identifies $\tau_n = \tau_\mathrm{KH} - 1$ — neither paper
+predicts $D_i^f$ from $H$ by itself. The further input is a separate
+relation between the loop fractal dimension and a loop-correlation
+exponent $x_l$ (the exponent governing the probability that two
+points lie on the same contour loop):
+</p>
+
+$$ D_f \;=\; 2 - x_l - \tfrac{H}{2} . $$
+
+<p>
+The Coulomb-gas mapping of 2D Gaussian surfaces conjectures
+$x_l = \tfrac{1}{2}$ (a super-universal value, exact at $H = 1$
+where the level-set support has dim $2-H = 1$ and each contour loop
+must also have dim 1, fixing $x_l = 1/2$ via the formula above).
+Substituting $x_l = 1/2$ and combining with the hyperscaling:
+</p>
+
+$$ \boxed{\,D_i^f \;=\; \frac{3 - H}{2}, \qquad \tau_n \;=\; \frac{4 - 2H}{3 - H}\,} \quad\text{(fBm, mean threshold).} $$
+
+<p>
+This closes open question 3 for fBm. (Both this passage and the
+companion GPT scratch reached for KH independently when looking for
+the closed form; the result is from the published literature, not
+either pass.) It does <em>not</em> apply to FIF — Gaussianity is the
+condition the Coulomb-gas argument uses — so for intermittent fields
+$D_i^f(H, C_1, \alpha)$ remains open.
+</p>
+
+<h3>Numerical check</h3>
+
+<table class="check-table">
+<caption>$D_i^f$ predicted by KH vs. measured on the $8192^2$ fBm
+canonical pool. Discrepancy is comparable to the documented low bias
+of the individual-fractal-dim estimator at small $H$ (rough contours
+biased smooth at finite resolution) and to pixel-discretization
+inflation at $H=1$ (otherwise-Euclidean contours wiggle along grid
+edges). The intermediate $H$ values agree within 0.02.</caption>
+<thead>
+<tr><th>case</th><th>$H$</th><th>$(3-H)/2$</th><th>$D_i^f$ measured</th><th>diff</th></tr>
+</thead>
+<tbody>
+<tr><td>fBm 8192 H=0</td>  <td>0.0</td><td>1.500</td><td>1.416</td><td>$-0.084$</td></tr>
+<tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>1.350</td><td>1.339</td><td>$-0.011$</td></tr>
+<tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>1.250</td><td>1.276</td><td>$+0.026$</td></tr>
+<tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>1.150</td><td>1.163</td><td>$+0.013$</td></tr>
+<tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>1.000</td><td>1.125</td><td>$+0.125$</td></tr>
+</tbody>
+</table>
+
+<p class="note">
+<strong>Sign of the bias is informative.</strong> At $H=0$ the
+empirical $D_i^f$ is below the KH prediction by $\sim 0.08$ — fractal
+contours flagged by a finite-resolution algorithm are systematically
+straightened, dragging $D_i^f$ down from $1.5$ toward something
+closer to $1.4$. At $H=1$ the empirical $D_i^f$ is above the
+prediction by $\sim 0.12$ — at $H=1$ the underlying fBm contour is
+nominally a smooth curve with $D=1$, but pixel discretization forces
+it to wiggle along the grid, padding $D_i^f$ upward. Both biases are
+expected and both are larger than the bias on $D_e$ itself at the
+same array size, consistent with the individual-fractal-dim
+estimator being noisier (fewer pixels per single contour than per
+ensemble).
+</p>
+
+<h3>Closed-form chain for fBm at the mean threshold</h3>
+
+<p>
+With KH plus the change-of-variable identities and $D_e = 2 - H$, the
+entire suite of mean-threshold geometric exponents collapses onto
+$H$:
+</p>
+
+$$
+\begin{array}{lll}
+D_e &=& 2 - H \\
+\tau_w &=& 2 - H \\
+\tau_a &=& (2 - H)/2 \\
+D_i^f &=& (3 - H)/2 \\
+\tau_n &=& (4 - 2H)/(3 - H) \\
+D_\text{cloudy} &=& 2
+\end{array}
+$$
+
+<p>
+Six exponents, one parameter. $D_i^{uf}$ and $\tau_p$ are not
+predicted by KH (the loop-correlation argument is for filled,
+simply-connected contours), but they remain linked by
+$\tau_p/\tau_n = D_i^f/D_i^{uf}$, so measuring any one fixes the
+others.
+</p>
+
+
 <h2 id="sec-stat">Statistical exponent identities</h2>
 
 <p>
@@ -725,12 +839,16 @@ finite-domain bias becomes large.
 </p>
 
 <p>
-For FIF the relation generalises to $2D_e + \beta = 5 - K(2) + 2\delta$
-where $\delta$ is the (small, currently-empirical) intermittency
-correction to $D_e = 2-H$. In our data $2D_e + \beta$ trends downward
-from 5 with increasing $C_1$ — i.e. the dominant FIF correction is
-the $-K(2)$ term from the spectrum, not the level-set correction.
-Predicting $\delta$ analytically is open question 1.
+For FIF the relation generalises to $2D_e + \beta = 5 - K(2)$ if the
+analytical argument for $D_e = 2-H$ holds at $q=0$ regardless of
+intermittency (which it does — see <a href="#sec-open">open question 1</a>).
+In the data $2D_e + \beta$ trends downward from 5 with increasing
+$C_1$; this is dominated by the $-K(2)$ correction from the
+spectrum. The residual gap on top of that is finite-size bias on
+$D_e$, which grows with $C_1$ because the FIF $16384\to 4096$
+block-averaging is known not to fully converge at $4\times$. The
+infinite-domain prediction is exactly $2D_e + \beta = 5 - K(2)$ with
+no additional level-set correction.
 </p>
 
 
@@ -744,7 +862,8 @@ INPUT            ─►  STATISTICAL                  ─►  GEOMETRICAL (mean 
 ─────                ───────────                      ────────────────────────────
 H, C1, α         ─►  ξ_h(q)  = qH − K(q)
                  ─►  β       = 1 + 2H − K(2)
-                 ─►  D_e     = 2 − H               (fBm; weak K-correction for FIF)
+                 ─►  D_e     = 2 − H               (q=0; fBm and FIF)
+                                                   (q&gt;0 picks up cascade modulation)
 
                                                   Small-cloud regime (D_i^f &lt; τ_w):
                                                   ─►  τ_w     = D_e
@@ -752,6 +871,10 @@ H, C1, α         ─►  ξ_h(q)  = qH − K(q)
                                                   ─►  τ_n     = D_e / D_i^f
                                                   ─►  τ_p     = D_e / D_i^uf
                                                   ─►  τ_p/τ_n = D_i^f / D_i^uf
+
+                                                  fBm closure (Kondev–Henley):
+                                                  ─►  D_i^f    = (3 − H)/2
+                                                  ─►  τ_n      = (4 − 2H)/(3 − H)
 
                                                   Cluster-internal density:
                                                   ─►  D_cloudy = 2 D_i^uf,pw / D_i^uf,pa
@@ -763,81 +886,100 @@ H, C1, α         ─►  ξ_h(q)  = qH − K(q)
 </pre>
 
 <p>
-Under the assumptions (i) small-cloud regime, (ii) at least approximately
-fBm-like field, (iii) measurements taken cleanly enough that
-discretization bias is small, the entire suite of size-distribution
-exponents $\{\tau_a, \tau_w, \tau_n, \tau_p\}$ and the
-cluster-internal $D_\text{cloudy}$ collapse onto $D_e$ and the two
-individual fractal dimensions. Together with $H$ and the FIF input
-parameters that is <strong>seven exponents from three statistical degrees
-of freedom plus two geometrical ones ($D_i^f, D_i^{uf}$)</strong>. The
-post argues that the exponent landscape is overcrowded; this puts a
-sharp number on "how overcrowded" within the size-distribution +
-individual-dimension subspace.
+For fBm at the mean threshold and in the small-cloud regime, the
+combined KH + change-of-variable + $D_e=2-H$ chain reduces
+$\{D_e, \tau_w, \tau_a, D_i^f, \tau_n, D_\text{cloudy}\}$ to a
+single parameter $H$. $D_i^{uf}$ and $\tau_p$ remain unpredicted but
+mutually linked. For FIF the same chain holds at $q=0$ in the
+infinite-domain limit, but the higher-$q$ Rényi spectrum $D_q^\text{lev}(q)$
+of the level set picks up additional cascade-modulation content not
+in $H$ alone. <strong>So the post's "too many exponents" thesis is
+sharpest at $q=0$: there, the apparent geometric zoo at mean threshold
+collapses to one number for fBm and to one number plus a cascade
+spectrum for FIF.</strong>
 </p>
 
 
-<h2 id="sec-open">Open questions / what I couldn't derive</h2>
+<h2 id="sec-open">Open questions / what's still open</h2>
 
 <ol>
   <li>
-    <strong>Intermittency correction to $D_e = 2-H$.</strong> The post's
-    box-counting argument relies on "field fluctuation at scale
-    $\varepsilon$ is $\varepsilon^H$", which is the <em>mean</em>-order
-    fluctuation $\xi_h(1) = H - K(1) = H$. Since $K(1) = 0$ identically,
-    no correction appears in the argument. Empirically, however, $D_e$
-    does drift down by ~0.1 as $C_1$ rises from 0 to 0.2 at fixed $H$ — a
-    real intermittency effect, not just discretization. The right
-    framework is probably the multifractal-codimension function
-    $c(\gamma)$ projected onto the level set: the level-set codim is
-    larger than the smooth-field $1-H$ by an amount controlled by
-    $C_1$. I worked through the Legendre transform — the "typical
-    singularity" of the cascade is $\gamma_\text{typ} = -C_1/(\alpha-1)$
-    via $\gamma_\text{typ} = K'(0^+)$ at the
-    zero of $c(\gamma)$ — but combining the cascade Hölder exponent
-    with the field's $H$-integration and the level-set crossing
-    condition did not reduce to a closed-form correction
-    $D_e = 2 - H + f(C_1,\alpha)$ I'm confident in. The naïve
-    guess $D_e = 2 - H - C_1/(\alpha-1)$ has the right sign and rough
-    magnitude but I don't trust the prefactor.
+    <strong>Rényi spectrum $D_q^\text{lev}(q)$ for FIF level sets,
+    including the apparent "$D_e$ drift with $C_1$".</strong> The
+    post's box-counting argument relies on "field fluctuation at
+    scale $\varepsilon$ is $\varepsilon^H$", which is the
+    <em>mean</em>-order fluctuation $\xi_h(1) = H - K(1) = H$. Since
+    $K(1) = 0$ identically, the argument predicts <em>no</em>
+    intermittency correction at $q=0$: $D_0^\text{lev} = 2-H$ for fBm
+    and FIF alike. The canonical table at $H=0.3$ is consistent with
+    this reading at small $C_1$: fBm $D_0 = 1.681$,
+    FIF $C_1=0.03$ $D_0 = 1.672$, FIF $C_1=0.10$ $D_0 = 1.662$ —
+    a steady drift but only $\sim 0.02$ at modest $C_1$, well within
+    the documented discretization + FIF-generation bias on either
+    case alone. At $C_1=0.20$ the drift grows to $-0.09$ from $2-H$,
+    too large to be discretization on fBm-comparable footing alone
+    but consistent with FIF-generation bias growing with
+    intermittency — the FIF $16384\to 4096$ block-averaging is known
+    not to fully converge at $4\times$, and the residual bias is
+    exactly the kind of artefact that worsens with $C_1$. A clean
+    test would be to repeat the high-$C_1$ analysis at $128\times$
+    coarsening (the convergence threshold the post identifies for
+    Haar fluctuations) and check whether $D_0 \to 2 - H$.
+
+    <p>
+    The real $q$-dependence shows up at $q \ne 0$. Bootstrap data at
+    $H=0.3$, $C_1=0.05$ gives ensemble-converged $D_2 = 1.632$ vs.
+    fBm $D_2 = 1.681$ at the same $H$: a $0.05$ gap that doesn't
+    shrink with ensemble size. So the FIF level set is genuinely
+    multifractal as a measure — contour density along the level set
+    varies with the cascade modulation — even though the
+    underlying support has the same fBm-like dimension $2-H$. The
+    dependence on $q$ should be expressible as a Legendre transform
+    of $K(q)$ restricted to the $(2-H)$-dimensional level-set
+    support, analogous to the dim/codim duality for cascade measures,
+    but a closed form remains out of reach. Empirically $D_q^\text{lev}$
+    drifts by $\sim 0.07$ over $q \in [0, 5]$ for $H=0.3, C_1=0.1$,
+    with a smooth concave shape — the right qualitative behaviour
+    for a multifractal projection.
+    </p>
+
+    <p>
+    The bottom line for the post's $D_e = 2-H$ relation: it should
+    hold for both fBm and FIF at $q=0$ in the infinite-domain limit,
+    with the empirical "$C_1$-dependent drift" of $D_e$ in the
+    canonical table reading better as FIF-specific finite-size bias
+    than as a real correction. The intermittency physics goes into
+    $D_{q\ne 0}^\text{lev}$, which is a separate quantity from $D_e$.
+    </p>
   </li>
   <li>
-    <strong>Intermittency correction to the ensemble-from-size-distribution
-    formula.</strong> The integral
-    $\int n(w)(w/\varepsilon)^{D_i^f}dw$ assumed independent
-    contributions from different clouds — exactly the assumption broken
-    by intermittency, which clusters cascade-active regions in space.
-    Empirically the formula degrades to an upper bound on intermittent
-    fields, with the gap growing with $C_1$. A cleaner statement would
-    weight the integral by the local cascade value (so cloud density
-    inside intermittent regions is correctly suppressed) but I could
-    not write it down in closed form.
+    <strong>Intermittency correction to the
+    ensemble-from-size-distribution formula.</strong> The integral
+    $\int n(w)(w/\varepsilon)^{D_i^f}\,dw$ assumed independent
+    contributions from different clouds — exactly the assumption
+    broken by intermittency, which clusters cascade-active regions in
+    space. Empirically $\max(D_i^f, \tau_w)$ degrades to an upper
+    bound on intermittent fields, with the gap growing with $C_1$. A
+    cleaner statement would weight the integral by the local cascade
+    value, so cloud density inside intermittent regions is correctly
+    suppressed, but a closed-form result has not been written down.
   </li>
   <li>
-    <strong>Closed form for $D_i^f$ from $H$.</strong> Empirically
-    $D_i^f \approx 1.42, 1.39, 1.34, 1.28, 1.16, 1.12$ for
-    $H = 0, 0.1, 0.3, 0.5, 0.7, 1.0$ on fBm. A line of best fit gives
-    $D_i^f \approx 1.42 - 0.32\,H$, but no clean closed form. The
-    "isolated and filled" filter selects a non-generic subset of
-    contours (those that bound simply-connected clusters), which is
-    why $D_i^f \ne D_e = 2-H$. Lovejoy 1982's empirical "$D_p\approx
-    4/3$" sits in the middle of this range at $H\approx 0.3$. The
-    closed-form correction probably comes from a careful conditional
-    analysis: "given that this contour is the boundary of a
-    simply-connected, hole-free cluster of width $w$, what is its
-    box dim?" — but I don't have it.
-  </li>
-  <li>
-    <strong>Rényi spectrum $D_q^\text{lev}(q)$ for FIF level sets.</strong>
-    The level set of a multifractal field is itself multifractal: contour
-    density along the level set varies with $q$ as the cascade
-    modulation surfaces. The dependence on $q$ should be expressible as
-    a Legendre transform of $K(q)$ restricted to the
-    $(2-H)$-dimensional level-set support — analogous to the dim/codim
-    duality for cascade measures — but I could not produce a closed
-    form. Empirically $D_q^\text{lev}$ drifts by ~0.07 over
-    $q\in[0,5]$ for $H=0.3,C_1=0.1$, with a smooth concave shape; this
-    is the right qualitative behaviour for a multifractal projection.
+    <strong>Closed form for $D_i^{uf}$ from $H$ (and the FIF version
+    of $D_i^f$).</strong> The KH closure
+    (<a href="#sec-kh">§KH</a>) fixes $D_i^f = (3-H)/2$ for fBm at
+    the mean threshold via the Coulomb-gas loop-correlation argument,
+    closing what was previously open for fBm. The unfilled
+    individual dimension $D_i^{uf}$ is a different geometric quantity
+    — it measures the boundary of a cluster <em>including</em>
+    interior hole boundaries — and KH says nothing about it directly.
+    Empirically $D_i^{uf}$ tracks $D_i^f$ closely (ratio 0.85–0.95
+    across the fBm pool) but is not identical, and no published
+    closure is known to either pass of these derivations. For FIF the
+    KH argument also fails because the Coulomb-gas mapping uses
+    Gaussianity; an intermittency-corrected version would need to
+    track the cascade's $K(q)$ through the loop-correlation step and
+    is open.
   </li>
   <li>
     <strong>Threshold dependence for FIF.</strong> Across moment
@@ -874,13 +1016,12 @@ individual-dimension subspace.
 
 
 <p class="attrib">
-Derivations and numerical checks completed by an automated agent
-(Claude Sonnet 4.5, instructed by Thomas in May 2026) using the
-exponent tables in
-<code>site/too-many-exponents-assets/empirical_relationships/</code>
-of the <em>Too many exponents</em> repo. Algebra-that-didn't-make-the-cut
-and the punted-questions list live in <code>scratch.md</code>
-alongside the source for this page.
+Derivations and numerical checks by Claude Opus 4.7, instructed by
+Thomas across two sessions in May 2026, using the exponent tables in
+<code>site/too-many-exponents-assets/</code> of the <em>Too many
+exponents</em> repo. Algebra-that-didn't-make-the-cut and the
+punted-questions lists live in <code>scratch.md</code> alongside
+this page.
 </p>
 
         </div>

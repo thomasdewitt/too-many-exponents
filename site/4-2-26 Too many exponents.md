@@ -36,7 +36,9 @@ Now consider that you have some operation $S(l_1)$ which computes a certain stat
 
 $S(l_1) = f(l_1/l_2)S(l_2)$.
 
-All possible solutions to this equation have a power law form: $f(l_1/l_2) = (l_1/l_2)^\tau$ where the exponent $\tau$ is a constant whose value depends on your chosen statistic $S$. Thus, it is sufficient to restrict our view to only power-law functions and their exponents. For scale invariant fields, there is nothing else!
+To see what kind of function $f$ must be, set $l_2 = l$ and $l_1 = \lambda l$, so the condition reads $S(\lambda l) = f(\lambda) S(l)$ for every $l$ and every $\lambda$. Differentiating with respect to $\lambda$ at $\lambda = 1$ gives $l \, S'(l) = c \, S(l)$ for $c = f'(1)$, a constant independent of $l$. Integrating, $S(l) \propto l^c$ and $f(\lambda) = \lambda^c$.
+
+So all solutions have a power law form: $f(l_1/l_2) = (l_1/l_2)^\tau$ where the exponent $\tau$ is a constant whose value depends on your chosen statistic $S$. Thus, it is sufficient to restrict our view to only power-law functions and their exponents. For scale invariant fields, there is nothing else!
 
 ### Exponents in finite domains
 
