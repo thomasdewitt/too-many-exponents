@@ -57,7 +57,9 @@ RESULTS_DIR = "analysis-results/4096"
 FIGURES_DIR = "figures/empirical_relationships"
 TABLES_DIR = "site/too-many-exponents-assets/empirical_relationships"
 FIT_FRACTION = 0.25
-MIN_ROWS = 6  # minimum non-NaN rows for a regression to run
+MIN_ROWS = 6  # default: minimum non-NaN rows for a regression to run
+              # (override via --min-rows; e.g. the 8192-fBm dataset has 5 H
+              # values at canonical mode and needs MIN_ROWS=4 or 5.)
 
 RENYI_QS = np.round(np.arange(0, 5.25, 0.25), 2)
 SF_HAAR_QS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
@@ -195,11 +197,16 @@ def extract_exponents(ds):
     )
 
     # Size distributions: _x stored as log10(bin_mid); _good as raw counts.
-    # Slope is the count-density exponent in log-spaced bins.
+    # The raw OLS slope of log(N) vs log(s) is negative (counts decrease
+    # with object size). Negate so the stored value matches the literature
+    # convention N(s) ∝ s^(−τ) with τ > 0 — keeps the regression-explorer
+    # equations and key box visually consistent with the other (positive)
+    # dimension columns.
     for m in SIZE_DIST_METRICS:
-        out[f"size_dist_{m}"] = _slope_curve(
+        slope = _slope_curve(
             ds, f"size_dist_{m}_x", f"size_dist_{m}_good", True, False,
         )
+        out[f"size_dist_{m}"] = -slope if np.isfinite(slope) else slope
 
     return out
 
@@ -245,7 +252,7 @@ def _is_geom(col):
     return any(col.startswith(p) for p in GEOM_PREFIXES)
 
 
-def build_table(threshold_mode):
+def build_table(threshold_mode, results_dir=None):
     """Build the wide exponent table.
 
     threshold_mode:
@@ -253,8 +260,13 @@ def build_table(threshold_mode):
         "pooled"    — canonical rows + one row per _mt_* file. Continuous-
                       field columns (H, C1, α, K(q), β, ξ_h(q)) are copied
                       from the canonical row to each threshold variant.
+    results_dir:
+        Override of the module-level :data:`RESULTS_DIR`. Lets the caller
+        target ``analysis-results/8192/`` (or any other ensemble) without
+        editing the module config.
     """
-    files = sorted(glob.glob(os.path.join(RESULTS_DIR, "*.nc")))
+    rd = results_dir if results_dir is not None else RESULTS_DIR
+    files = sorted(glob.glob(os.path.join(rd, "*.nc")))
     canon_files = [f for f in files if "_mt_" not in os.path.basename(f)]
     mt_files = [f for f in files if "_mt_" in os.path.basename(f)]
 
@@ -302,7 +314,7 @@ def build_table(threshold_mode):
 Q_POOLED_GRID = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
 
 
-def build_q_pooled_table(threshold_mode, q_grid=Q_POOLED_GRID):
+def build_q_pooled_table(threshold_mode, q_grid=Q_POOLED_GRID, results_dir=None):
     """Long table: one row per (case[, threshold], q) tuple.
 
     The four q-indexed quantities (ξ_h, D_sandbox, D_sandbox_excd, K) collapse
@@ -310,7 +322,7 @@ def build_q_pooled_table(threshold_mode, q_grid=Q_POOLED_GRID):
     quantities (H, C1, α, β, individual frac dims, etc.) are repeated across
     q-rows for the same case.
     """
-    wide = build_table(threshold_mode)
+    wide = build_table(threshold_mode, results_dir=results_dir)
     # Identify which columns to copy as-is vs which to swap for the q-indexed
     # value at the row's q.
     drop_prefixes = ("K_q", "xi_h_q", "D_sandbox_q", "D_sandbox_excd_q")
@@ -800,20 +812,44 @@ def main():
                    help="Number of top candidates to plot per category.")
     p.add_argument("--no-plots", action="store_true",
                    help="Skip plotting; only emit CSVs.")
+    p.add_argument("--results-dir", default=None,
+                   help="Override RESULTS_DIR. Use e.g. "
+                        "analysis-results/8192 for the large-fBm pool.")
+    p.add_argument("--tag-prefix", default=None,
+                   help="Prefix prepended to the output tag, e.g. 'fbm_8192' "
+                        "produces 'fbm_8192_canonical' and "
+                        "'fbm_8192_canonical_qpooled'. If omitted, the legacy "
+                        "tag (canonical / canonical_qpooled / pooled / "
+                        "pooled_qpooled) is used.")
+    p.add_argument("--min-rows", type=int, default=MIN_ROWS,
+                   help=f"Minimum non-NaN rows for a regression to run "
+                        f"(default {MIN_ROWS}). Lower this for small "
+                        f"datasets such as 8192-fBm at canonical mode "
+                        f"(5–7 rows).")
     args = p.parse_args()
 
-    tag = f"{args.threshold_mode}"
+    # Make MIN_ROWS reflect the CLI argument for the duration of this run.
+    # _design_features and search() read the module global directly.
+    globals()["MIN_ROWS"] = args.min_rows
+
+    if args.tag_prefix:
+        tag = f"{args.tag_prefix}_{args.threshold_mode}"
+    else:
+        tag = f"{args.threshold_mode}"
     if args.q_mode == "pooled":
         tag += "_qpooled"
 
     print(f"Building exponent table "
-          f"(threshold_mode={args.threshold_mode}, q_mode={args.q_mode})...",
+          f"(threshold_mode={args.threshold_mode}, q_mode={args.q_mode}, "
+          f"results_dir={args.results_dir or RESULTS_DIR})...",
           flush=True)
     if args.q_mode == "pooled":
-        df = build_q_pooled_table(args.threshold_mode)
+        df = build_q_pooled_table(args.threshold_mode,
+                                  results_dir=args.results_dir)
         id_cols = ("case", "threshold_tag", "q")
     else:
-        df = build_table(args.threshold_mode)
+        df = build_table(args.threshold_mode,
+                         results_dir=args.results_dir)
         id_cols = ("case", "threshold_tag")
 
     exponent_cols = [c for c in df.columns if c not in id_cols]

@@ -436,16 +436,41 @@ const SLOTS = [
 ];
 
 // ───────── main ─────────
+// ───────── datasets ─────────
+// Each entry maps a UI label to a file-stem suffix used to compose
+// `regressions_<stem>.bin/json` and `exponents_<stem>.bin/json`. The
+// stems must match the `--tag-prefix` / `--threshold-mode` combos used
+// when scripts/empirical_relationships.py is run.
+const DATASETS = [
+  { id: 'pooled',              label: '4096, three thresholds' },
+  { id: 'canonical',           label: '4096, mean threshold' },
+  // Will switch to 'fbm_8192_pooled' once compute_exponents.py finishes
+  // populating _mt_p20/_mt_p80 for H=0.1 and H=0.9 (in-flight).
+  { id: 'fbm_8192_canonical',  label: '8192 fBm, mean (placeholder)' },
+];
+const DEFAULT_DATASET = 'pooled';
+
 (async function init() {
   const wrap = document.getElementById('wrap');
   const statusEl = document.getElementById('status');
+
+  // URL param ?dataset=<id> lets the post link to a specific view; the
+  // chip row below also drives this directly.
+  const _qp = new URLSearchParams(location.search);
+  const requestedDataset = _qp.get('dataset');
+  let activeDataset = DATASETS.some(d => d.id === requestedDataset)
+    ? requestedDataset : DEFAULT_DATASET;
+
   let key, regressions, exponents;
-  try {
-    [key, regressions, exponents] = await Promise.all([
-      fetch('exponent_key.json').then(r => r.json()),
-      loadTable('regressions_canonical'),
-      loadTable('exponents_canonical'),
+  async function loadDataset(id) {
+    return Promise.all([
+      loadTable(`regressions_${id}`),
+      loadTable(`exponents_${id}`),
     ]);
+  }
+  try {
+    key = await fetch('exponent_key.json').then(r => r.json());
+    [regressions, exponents] = await loadDataset(activeDataset);
   } catch (e) {
     statusEl.innerHTML = `<div class="error">Failed to load data: ${e}</div>`;
     return;
@@ -481,6 +506,10 @@ const SLOTS = [
 
   // ───── build UI skeleton
   wrap.innerHTML = `
+    <div class="row">
+      <span class="label">dataset</span>
+      <div id="dataset-btns" style="display:flex;gap:1.1rem;align-items:baseline;flex-wrap:wrap"></div>
+    </div>
     <div class="row">
       <span class="label">form</span>
       <div class="form-btn-group" id="form-btns">
@@ -527,6 +556,49 @@ const SLOTS = [
     </div>
     <div class="keybox" id="keybox"></div>
   `;
+
+  // ───── populate dataset buttons (single-select, h-btn style)
+  const datasetBtnsEl = document.getElementById('dataset-btns');
+  function renderDatasetButtons() {
+    datasetBtnsEl.innerHTML = '';
+    for (const d of DATASETS) {
+      const b = document.createElement('button');
+      b.className = 'h-btn' + (d.id === activeDataset ? ' active' : '');
+      b.dataset.dataset = d.id;
+      b.textContent = d.label;
+      b.addEventListener('click', () => switchDataset(d.id));
+      datasetBtnsEl.appendChild(b);
+    }
+  }
+  renderDatasetButtons();
+
+  async function switchDataset(newId) {
+    if (newId === activeDataset) return;
+    let newReg, newExp;
+    try {
+      [newReg, newExp] = await loadDataset(newId);
+    } catch (e) {
+      // Transient banner above the dataset row; clears on the next
+      // successful switch.
+      const existing = wrap.querySelector('.dataset-error');
+      if (existing) existing.remove();
+      const banner = document.createElement('div');
+      banner.className = 'error dataset-error';
+      banner.textContent = `Failed to load "${newId}": ${e}. Was ` +
+        `empirical_relationships.py run with --tag-prefix matching the ` +
+        `dataset id?`;
+      wrap.insertBefore(banner, wrap.firstChild);
+      return;
+    }
+    const stale = wrap.querySelector('.dataset-error');
+    if (stale) stale.remove();
+    regressions = newReg;
+    exponents = newExp;
+    activeDataset = newId;
+    state.selectedIdx = 0;
+    renderDatasetButtons();
+    rerender();
+  }
 
   // ───── populate form buttons (default: all 3 active)
   for (const btn of document.querySelectorAll('#form-btns .form-btn')) {

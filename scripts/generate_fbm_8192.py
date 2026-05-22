@@ -13,9 +13,12 @@ scaleinvariance.set_numerical_precision('float64')
 grid_size = (8192, 8192)
 n_realizations = 32
 
-# fBm only: C1=0, alpha irrelevant
-H_values = [0, 0.3, 0.5, 0.7, 1]
-#H_values = [0.3]
+# fBm only: C1=0, alpha irrelevant.
+# H=0.1 and H=0.9 added 2026-05-21 to extend the regression-explorer
+# "8192 fBm, H sweep" dataset beyond the original 5 H values (0, 0.3,
+# 0.5, 0.7, 1). The skip-if-exists block below means the originals
+# aren't regenerated.
+H_values = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1]
 
 os.makedirs("output/8192", exist_ok=True)
 
