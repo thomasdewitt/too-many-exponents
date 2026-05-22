@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derivation notes for too many exponents</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["\\(", "\\)"], ["$", "$"]] },
+  svg: { fontCache: "global" }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f7f1e7;
+    --paper: #fffaf0;
+    --ink: #261f17;
+    --muted: #6f6254;
+    --rule: #d8cab7;
+    --accent: #9c3f24;
+    --accent-soft: #f0dfd5;
+    --code: #efe5d3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 18px;
+    line-height: 1.55;
+  }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 44px 22px 72px;
+  }
+  article {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 34px 42px 46px;
+  }
+  h1, h2, h3 {
+    line-height: 1.15;
+    margin: 0;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    margin-bottom: 0.35rem;
+  }
+  h2 {
+    font-size: 1.55rem;
+    padding-top: 2.2rem;
+    margin-top: 2.2rem;
+    border-top: 1px solid var(--rule);
+  }
+  h3 {
+    font-size: 1.1rem;
+    margin-top: 1.7rem;
+  }
+  p { margin: 1rem 0; }
+  a { color: var(--accent); text-decoration-thickness: 0.08em; }
+  .dek {
+    color: var(--muted);
+    font-size: 1.02rem;
+    margin-bottom: 1.6rem;
+  }
+  .index {
+    border: 1px solid var(--rule);
+    background: #fbf3e6;
+    padding: 1rem 1.1rem;
+    margin: 1.3rem 0 1.8rem;
+  }
+  .assumptions {
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 0.8rem 1rem;
+    margin: 1.3rem 0;
+  }
+  .equation {
+    overflow-x: auto;
+    padding: 0.15rem 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2rem 0;
+    font-size: 0.92rem;
+  }
+  th, td {
+    border-bottom: 1px solid var(--rule);
+    padding: 0.45rem 0.45rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    font-weight: 600;
+    color: #3b3025;
+    background: #f5ead9;
+  }
+  code {
+    background: var(--code);
+    border-radius: 3px;
+    padding: 0.08rem 0.25rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+  }
+  ul { padding-left: 1.35rem; }
+  li { margin: 0.45rem 0; }
+  .note {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  @media (max-width: 700px) {
+    main { padding: 0; }
+    article {
+      border-left: 0;
+      border-right: 0;
+      padding: 26px 18px 40px;
+    }
+    body { font-size: 16px; }
+    table { font-size: 0.82rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+<article>
+<h1>Derivation notes for <em>Too many exponents</em></h1>
+<p class="dek">A short set of relationships among ensemble dimensions, individual dimensions, size distributions, Hurst exponents, and intermittency parameters. The numerical checks use only the compact exponent tables, not the raw fields.</p>
+
+<p class="index"><strong>Index.</strong> This note derives <a href="#component-size">a general component-size identity</a>, specializes it to <a href="#nested-product">nested and summed perimeter distributions</a>, gives <a href="#metric-dictionary">a dictionary for width, area, and perimeter size exponents</a>, explains <a href="#individual-forest">why filled and unfilled individual dimensions split apart</a>, gives <a href="#hurst-corollaries">Hurst-exponent corollaries for fBm level sets</a>, adds <a href="#gaussian-loop-closure">a Gaussian contour-loop closure for the individual-exponent forest</a>, derives <a href="#spectrum-intermittency">the intermittency correction relating spectra to \(H\)</a>, and reports <a href="#sanity-checks">numerical sanity checks</a>. It ends with <a href="#open-questions">open questions and things I could not derive</a>.</p>
+
+<div class="assumptions">
+<p><strong>Conventions.</strong> I write size distributions in the differential form \(n_s(s)\,ds \propto s^{-1-\tau_s}\,ds\), matching the convention in the post. The ensemble dimension \(D_e\) below is a box/Minkowski dimension of the union of level-set boundaries unless otherwise stated. The derivation is not a general statement about every Renyi order \(q\); it is a cover-count argument.</p>
+</div>
+
+<h2 id="component-size">1. A General Component-Size Identity</h2>
+
+<p>Suppose a level set is the union of many connected boundary components. Let \(\ell\) be a characteristic linear size of one component, such as its bounding-box width. Assume three asymptotic power laws over the same scaling range:</p>
+
+<div class="equation">\[
+s \asymp \ell^\chi,\qquad
+n_s(s)\,ds \asymp s^{-1-\tau_s}\,ds,\qquad
+N_i(\epsilon\mid \ell) \asymp \left(\frac{\ell}{\epsilon}\right)^{D_i}.
+\]</div>
+
+<p>Here \(s\) is any size variable, \(\chi\) is the exponent relating that size variable to linear size, \(n_s\) is the size density, and \(N_i(\epsilon\mid\ell)\) is the number of \(\epsilon\)-boxes needed to cover one component of size \(\ell\).</p>
+
+<p>First convert the size distribution to a linear-size distribution. Since \(s \asymp \ell^\chi\),</p>
+
+<div class="equation">\[
+n_\ell(\ell)\,d\ell
+= n_s(s)\,ds
+\asymp \ell^{-\chi(1+\tau_s)}\ell^{\chi-1}\,d\ell
+= \ell^{-1-\chi\tau_s}\,d\ell.
+\]</div>
+
+<p>Define \(\tau_\ell=\chi\tau_s\). The ensemble cover count at resolution \(\epsilon\) is then, up to multiplicative constants,</p>
+
+<div class="equation">\[
+N_e(\epsilon)
+\asymp
+\int_\epsilon^L n_\ell(\ell)
+\left(\frac{\ell}{\epsilon}\right)^{D_i}d\ell
+=
+\epsilon^{-D_i}\int_\epsilon^L
+\ell^{D_i-1-\tau_\ell}\,d\ell .
+\]</div>
+
+<p>The lower limit is \(\epsilon\) because components much smaller than the box size do not contribute their internal fractal structure at that resolution. The integral has two regimes:</p>
+
+<div class="equation">\[
+D_e =
+\begin{cases}
+D_i, & \tau_\ell \le D_i,\\
+\tau_\ell, & \tau_\ell > D_i.
+\end{cases}
+\]</div>
+
+<p>Equivalently,</p>
+
+<div class="equation">\[
+\boxed{D_e=\max(D_i,\chi\tau_s).}
+\]</div>
+
+<p>The equality case \(\tau_\ell=D_i\) adds a logarithmic factor \(N_e(\epsilon)\asymp \epsilon^{-D_i}\log(L/\epsilon)\), which does not change the box dimension.</p>
+
+<h2 id="nested-product">2. Nested and Summed Perimeter Products</h2>
+
+<p>The proposed relationship \(D_e=\tau_{\mathrm{nested}}D_i\) is the small-component-dominated branch of the general identity.</p>
+
+<p>For a nested perimeter, each boundary contour is treated as its own object. If an individual contour has dimension \(D_{i,f}\), then its measured perimeter at fixed pixel resolution scales as</p>
+
+<div class="equation">\[
+p_n \asymp \ell^{D_{i,f}}.
+\]</div>
+
+<p>Thus \(\chi=D_{i,f}\), and the general identity gives</p>
+
+<div class="equation">\[
+\boxed{D_e=\max\!\left(D_{i,f},\,D_{i,f}\tau_{\mathrm{nested}}\right).}
+\]</div>
+
+<p>Therefore</p>
+
+<div class="equation">\[
+\boxed{D_e=D_{i,f}\tau_{\mathrm{nested}}\quad\text{when}\quad \tau_{\mathrm{nested}}>1.}
+\]</div>
+
+<p>When \(\tau_{\mathrm{nested}}<1\), the simple product underestimates the ensemble dimension because the ensemble cover count is dominated by the largest components rather than by the proliferation of small components. Then \(D_e=D_{i,f}\). At \(\tau_{\mathrm{nested}}=1\), the product is dimensionally correct but carries the logarithmic correction above.</p>
+
+<p>The same algebra applies to summed perimeter if the individual object is the unfilled multi-contour cloud boundary and \(p_s\asymp \ell^{D_{i,uf}}\):</p>
+
+<div class="equation">\[
+\boxed{D_e=\max\!\left(D_{i,uf},\,D_{i,uf}\tau_{\mathrm{perim}}\right).}
+\]</div>
+
+<p>This summed-perimeter version is less clean conceptually because a single "individual" object may contain many nested contours, but the scaling argument is the same.</p>
+
+<h2 id="metric-dictionary">3. Size-Metric Dictionary</h2>
+
+<p>The identity \(D_e=\max(D_i,\chi\tau_s)\) turns every size distribution into a statement about the same linear-size exponent. In the small-component-dominated regime, all of the products \(\chi\tau_s\) estimate \(D_e\).</p>
+
+<table>
+<thead>
+<tr>
+<th>Size variable</th>
+<th>Scaling with \(\ell\)</th>
+<th>Ensemble relation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bounding-box width \(w\)</td>
+<td>\(w\asymp\ell\)</td>
+<td>\(D_e=\max(D_i,\tau_{\mathrm{width}})\)</td>
+</tr>
+<tr>
+<td>Filled area \(a_f\)</td>
+<td>\(a_f\asymp\ell^2\)</td>
+<td>\(D_e=\max(D_i,2\tau_{a_f})\)</td>
+</tr>
+<tr>
+<td>Unfilled area \(a\)</td>
+<td>\(a\asymp\ell^{D_m}\)</td>
+<td>\(D_e=\max(D_i,D_m\tau_{\mathrm{area}})\)</td>
+</tr>
+<tr>
+<td>Nested perimeter \(p_n\)</td>
+<td>\(p_n\asymp\ell^{D_{i,f}}\)</td>
+<td>\(D_e=\max(D_{i,f},D_{i,f}\tau_{\mathrm{nested}})\)</td>
+</tr>
+<tr>
+<td>Summed perimeter \(p_s\)</td>
+<td>\(p_s\asymp\ell^{D_{i,uf}}\)</td>
+<td>\(D_e=\max(D_{i,uf},D_{i,uf}\tau_{\mathrm{perim}})\)</td>
+</tr>
+</tbody>
+</table>
+
+<p>The useful collapsed form, when small components dominate, is</p>
+
+<div class="equation">\[
+\boxed{
+\tau_{\mathrm{width}}
+=2\tau_{a_f}
+=D_m\tau_{\mathrm{area}}
+=D_{i,f}\tau_{\mathrm{nested}}
+=D_{i,uf}\tau_{\mathrm{perim}}
+=D_e.}
+\]</div>
+
+<p>The \(D_m\) term is the important caveat for ordinary cloud area. If holes and lacunarity make the unfilled cloud mass scale as \(a\asymp\ell^{D_m}\) with \(D_m\ne2\), then \(2\tau_{\mathrm{area}}\) is not the right prediction. It is only the right prediction for filled areas or for genuinely compact objects.</p>
+
+<h2 id="individual-forest">4. Why the Individual Exponents Split Apart</h2>
+
+<p>The filled perimeter-area and perimeter-width dimensions agree for a simple reason. For a filled cloud, the filled area is Euclidean at the scale of the bounding box:</p>
+
+<div class="equation">\[
+a_f\asymp w^2,\qquad p_f\asymp w^{D_{i,f}}.
+\]</div>
+
+<p>Therefore</p>
+
+<div class="equation">\[
+p_f\asymp a_f^{D_{i,f}/2}.
+\]</div>
+
+<p>So an estimator that either regresses \(p_f\) against \(w\), or regresses \(p_f\) against \(a_f\) and doubles the slope, is estimating the same boundary dimension.</p>
+
+<p>For unfilled area, write</p>
+
+<div class="equation">\[
+a\asymp w^{D_m},\qquad p_s\asymp w^{D_p}.
+\]</div>
+
+<p>If one reports a perimeter-area "dimension" \(D_{p,a}\) through</p>
+
+<div class="equation">\[
+p_s\asymp a^{D_{p,a}/2},
+\]</div>
+
+<p>then substitution gives</p>
+
+<div class="equation">\[
+\boxed{D_{p,a}=\frac{2D_p}{D_m}.}
+\]</div>
+
+<p>This equals the boundary dimension \(D_p\) only if \(D_m=2\). Otherwise it mixes boundary geometry with the mass geometry of the unfilled cloud. That is the algebraic reason the unfilled perimeter-area exponent is a real scaling exponent but not a clean boundary fractal dimension.</p>
+
+<h2 id="hurst-corollaries">5. Hurst Corollaries for fBm</h2>
+
+<p>For fBm level sets in two spatial dimensions, take the usual monofractal result, also stated explicitly by <a href="https://www.jstage.jst.go.jp/article/jpsj1946/60/7/60_7_2109/_article/-char/ja/">Matsushita, Ouchi, and Honda</a>,</p>
+
+<div class="equation">\[
+D_e=2-H.
+\]</div>
+
+<p>Combining this with the component-size identity gives, in the small-component-dominated regime,</p>
+
+<div class="equation">\[
+\boxed{\tau_{\mathrm{width}}=2-H,}
+\]</div>
+
+<div class="equation">\[
+\boxed{\tau_{a_f}=\frac{2-H}{2},}
+\]</div>
+
+<div class="equation">\[
+\boxed{\tau_{\mathrm{nested}}=\frac{2-H}{D_{i,f}},\qquad
+\tau_{\mathrm{perim}}=\frac{2-H}{D_{i,uf}}.}
+\]</div>
+
+<p>The important point is that \(D_e=2-H\) does not, by itself, determine the individual contour dimension or the perimeter-size exponent. It determines their product. To turn \(\tau_{\mathrm{nested}}=(2-H)/D_{i,f}\) into a formula involving only \(H\), one needs an independent theory for \(D_{i,f}(H)\). If such a theory is supplied externally, it can be inserted here; it is not supplied by the ensemble-dimension argument alone.</p>
+
+<p>Near \(H=1\), the max form matters. In that limit \(2-H\) approaches 1, individual contours approach ordinary smooth curves, and the size-distribution exponent can fall below the small-component-dominated branch. Then the product \(D_i\tau_{\mathrm{nested}}\) is no longer the ensemble dimension; the max formula is the safer statement.</p>
+
+<h2 id="gaussian-loop-closure">6. Gaussian Contour-Loop Closure</h2>
+
+<p>The previous section leaves \(D_{i,f}\) undetermined. For Gaussian self-affine surfaces, there is a useful external closure from the contour-loop literature. <a href="https://arxiv.org/abs/cond-mat/9907229">Kondev, Henley, and Salinas</a> derive the hyperscaling relation</p>
+
+<div class="equation">\[
+D_f(\tau_{\mathrm{KH}}-1)=2-H,
+\]</div>
+
+<p>where \(D_f\) is the fractal dimension of an individual contour loop and \(\tau_{\mathrm{KH}}\) is their loop-length distribution exponent. With their loop-correlation conjecture \(x_l=1/2\), they obtain</p>
+
+<div class="equation">\[
+D_f=\frac{3-H}{2},\qquad
+\tau_{\mathrm{KH}}-1=\frac{4-2H}{3-H}.
+\]</div>
+
+<p>There is an exponent-convention conversion here. Their loop-length number density is usually written as \(\tilde P(s)\propto s^{-\tau_{\mathrm{KH}}}\). The convention in this post is \(n_s(s)\propto s^{-1-\tau_s}\). Therefore the post's nested-perimeter exponent is</p>
+
+<div class="equation">\[
+\tau_{\mathrm{nested}}=\tau_{\mathrm{KH}}-1.
+\]</div>
+
+<p>Under this Gaussian contour-loop closure, the fBm forest becomes</p>
+
+<div class="equation">\[
+\boxed{D_{i,f}=\frac{3-H}{2},}
+\]</div>
+
+<div class="equation">\[
+\boxed{\tau_{\mathrm{nested}}=\frac{4-2H}{3-H},}
+\]</div>
+
+<div class="equation">\[
+\boxed{\tau_{\mathrm{width}}=2-H,\qquad
+\tau_{a_f}=1-\frac{H}{2}.}
+\]</div>
+
+<p>These identities are mutually consistent because</p>
+
+<div class="equation">\[
+\frac{3-H}{2}\cdot \frac{4-2H}{3-H}=2-H.
+\]</div>
+
+<p>This is the cleanest closure I see for the individual exponents, but it should not be read as a derivation for the intermittent FIF fields. It assumes the Gaussian self-affine contour-loop scaling theory and the \(x_l=1/2\) loop-correlation closure. Kondev et al. note that this value is exact at \(H=0\) and \(H=1\), and numerically supported between them, but not proven by the component-size argument above.</p>
+
+<h3>Convention Conversions</h3>
+
+<p>The same off-by-one issue appears in other measured distributions. If</p>
+
+<div class="equation">\[
+n_s(s)\propto s^{-1-\tau_s},
+\]</div>
+
+<p>then the cumulative count and rank-size law scale as</p>
+
+<div class="equation">\[
+N(>s)\propto s^{-\tau_s},\qquad
+s_{\mathrm{rank}}\propto \mathrm{rank}^{-1/\tau_s}.
+\]</div>
+
+<p>Thus a literature exponent written for a differential density \(n(s)\propto s^{-\gamma}\) converts as \(\tau_s=\gamma-1\), while a cumulative-count exponent is already \(\tau_s\).</p>
+
+<h2 id="spectrum-intermittency">7. Spectrum, \(H\), and Intermittency</h2>
+
+<p>There is one clean intermittency correction that can be derived without touching threshold geometry. It relates the spectrum to the Hurst exponent.</p>
+
+<p>For a one-dimensional or shell-integrated spectrum \(E(k)\propto k^{-\beta}\), the second-order increment statistic satisfies</p>
+
+<div class="equation">\[
+S_2(r)=\left\langle |\Delta f(r)|^2\right\rangle
+=2\int_0^\infty (1-\cos kr)E(k)\,dk.
+\]</div>
+
+<p>Substitute \(E(k)=Ak^{-\beta}\) and change variables \(u=kr\):</p>
+
+<div class="equation">\[
+S_2(r)\propto r^{\beta-1}
+\int_0^\infty(1-\cos u)u^{-\beta}\,du.
+\]</div>
+
+<p>Within the range where the inertial-range integral is finite after the usual cutoffs, \(\xi_2=\beta-1\), so</p>
+
+<div class="equation">\[
+\boxed{\beta=1+\xi_2.}
+\]</div>
+
+<p>For the FIF moment-scaling convention in the post,</p>
+
+<div class="equation">\[
+\xi_q=qH-K(q),\qquad
+K(q)=\frac{C_1}{\alpha-1}(q^\alpha-q).
+\]</div>
+
+<p>Therefore, for the shell-integrated exponent used in the compact tables,</p>
+
+<div class="equation">\[
+\boxed{\beta=1+2H-K(2),}
+\]</div>
+
+<p class="note">If \(\beta\) is instead defined for the two-dimensional spectral density before shell integration, the exponent convention shifts by one. The \(\beta\) in the provided tables behaves as the one-dimensional or shell-integrated exponent used here.</p>
+
+<p>More generally, in \(d\) horizontal dimensions, if the raw isotropic spectral density is \(P_d(k)\propto k^{-\beta_d}\), then the shell-integrated spectrum is \(E(k)\propto k^{d-1}P_d(k)\). Thus \(\beta_{\mathrm{shell}}=\beta_d-(d-1)\), and</p>
+
+<div class="equation">\[
+\boxed{\beta_d=d+\xi_2=d+2H-K(2).}
+\]</div>
+
+<p>For a two-dimensional field this gives \(\beta_2=2+2H-K(2)\) for the raw spectral density, but \(\beta_{\mathrm{shell}}=1+2H-K(2)\) for the shell-integrated spectrum.</p>
+
+<p>and the corrected estimate of \(H\) from the spectral slope is</p>
+
+<div class="equation">\[
+\boxed{H=\frac{\beta-1+K(2)}{2}.}
+\]</div>
+
+<p>If one ignores intermittency and uses \(H_{\mathrm{app}}=(\beta-1)/2\), then</p>
+
+<div class="equation">\[
+H_{\mathrm{app}}=H-\frac{K(2)}{2}.
+\]</div>
+
+<p>That is a genuine intermittency correction, but only for translating between \(\beta\) and \(H\). It is not, by itself, a derived intermittency correction for \(D_e=2-H\). If some separate argument justified keeping \(D_e=2-H\) for an intermittent thresholded field, then the spectral form would be</p>
+
+<div class="equation">\[
+D_e=2-H=\frac{5-\beta-K(2)}{2}.
+\]</div>
+
+<p>Without that separate geometric argument, this last equation should be read only as a conditional closure. The thresholded geometry can depend on threshold, exceedance fraction, connectivity, and the multifractal distribution of singularities, none of which is fixed by the spectrum alone.</p>
+
+<h2 id="sanity-checks">8. Numerical Sanity Checks</h2>
+
+<p>I checked the relationships using the compact tables in <code>site/too-many-exponents-assets/empirical_relationships</code>. The reproducibility script is <code>site/gpt-derivations/check_relationships.py</code>. It reads the <code>exponents_*.json</code> manifests and <code>exponents_*.bin</code> column arrays only.</p>
+
+<p>For the \(8192^2\) fBm canonical table, using \(D^{\mathrm{lev}}_{2,s}\) as the numerically stable ensemble-dimension estimate, the nested-perimeter prediction is close except near the endpoint where the max correction matters:</p>
+
+<table>
+<thead>
+<tr>
+<th>\(H\)</th>
+<th>\(D^{\mathrm{lev}}_{2,s}\)</th>
+<th>\(D_{i,f}^{p,w}\)</th>
+<th>\(\tau_{\mathrm{nested}}\)</th>
+<th>\(\max(D_i,D_i\tau_n)\)</th>
+<th>\(\max(D_{uf},\tau_w)\)</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>0.0</td><td>1.920</td><td>1.416</td><td>1.358</td><td>1.922</td><td>1.920</td></tr>
+<tr><td>0.3</td><td>1.686</td><td>1.339</td><td>1.294</td><td>1.734</td><td>1.743</td></tr>
+<tr><td>0.5</td><td>1.500</td><td>1.276</td><td>1.186</td><td>1.514</td><td>1.519</td></tr>
+<tr><td>0.7</td><td>1.323</td><td>1.163</td><td>1.049</td><td>1.220</td><td>1.243</td></tr>
+<tr><td>1.0</td><td>1.102</td><td>1.125</td><td>0.863</td><td>1.125</td><td>1.138</td></tr>
+</tbody>
+</table>
+
+<p>Aggregate errors are small enough to be useful as sanity checks, but not small enough to treat the empirical tables as proof. For the \(8192^2\) fBm canonical table, the mean absolute error against \(D^{\mathrm{lev}}_{2,s}\) was 0.038 for \(\max(D_{i,f},D_{i,f}\tau_{\mathrm{nested}})\), 0.050 for \(\max(D_{i,uf},D_{i,uf}\tau_{\mathrm{perim}})\), and 0.038 for \(\max(D_{i,uf},\tau_{\mathrm{width}})\). For the \(4096^2\) canonical table across all 27 parameter combinations, the corresponding errors against \(D^{\mathrm{lev}}_{0,s}\) were 0.055, 0.066, and 0.075.</p>
+
+<p>The Gaussian loop-closure formulas are also in the right numerical range. In the \(8192^2\) fBm canonical table, the mean absolute errors were 0.052 for \(D_{i,f}^{p,w}=(3-H)/2\), 0.058 for \(\tau_{\mathrm{nested}}=(4-2H)/(3-H)\), 0.044 for \(\tau_{\mathrm{width}}=2-H\), and 0.022 for \(\tau_{\mathrm{area}}=(2-H)/2\). For the \(4096^2\) pooled fBm thresholds, the corresponding errors were 0.062, 0.094, 0.092, and 0.064.</p>
+
+<p>The statistical relation \(\beta=1+\xi_2\) also checks out in the tables. In the \(4096^2\) canonical table with \(H<1\), the mean absolute difference between \(\beta\) and \(1+\xi_h(2)\) was 0.011. The first-order Haar exponent \(\xi_h(1)\) estimated \(H\) with mean absolute error 0.014 over the same rows. The larger discrepancy between measured \(\xi_h(2)\) and theoretical \(2H-K(2)\) is consistent with the finite-resolution and FIF numerical issues discussed in the post.</p>
+
+<p>The q-pooled canonical table gives the same two checks when filtered to \(q=1\) and \(q=2\). Across all q-pooled moment orders with \(H<1\), the mean absolute difference between measured \(\xi_h(q)\) and \(qH-K(q)\) was 0.072 for the \(4096^2\) canonical data and 0.016 for the \(8192^2\) fBm canonical data.</p>
+
+<h2 id="open-questions">Open Questions / What I Couldn't Derive</h2>
+
+<ul>
+<li><strong>No universal FIF correction to \(D_e=2-H\).</strong> Replacing \(H\) by \(\xi_2/2\) would give \(D_e=2-H+K(2)/2\), which has the wrong qualitative behavior for the canonical FIF tables and is not justified by the thresholding operation.</li>
+<li><strong>No intermittent analogue of \(D_i(H)\).</strong> The Gaussian contour-loop closure gives \(D_{i,f}=(3-H)/2\), but I do not have a corresponding \(D_i(H,C_1,\alpha)\) for intermittent FIF fields.</li>
+<li><strong>No Renyi-\(q\) generalization.</strong> The clean identity is a box-covering statement. A \(q\)-weighted version would need assumptions about occupancy variation inside and across components.</li>
+<li><strong>Unfilled area needs a mass exponent.</strong> The correct area relation is \(D_m\tau_{\mathrm{area}}\), not automatically \(2\tau_{\mathrm{area}}\). Adding \(D_m\) to the exponent tables would make this directly testable.</li>
+<li><strong>Threshold dependence remains open.</strong> For intermittent fields, level-set and exceedance-set dimensions can depend on the threshold convention. I do not see a reliable derivation from \(H\), \(C_1\), and \(\alpha\) alone.</li>
+<li><strong>Endpoint and finite-size behavior still matters.</strong> The \(H\approx1\) cases are exactly where the max correction and finite-domain bias are hardest to ignore.</li>
+</ul>
+
+</article>
+</main>
+</body>
+</html>
