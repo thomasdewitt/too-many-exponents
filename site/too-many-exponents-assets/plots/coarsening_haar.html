@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coarsening effect on FIF Haar scaling</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Atlas theme — parchment + ink + sienna. */
+  html, body { height: 100vh; }
+  body {
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+  }
+  button, label, .h-btn {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  .controls {
+    flex-shrink: 0;
+    display: flex; align-items: baseline; gap: 1.25rem;
+    padding: 0.45rem 1rem 0.2rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .controls .label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+    min-width: 1.2rem;
+  }
+  .h-btn {
+    background: none;
+    border: none;
+    padding: 0.3rem 0;
+    color: #6b5840;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .h-btn:hover { color: #2b1f15; }
+  .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+
+  /* Readout row — one cell per u, plus a theoretical cell on the right.
+     Doubles as the legend (the plotly legend is hidden) so the line-swatch
+     colour codes carry through to the plot panels. */
+  .readout-row {
+    flex-shrink: 0;
+    display: flex; align-items: flex-end;
+    gap: 2.4rem;
+    padding: 0.2rem 1.5rem 0.5rem;
+    border-bottom: 1px solid #e3d8c2;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .readout-cell {
+    display: flex; flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.05;
+  }
+  .readout-cell.theory { margin-left: auto; align-items: flex-end; }
+  .readout-label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.6rem; letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a8967a;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+  }
+  /* Short solid (or dashed) line acting as both colour-key and visual
+     reference to the plot trace style. */
+  .readout-label .swatch {
+    display: inline-block;
+    width: 1.1rem; height: 0;
+    border-top: 2px solid;
+    vertical-align: middle;
+  }
+  .readout-label .swatch.dashed {
+    border-top-style: dashed;
+  }
+  .readout-value {
+    font-family: 'EB Garamond', serif;
+    font-size: 1.45rem; color: #b8431f;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.05rem;
+  }
+  .readout-cell.theory .readout-value { color: #2b1f15; }
+
+  #plot { flex: 1; width: 100%; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label"><em>H</em></span>
+  <button class="h-btn" data-h="0">0</button>
+  <button class="h-btn active" data-h="0.3">0.3</button>
+  <button class="h-btn" data-h="0.7">0.7</button>
+</div>
+<div class="controls">
+  <span class="label"><em>C</em>₁</span>
+  <button class="h-btn" data-c1="0.01">0.01</button>
+  <button class="h-btn active" data-c1="0.1">0.1</button>
+  <button class="h-btn" data-c1="0.3">0.3</button>
+</div>
+<div class="controls">
+  <span class="label" style="text-transform:none"><em>q</em></span>
+  <button class="h-btn" data-q="1">1</button>
+  <button class="h-btn active" data-q="2">2</button>
+  <button class="h-btn" data-q="3">3</button>
+</div>
+<div class="readout-row" id="readouts"></div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+// Gradient across the four u values — same dark→bright order as
+// threshold_renyi_exceedance so the eye reads u like an intermittency
+// axis (small u = "rawest" simulation; large u = best-coarsened).
+const U_COLOR = {
+  1:    PALETTE.dark_green,
+  4:    PALETTE.blue,
+  128:  PALETTE.magenta,
+  1024: PALETTE.gold,
+};
+const U_VALUES = [1, 4, 128, 1024];
+
+const CACHE_BUSTER = `?v=${Date.now()}`;
+let cachedData = null;
+async function loadData() {
+  if (cachedData) return cachedData;
+  const res = await fetch("../blog_data/coarsening_haar.json" + CACHE_BUSTER);
+  cachedData = await res.json();
+  return cachedData;
+}
+
+// ---------------------------------------------------------------------------
+// Fit + local-slope helpers, same convention as scaling_explorer.html.
+// ---------------------------------------------------------------------------
+
+function middleQuartileFit(x, y, { xIsLog10 = false, yIsLog10 = false,
+                                    fraction = 0.25 } = {}) {
+  const logX = xIsLog10 ? x.slice() : x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const validIdx = [];
+  for (let i = 0; i < logX.length; i++) {
+    if (isFinite(logX[i]) && isFinite(logY[i])) validIdx.push(i);
+  }
+  if (validIdx.length < 3) return { slope: NaN, lo: NaN, hi: NaN, n: 0 };
+  const validX = validIdx.map(i => logX[i]);
+  const lo = Math.min(...validX), hi = Math.max(...validX);
+  const c = 0.5 * (lo + hi);
+  const half = 0.5 * (hi - lo) * fraction;
+  const fitLo = c - half, fitHi = c + half;
+  const fitIdx = validIdx.filter(i => logX[i] >= fitLo && logX[i] <= fitHi);
+  if (fitIdx.length < 2) return { slope: NaN, lo: fitLo, hi: fitHi, n: 0 };
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const j of fitIdx) {
+    sx += logX[j]; sy += logY[j];
+    sxx += logX[j] ** 2; sxy += logX[j] * logY[j];
+  }
+  const n = fitIdx.length;
+  const denom = n * sxx - sx * sx;
+  if (Math.abs(denom) < 1e-30) return { slope: NaN, lo: fitLo, hi: fitHi, n };
+  return { slope: (n * sxy - sx * sy) / denom, lo: fitLo, hi: fitHi, n };
+}
+
+function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5),
+                          { xIsLog10 = false, yIsLog10 = false, minPoints = 3 } = {}) {
+  const logX = xIsLog10 ? x.slice() : x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const finite = i => isFinite(logX[i]) && isFinite(logY[i]);
+  const finiteIdx = [];
+  for (let i = 0; i < logX.length; i++) if (finite(i)) finiteIdx.push(i);
+  if (!finiteIdx.length) return { mid: [], slope: [] };
+  const xMin = Math.min(...finiteIdx.map(i => logX[i]));
+  const xMax = Math.max(...finiteIdx.map(i => logX[i]));
+  const mid = [], slope = [];
+  for (let i = 0; i < logX.length; i++) {
+    if (!finite(i)) continue;
+    const lx = logX[i];
+    if (lx - halfWidthLog < xMin - 1e-12) continue;
+    if (lx + halfWidthLog > xMax + 1e-12) continue;
+    let idx = [];
+    for (const j of finiteIdx) {
+      if (Math.abs(logX[j] - lx) <= halfWidthLog + 1e-12) idx.push(j);
+    }
+    if (idx.length < minPoints) {
+      idx = finiteIdx.slice().sort(
+        (a, b) => Math.abs(logX[a] - lx) - Math.abs(logX[b] - lx)
+      ).slice(0, minPoints);
+    }
+    if (idx.length < 2) continue;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const j of idx) {
+      sx += logX[j]; sy += logY[j];
+      sxx += logX[j] ** 2; sxy += logX[j] * logY[j];
+    }
+    const n = idx.length;
+    const denom = n * sxx - sx * sx;
+    if (Math.abs(denom) < 1e-30) continue;
+    mid.push(xIsLog10 ? Math.pow(10, lx) : x[i]);
+    slope.push((n * sxy - sx * sy) / denom);
+  }
+  return { mid, slope };
+}
+
+// ---------------------------------------------------------------------------
+// State + readout DOM construction.
+// ---------------------------------------------------------------------------
+
+const _qp = new URLSearchParams(location.search);
+let curH = _qp.has("H") ? parseFloat(_qp.get("H")) : 0.3;
+let curC1 = _qp.has("C1") ? parseFloat(_qp.get("C1")) : 0.1;
+let curQ = _qp.has("q") ? parseFloat(_qp.get("q")) : 2;
+if (![0, 0.3, 0.7].includes(curH)) curH = 0.3;
+if (![0.01, 0.1, 0.3].includes(curC1)) curC1 = 0.1;
+if (![1, 2, 3].includes(curQ)) curQ = 2;
+
+const readoutRoot = document.getElementById("readouts");
+const readoutValEls = {};
+for (const u of U_VALUES) {
+  const cell = document.createElement("div");
+  cell.className = "readout-cell";
+  cell.innerHTML =
+    `<span class="readout-label">` +
+      `<span class="swatch" style="border-top-color:${U_COLOR[u]}"></span>` +
+      `u = ${u}` +
+    `</span>` +
+    `<span class="readout-value">—</span>`;
+  readoutRoot.appendChild(cell);
+  readoutValEls[u] = cell.querySelector(".readout-value");
+}
+const theoryCell = document.createElement("div");
+theoryCell.className = "readout-cell theory";
+theoryCell.innerHTML =
+  `<span class="readout-label">` +
+    `<span class="swatch dashed" style="border-top-color:#6b5840"></span>` +
+    `Theoretical` +
+  `</span>` +
+  `<span class="readout-value">—</span>`;
+readoutRoot.appendChild(theoryCell);
+const theoryValEl = theoryCell.querySelector(".readout-value");
+
+// FIF K(q) — α = 2 throughout, so K(q) = C₁·(q² − q)/(α − 1) = C₁·q·(q−1).
+function K(q, alpha, C1) {
+  if (alpha === 1) return C1 * q * Math.log(q);
+  return C1 * (Math.pow(q, alpha) - q) / (alpha - 1);
+}
+
+function fmtFit(v) {
+  if (!isFinite(v)) return "—";
+  return v.toFixed(3);
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "outside",
+  zeroline: false, showgrid: false,
+  linecolor: "#2b1f15", tickcolor: "#2b1f15",
+  tickfont: { size: 15 }, titlefont: { size: 17 },
+};
+
+async function render() {
+  const data = await loadData();
+  const { alpha, q_orders } = data.attrs;
+  const qIdx = q_orders.indexOf(curQ);
+  if (qIdx < 0) throw new Error(`q=${curQ} not in q_orders=${q_orders}`);
+
+  // Theoretical Haar exponent ξ_h(q) = qH - K(q).
+  const theory = curQ * curH - K(curQ, alpha, curC1);
+  theoryValEl.textContent = fmtFit(theory);
+
+  const leftTraces = [];   // scaling function (left panel)
+  const rightTraces = [];  // local exponent (right panel)
+
+  // Track every slope value across all u for setting the right-panel
+  // y-range. We centre on the slope at the central lag of the u=4 curve
+  // (the canonical case in the post), 1.5-wide window.
+  let centralSlope = null;
+  // Captured from the first u's fit: log10-lag range used for the
+  // middle-25% OLS. Identical across u (same lag grid), so we record
+  // once and shade it on the right panel.
+  let fitLo = NaN, fitHi = NaN;
+
+  // Python's repr(float) keeps the trailing ".0" on integer-valued floats
+  // (so 0.0 → "0.0" and 0.3 → "0.3"). Mirror that here so the case key
+  // built in JS matches what the Python writer produced.
+  const pyFloat = v => Number.isInteger(v) ? v.toFixed(1) : v.toString();
+
+  for (const u of U_VALUES) {
+    const c = data.cases[`H_${pyFloat(curH)}_C1_${pyFloat(curC1)}_u_${u}`];
+    if (!c) continue;
+    const lags = c.lags;
+    const yvals = c.haar[qIdx];
+    const color = U_COLOR[u];
+
+    leftTraces.push({
+      x: lags, y: yvals,
+      mode: "lines",
+      line: { width: 1.8, color },
+      name: `u = ${u}`,
+      xaxis: "x", yaxis: "y",
+      showlegend: false,
+      hovertemplate:
+        `u = ${u}<br>lag = %{x}<br>` +
+        `&lt;|Δh|<sup>${curQ}</sup>&gt; = %{y:.4g}<extra></extra>`,
+    });
+
+    const { mid, slope } = localExponentOLS(lags, yvals, Math.log10(1.5));
+    rightTraces.push({
+      x: mid, y: slope,
+      mode: "lines",
+      line: { width: 1.8, color },
+      name: `u = ${u}`,
+      xaxis: "x2", yaxis: "y2",
+      showlegend: false,
+      hovertemplate:
+        `u = ${u}<br>lag = %{x:.3g}<br>` +
+        `slope = %{y:.3f}<extra></extra>`,
+    });
+
+    if (u === 4 && slope.length) {
+      centralSlope = slope[Math.floor(slope.length / 2)];
+    }
+
+    // Middle-25% fit for the readout.
+    const fit = middleQuartileFit(lags, yvals);
+    readoutValEls[u].textContent = fmtFit(fit.slope);
+    if (!isFinite(fitLo) && isFinite(fit.lo) && isFinite(fit.hi)) {
+      fitLo = fit.lo; fitHi = fit.hi;
+    }
+  }
+
+  // Fallback central reference for y-range if u=4 missing.
+  if (centralSlope === null) {
+    const slopes = rightTraces.flatMap(t => t.y).filter(isFinite);
+    centralSlope = slopes.length
+      ? 0.5 * (Math.min(...slopes) + Math.max(...slopes))
+      : 0;
+  }
+
+  // Theoretical line is drawn via layout.shapes (below). The readout row
+  // already carries the dashed-line swatch, so no phantom legend trace is
+  // needed.
+
+  // Standardised right-panel y-range: theory ± 2 (4 units wide) so the
+  // slope-vs-lag panels are directly comparable across (H, C1, q). Falls
+  // back to the central slope when theory is undefined.
+  const HALF_RANGE = 2.0;
+  const ymid = isFinite(theory) ? theory : centralSlope;
+  const yLo = ymid - HALF_RANGE;
+  const yHi = ymid + HALF_RANGE;
+
+  const layout = {
+    showlegend: false,
+    paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    margin: { l: 75, r: 30, t: 25, b: 60 },
+    grid: { rows: 1, columns: 2, pattern: "independent" },
+    xaxis: { ...axisStyle, type: "log",
+             title: "$\\text{Lag}$", domain: [0, 0.45], dtick: 1 },
+    yaxis: { ...axisStyle, type: "log",
+             title: `$\\langle |\\Delta_h|^{${curQ}} \\rangle$` },
+    xaxis2: { ...axisStyle, type: "log",
+              title: "$\\text{Lag}$", domain: [0.55, 1], dtick: 1 },
+    yaxis2: { ...axisStyle, type: "linear",
+              title: `$\\text{Local Haar exponent } \\xi_h(${curQ})$`,
+              range: [yLo, yHi] },
+    shapes: [
+      // Shade the x-range used for the middle-25% OLS fit, so the
+      // numerical readouts above the plot are anchored visually to a
+      // band on the right panel.
+      ...(isFinite(fitLo) && isFinite(fitHi) ? [{
+        type: "rect", xref: "x2", yref: "paper",
+        x0: Math.pow(10, fitLo), x1: Math.pow(10, fitHi),
+        y0: 0, y1: 1,
+        fillcolor: "rgba(184, 67, 31, 0.10)",
+        line: { width: 0 }, layer: "below",
+      }] : []),
+      ...(isFinite(theory) ? [{
+        type: "line", xref: "x2 domain", yref: "y2",
+        x0: 0, x1: 1, y0: theory, y1: theory,
+        line: { color: "#6b5840", width: 1, dash: "dash" },
+        opacity: 0.85,
+      }] : []),
+    ],
+  };
+  const config = { displaylogo: false, responsive: true,
+                   displayModeBar: false };
+  Plotly.react("plot", [...leftTraces, ...rightTraces], layout, config);
+}
+
+function setActive(attr, value) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => {
+    b.classList.toggle("active", parseFloat(b.dataset[attr]) === value);
+  });
+}
+
+document.querySelectorAll("[data-h]").forEach(b => {
+  b.addEventListener("click", () => {
+    curH = parseFloat(b.dataset.h);
+    setActive("h", curH);
+    render();
+  });
+});
+document.querySelectorAll("[data-c1]").forEach(b => {
+  b.addEventListener("click", () => {
+    curC1 = parseFloat(b.dataset.c1);
+    setActive("c1", curC1);
+    render();
+  });
+});
+document.querySelectorAll("[data-q]").forEach(b => {
+  b.addEventListener("click", () => {
+    curQ = parseFloat(b.dataset.q);
+    setActive("q", curQ);
+    render();
+  });
+});
+
+setActive("h", curH);
+setActive("c1", curC1);
+setActive("q", curQ);
+render();
+</script>
+</body>
+</html>
