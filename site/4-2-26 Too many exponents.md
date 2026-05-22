@@ -356,19 +356,25 @@ The first thing I'd like to consider is how the geometrical exponents vary as a 
 
 I am not aware of any explicit theoretical relationship between threshold, Reyni order, and the multifractal parameters $C_1$ and $\alpha$, although I believe one is likely to exist. One point that is important to keep in mind is that the scaling between Reyni dimension and order $q$ is distinct from the moment scaling of field values. Both represent moment scaling functions, but for moments computed for different things: either the count of thresholded set points or field values.
 
+This first plot is only for fields thresholded at their mean:
+
 <figure>
 <iframe src="too-many-exponents-assets/plots/threshold_renyi_spectrum.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 <figcaption></figcaption>
 </figure>
+As might be expected, higher intermittency translates to smaller dimensions for a fixed threshold and Reyni order. Interestingly, this is cleaner when intermittency is measured by $C_1$ rather than $K(q)$. The behavior at a fixed level of intermittency, and across Reyni orders, is more surprising: a higher order does not uniformly increase or decrease the measured dimension. Rather, the value of the Hurst exponent matters: fields with $H=0.3$ show $D_q$ decrease with $q$ while fields with $H=0.7$ show the reverse.
+
+The next plot holds Reyni order $q$ constant while varying the threshold used to binarize the field.
 
 <figure>
 <iframe src="too-many-exponents-assets/plots/threshold_renyi_exceedance.html" width="800" height="520" frameborder="0" loading="lazy"></iframe>
-<figcaption>$D_q$ at a fixed order as a function of the exceedance fraction (the fraction of pixels above the threshold), with three points per case for the low, mean, and high thresholds. Lines are colored by intermittency, switchable between $C_1$ and $K(2)$; the dimension order $q$ is selectable. fBm cases ($C_1 = 0$) span exceedance fractions 0.2/0.5/0.8 by construction; FIF cases span a narrower window that shifts with intermittency.</figcaption>
+<figcaption></figcaption>
 </figure>
+For the FIF fields, I unfortunately did not end up with a wide range of thresholds and the resulting exceedance fractions do not span a very wide range. But within this narrow range, Reyni dimensions are remarkably stable across threshold, particularly at higher $q$. This would appear to contradict multifracticality, and I assume the reason is that I did not consider a wide enough range of thresholds.
 
 ### Other relationships
 
-I then fit all combinations of the computed exponents to three functional forms:
+Finally, I performed a massive brute-force fit to all combinations of the computed exponents to three functional forms:
 
 $a = x_1 b + x_2 c + x_3$
 
@@ -376,11 +382,7 @@ $a = x_1 b c + x_2$
 
 $a = x_1 b + x_2$
 
-where $a$, $b$, and $c$ are arbitrary geometrical or statistical exponents. I chose these forms because they are some of the simplest combinations of three exponents that seem nontrivial and would recover several theoretical relationships that I'm aware of. For each unique combination of exponents $a, b$, and $c$, I performed an ordinary least squares fit to determine the constants $x_1$ and $x_2$, and ranked candidates by $R^2$. There are around 70 exponents in total, implying nearly 700,000 individual regressions. 
-
-I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 700,000 individual combinations. All of this is on top of statistical, numerical, and discretization errors I discussed above. The reality is that I am overall quite skeptical about these results so any interpretation needs to have a high amount of caution.
-
-I've included a data explorer here that makes it much easier to browse the exponent relation landscape. The data explorer is divided into three datasets from which exponents are computed. The first is the full set of $4096^2$ fBm and FIF fields shown in the table above, and with 
+where $a$, $b$, and $c$ are arbitrary geometrical or statistical exponents. I chose these forms because they are some of the simplest combinations of three exponents that seem nontrivial and would recover several theoretical relationships that I'm aware of. For each unique combination of exponents $a, b$, and $c$, I performed an ordinary least squares fit to determine the constants $x_1$ and $x_2$, and ranked candidates by $R^2$. There are 66 exponents in total, implying nearly 300,000 individual regressions. 
 
 <details>
 <summary>The 66 computed and input exponents</summary>
@@ -420,25 +422,14 @@ Total: 66 exponents (5 input + 7 statistical + 54 geometrical).
 
 </details>
 
-To begin, let's filter the results by only considering the statistical exponents:
+I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 300,000 individual combinations. All of this is on top of statistical, numerical, and discretization errors I discussed above. The reality is that I am overall quite skeptical about these results so any interpretation needs to have a high amount of caution.
 
-<iframe src="too-many-exponents-assets/empirical_relationships/statistical_explorer.html" id="statistical-explorer-iframe" width="800" frameborder="0" loading="lazy" style="height: 1000px; max-width: 100%; display: block; margin: 2rem auto; border: none;"></iframe>
-<script>
-(function () {
-  // Auto-resize the explorer iframe to match its content height. The iframe
-  // posts {type: 'iframe-resize', src: 'statistical_explorer', height: H}
-  // whenever its internal layout changes.
-  var f = document.getElementById('statistical-explorer-iframe');
-  if (!f) return;
-  window.addEventListener('message', function (e) {
-    if (e.source !== f.contentWindow) return;
-    if (!e.data || e.data.type !== 'iframe-resize') return;
-    f.style.height = e.data.height + 'px';
-  });
-})();
-</script>
+I've included a data explorer here that makes it much easier to browse the exponent relation landscape. The data explorer is divided into three datasets from which exponents are computed. The first is the full set of $4096^2$ fBm and FIF fields shown in the table above where the three thresholds used to binarize the fields contribute unique exponent values for the regression. For the second, I still consider all the $4096^2$ fBm and FIF fields, but only the mean threshold, resulting in a smaller number of values for each geometrical exponent. Finally, I consider the $8192^2$ fBm fields in isolation, thresholded at three different places: 20th, 50th, and 80th percentiles. This last set is a useful point of comparison because we know that the fBm fields have zero numerical error by construction.
 
-
+<details>
+<summary>Interactive regression explorer</summary>
+<iframe src="too-many-exponents-assets/empirical_relationships/statistical_explorer.html" id="statistical-explorer-iframe" width="800" frameborder="0" loading="lazy" style="height: 1500px; max-width: 100%; display: block; margin: 2rem auto; border: none;"></iframe>
+</details>
 
 ## Appendix
 
