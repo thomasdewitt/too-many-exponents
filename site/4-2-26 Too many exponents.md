@@ -431,10 +431,98 @@ I've included a data explorer here that makes it much easier to browse the expon
 <iframe src="too-many-exponents-assets/empirical_relationships/statistical_explorer.html" id="statistical-explorer-iframe" width="800" frameborder="0" loading="lazy" style="height: 1500px; max-width: 100%; display: block; margin: 2rem auto; border: none;"></iframe>
 </details>
 
-## Appendix
+## Derivations/conjectures
 
-### 
+Since, as I mentioned, the regression explorer is so unwieldy I'd like to propose a few relationships based on some rough analytical arguments that can be roughly checked through the empirical relationships. 
+
+### Size distribution exponents and individual fractal dimensions
+
+To begin there are some straightforward relationships worth mentioning. The size distribution can be written as
+
+$\frac{dn}{ds}\propto s^{-(1+\tau})$
+
+for any metric of cloud size $s$. If you integrate this you obtain $n\propto s^{-\tau}$, implying
+
+$\frac{\log n}{\log s} = -\tau + c$ 
+
+where $c$ is some constant that may be removed by differentiating:
+
+$\frac{d \log n}{d\log s} = -\tau.$
+
+This allows two different size distribution exponents to be related by cancelling $d\log n$. For example:
+
+$\frac{d \log p}{d \log w} = \frac{\tau_w}{\tau_p}$
+
+which was our definition for the individual fractal dimension for either filled or unfilled clouds. So for filled or unfilled perimeters, respectively, we have
+
+$D_{i,uf} = \tau_w/\tau_p$
+
+$D_{i,f} = \tau_w/\tau_{p_f}$.
+
+There are also a number of analogous relationships.
 
 ### The relationship $D_e = 2-H$
 
-Consider a 2D fractal field as a surface in three dimensions. At resolution $\varepsilon$, the field on average fluctuates a vertical distance $\varepsilon^H$. This follows directly from the structure function definition, for example. So to cover the 3D surface, we need at least one box at every column, and the number of columns is proportional to $L/(\varepsilon^2)$. We must also stack boxes within a column if the surface height fluctuates more than the box height. Since its average vertical fluctuation of the surface is $\varepsilon^H$, we need on average $~ε^H/ε$ boxes stacked vertically, since the surface fluctuates by $\varepsilon^H$ but each box covers only $\varepsilon$. The total number of boxes is proportional to $\varepsilon^{-2+H-1}$. So the box dimension of this three-dimensional surface is $3-H$. Now, since this is the fractal dimension of a 3D surface, but we want the fractal dimension of a level set (a binary threshold), we cut a plane through the surface to get a fractal object in 2D space. Going from 3D space to 2D space like this reduces the fractal dimension by one, so the box dimension of the perimeters is $2-H$. 
+This next relationship is a well known result for fBm, although it likely requires intermittency corrections. I'll include it here for completeness. 
+
+Consider a 2D fractal field as a surface in three dimensions. At resolution $\varepsilon$, the field on average fluctuates a vertical distance $\varepsilon^H$. This follows directly from the structure function definition, for example. To cover this 3D surface, we need at least one box at every column, and the number of columns is proportional to $L/(\varepsilon^2)$. We must also stack boxes within a column if the surface height fluctuates more than the box height. Since its average vertical fluctuation of the surface is $\varepsilon^H$, we need on average $~ε^H/ε$ boxes stacked vertically, since the surface fluctuates by $\varepsilon^H$ but each box covers only $\varepsilon$. The total number of boxes is proportional to $\varepsilon^{-2+H-1}$. So the box dimension of this three-dimensional surface is $3-H$. Now, since this is the fractal dimension of a 3D surface, but we want the fractal dimension of a level set (a binary threshold), we cut a plane through the surface to get a fractal object in 2D space. Going from 3D space to 2D space like this reduces the fractal dimension by one, so the box dimension of the perimeters is $2-H$. 
+
+### Ensemble and individual dimensions
+
+In DeWitt et. al 2026, at great effort we derived a relationship between ensemble and individual fractal dimensions, namely 
+
+$D_e = D_i \tau_{p_f}$
+
+We argued that in this case $\tau_{p_f}$ should be for nested perimeters if $D_i$ was computed for filled areas/perimeters. To derive this we used an advection argument, where changing the resolution could be thought of as "advecting" clouds in perimeter space, i.e. moving each cloud to a different location on the perimeter axis. 
+
+Here is a simpler way to think about it. The unfilled individual fractal dimension could be defined using the box dimension, where the number of boxes $N$ required to cover the unfilled perimeter $p$ scales as
+
+$N\propto \varepsilon^{-D_i}$
+
+The perimeter length for a given cloud, in the limit of a highly resolved perimeter, is equal to $p=N\varepsilon$ so
+
+$p \propto \varepsilon ^{1-D_i}$
+
+Now, to obtain the ensemble fractal dimension, we would integrate over the distribution of individual $p$:
+
+$P = \int_{p_\text{min}}^{p_{\text{max}}} p \frac{dn}{dp}dp   $
+
+The problem with directly calculating this integral is that both the limits and $p$ are a function of resolution, so we should make a variable change to a metric of cloud size that does not change with resolution. This is the key move that makes the analysis easier than that presented in DeWitt et. al 2026, because there is no longer any "advection" in cloud size space. 
+
+A good choice for a resolution-independent metric is cloud width $w$. The fact that $w$ does not depend on $\varepsilon$ is also a key element used to derive the perimeter-width relationship used to measure the fractal dimension, where $p\propto \varepsilon^{1-D_i} w^{D_i}$. This is Eqn. 4 in DeWitt et. al 2026. Using this equation, we can change variables to 
+
+$P\propto \varepsilon^{1-D_i}\int_{w_\text{min}}^{w_{\text{max}}} w^{D_i}\frac{dn}{dw} dw$
+
+If we assume that this integral is dominated by small clouds (which we will return to), then
+
+$P\propto \varepsilon^{1-D_i} w_\text{min} ^{D_i +\tau_w}$
+
+where $\tau_w$ is the distribution exponent for cloud widths. Since the smallest resolvable cloud width is proportional to the box size $\varepsilon$, this simplifies to 
+
+Using $p \propto \varepsilon ^{1-D_i}$ and $p\propto w^{D_i}$ we obtain $w_{\text{min}} \propto \varepsilon^{(1-D_i)/D_i}$
+
+$P\propto  \varepsilon ^{1 -\tau_w} $
+
+Comparing this to the defintion of the *ensemble* fractal dimension
+
+$P\propto \varepsilon^{1-D_e}$
+
+we can see $D_e=\tau_w$.  This relationship is interesting in itself, as it relates a fractal dimension to a size distribution exponent, which might initially seem like two very different things given their different definitions. It's also interesting to consider the approximation $\tau_w = \tau_a/2$, which would relate the cloud area distribution to the ensemble fractal dimension, a result known as Korcac's law: $D_e=\tau_a/2$. However, as I noted before, I am suspicious of this relationship, even for fBm, because it assumes individual cloud areas are independent of resolution so that $w\propto a^{1/2}$.
+
+Converting from $\tau_w$ to $\tau_p$ is straightforward using an analogous argument to that discussed in "Size distribution exponents and individual fractal dimensions" above; concretely, $p\propto w^{D_i}$ implies $d\log p/d\log w = D_i$, and so if $d\log n / d\log p = -\tau_p$ and $d\log n / d\log w = -\tau_w$ then $\tau_w = \tau_p D_i$. Therefore $D_e = \tau_p D_i$, which is the expression proposed in DeWitt et. al 2026.
+
+One advantage of this argument is that the distinction between nested and filled perimeter is more clear. Regardless of which is used, the definition must be consistent in the two key equations $p\propto w^{D_i}$ and $n(p)\propto p^{-(\tau+1)}$. This suggests that there could actually be two distinct relationships:
+
+$D_e = \tau_{p,n} D_{i,n}, \qquad p_n\propto w_n^{D_{i,n}},\qquad n(p)\propto p_n^{-(\tau_{p,n}+1)},$
+
+$D_e = \tau_{p,s} D_{i,s}, \qquad p_s\propto w_s^{D_{i,s}},\qquad n(p)\propto p_s^{-(\tau_{p,s}+1)},$
+
+where, in the first equation, all perimeters are defined with respect to nested perimeters, and in the second, all perimeters are defined with respect to summed perimeters. Note that we even have to distinguish between "summed cloud width" and "nested cloud width". This is because, if we are considering cloud hole perimeters as a distinct value in the distribution as in the nested case, then we must also include a value for the width of that cloud hole. This value for width would not appear in the summed case, because in this case there is only a single value of each variable for each cloud.
+
+Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. This is somewhat problematic because individual fractal dimensions defined using nested, summed, and filled perimeters are all slightly distinct because they are fractal dimensions of different sets of points. 
+
+It is worth noting, however, that the numerical values for these different individual dimensions are all quite close, so the filled/nested/summed distinction may not always matter in practice. For example,
+
+Finally, it should be noted that the above arguments may only apply to nonintermittent fields. For an intermittent multifractal, the fractal dimension of level sets varies spatially. This is not true for fBm. If the fractal dimension varies spatially, then it should be expected to vary for different clouds which are in different locations. However, I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
+
+### Conclusion
