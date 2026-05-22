@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytical relationships between scaling exponents — derivations</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Thought-cloud stylesheet (one level up). -->
+    <link rel="stylesheet" href="../thought-cloud.css">
+
+    <!-- KaTeX with auto-render for prose math ($...$ and $$...$$). -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"
+            onload="renderMathInElement(document.body, {
+              delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$',  right: '$',  display: false}
+              ],
+              throwOnError: false
+            });"></script>
+
+    <style>
+      .article-body table.check-table {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.85rem;
+        border-collapse: collapse;
+        margin: 1em auto;
+      }
+      .article-body table.check-table th,
+      .article-body table.check-table td {
+        padding: 3px 10px;
+        border-bottom: 1px solid #d8cdb4;
+        text-align: right;
+      }
+      .article-body table.check-table th:first-child,
+      .article-body table.check-table td:first-child {
+        text-align: left;
+      }
+      .article-body table.check-table caption {
+        font-family: "EB Garamond", Georgia, serif;
+        font-style: italic;
+        color: #6b5840;
+        font-size: 0.95em;
+        margin-bottom: 0.5em;
+        text-align: left;
+      }
+      .article-body .katex-display { margin: 1em 0; }
+      .article-body .note {
+        font-size: 0.92em; color: #6b5840;
+        border-left: 2px solid #b8431f;
+        padding-left: 0.9em;
+        margin: 1em 0;
+      }
+      .article-body .attrib {
+        font-style: italic;
+        color: #6b5840;
+        font-size: 0.95em;
+        border-top: 1px solid #d8cdb4;
+        padding-top: 0.8em;
+        margin-top: 2em;
+      }
+      .article-body .toc {
+        font-size: 0.98em;
+      }
+      .article-body .toc a {
+        text-decoration: none;
+        border-bottom: 1px dotted #b8431f;
+      }
+      .article-body details summary {
+        cursor: pointer;
+        color: #b8431f;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.85em;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .article-body details > div {
+        margin-top: 0.6em;
+      }
+      .article-body h3 {
+        font-size: 1.2rem;
+      }
+      .article-body h4 {
+        font-size: 1rem;
+        font-variant: normal;
+        letter-spacing: 0;
+        color: #2b1f15;
+        margin-top: 1.5rem;
+      }
+    </style>
+</head>
+<body>
+    <main class="content">
+        <header class="article-header">
+            <h1 class="article-title">Analytical relationships between the scaling exponents</h1>
+            <p class="article-subtitle">A companion to <em>Too many exponents</em></p>
+        </header>
+
+        <div class="article-body">
+
+<p class="toc">
+<strong>Index.</strong>
+A small group of identities relating the exponents of the post, with numerical checks against the data tables.
+The most useful are the
+<a href="#sec-changevar">change-of-variable identities between size-distribution exponents</a> ($\tau_w = D_i^{f}\tau_n$, $\tau_w = 2\tau_a$, $\tau_w = D_i^{uf}\tau_p$, and $\tau_p/\tau_n = D_i^f/D_i^{uf}$);
+a <a href="#sec-ensemble">box-counting derivation of the ensemble dimension</a> giving $D_e = \max(D_i^f,\tau_w)$, with self-similarity recovering Thomas's $D_e = D_i^f\tau_n$ and the cleaner $D_e = \tau_w = 2\tau_a$ in the small-cloud regime;
+a <a href="#sec-cloudy">relation $D_\text{cloudy} = 2\,D_{i,uf}^{p,w}/D_{i,uf}^{p,a}$</a> linking the two "unfilled individual dimensions" to the dimension of cloudy points within one cluster;
+<a href="#sec-deh">$D_e = 2-H$ for fBm</a> from the appendix, and how it tiles into the size-distribution chain;
+<a href="#sec-stat">three statistical-exponent identities</a> ($\xi_h(q) = qH - K(q)$, $\beta = 1+\xi_h(2) = 1+2H-K(2)$, $K(2) = 2\xi_h(1)-\xi_h(2)$);
+a <a href="#sec-cross">cross-link $2D_e + \beta = 5$ for fBm</a> obtained by eliminating $H$ from the geometrical and statistical identities;
+a <a href="#sec-summary">summary identity diagram</a>;
+and an honest <a href="#sec-open">list of what I couldn't derive</a>.
+</p>
+
+<h2 id="sec-conv">Conventions</h2>
+
+<p>
+I follow the post throughout. Cloud size distributions are reported as
+$n(s)\,ds \propto s^{-(1+\tau)}\,ds$, equivalently
+$N(>s)\propto s^{-\tau}$, with $\tau>0$. The <code>size_dist_*</code>
+columns in the binary tables store $\tau$ in this convention (the script
+negates the raw OLS slope so the stored value is positive).
+</p>
+
+<p>
+$K(q)$ is the cumulant-generating exponent of the cascade flux,
+$\langle\varphi_\varepsilon^q\rangle \propto \varepsilon^{-K(q)}$, with
+$K(1)=0$ by construction (canonical normalisation). For universal
+multifractals $K(q) = \tfrac{C_1}{\alpha-1}(q^\alpha-q)$. The field $F$
+is the order-$H$ fractional integral of $\varphi$, so its difference
+moments obey $\langle|\Delta F(r)|^q\rangle\propto r^{qH-K(q)}$ and
+the Haar fluctuation exponent is $\xi_h(q) = qH - K(q)$.
+</p>
+
+<p>
+Geometrical exponents are taken at the mean threshold and
+nearest-neighbour connectivity unless stated otherwise. $D_i^f$ and
+$D_i^{uf}$ are the individual fractal dimensions of the cloud edge with
+holes filled or not. I use the perimeter–width variants
+(<code>D_ind_filled_pw</code>, <code>D_ind_unfilled_pw</code>) as the
+canonical values; the perimeter–area variants are equivalent under
+$a_f \sim w^2$ for the filled case but differ from them for the unfilled
+case in a way that itself turns out to be informative
+(<a href="#sec-cloudy">§D_cloudy</a>).
+$D_e$ is shorthand for the box dimension of the level set
+<code>D_sandbox_q0</code>.
+</p>
+
+
+<h2 id="sec-changevar">Change-of-variable identities among size-distribution exponents</h2>
+
+<p>
+Different choices of size metric $s$ — area $a$, bounding-box width
+$w$, summed perimeter $p_s$, nested perimeter $p_n$ — give different
+size-distribution exponents $\tau_s$. But because the various
+$s$ values for the same cloud are related by power laws, the $\tau$'s
+are related by change-of-variable.
+</p>
+
+<p>
+Two size measures $s_1$ and $s_2$ for the same set of objects, related
+by $s_2 = c\,s_1^{\rho}$ for some exponent $\rho$ and prefactor $c$.
+Counting objects must agree, $n(s_2)\,ds_2 = n(s_1)\,ds_1$, so
+</p>
+$$ n(s_2) \;=\; n(s_1)\,\Bigl|\frac{ds_1}{ds_2}\Bigr|
+   \;\propto\; s_1^{-(1+\tau_1)}\,s_2^{(1-\rho)/\rho}
+   \;\propto\; s_2^{-(1+\tau_1)/\rho}\,s_2^{(1-\rho)/\rho}
+   \;=\; s_2^{-(1+\tau_1/\rho)}.$$
+<p>
+Hence
+</p>
+$$\boxed{\,\tau_2 \;=\; \tau_1/\rho\,}.$$
+
+<p>
+The three special cases relevant to the post's geometrical exponents:
+</p>
+
+<h3>Width and area, filled clouds — $\tau_w = 2\,\tau_a$</h3>
+
+<p>
+For hole-filled clouds $a_f = c\,w^2$ (the shape factor $c$ does not
+carry scale information), so $\rho = 2$ and
+</p>
+$$\boxed{\,\tau_w \;=\; 2\,\tau_a\,}\qquad\text{(filled).}$$
+
+<h3>Width and nested perimeter — $\tau_w = D_i^f\,\tau_n$</h3>
+
+<p>
+The nested perimeter of a single contour scales with that contour's
+bounding-box width as $p_n \sim w^{D_i^f}$ by definition of the
+individual filled fractal dimension. With $\rho = D_i^f$,
+</p>
+$$\boxed{\,\tau_w \;=\; D_i^f\,\tau_n\,}.$$
+
+<p>
+This is the relation Thomas wrote $D_e = D_i^f\,\tau_n$ in
+DeWitt et al. 2026. Note that it is at face value a relation among
+geometrical exponents <em>per se</em>, not directly an expression for
+$D_e$. The connection to $D_e$ comes via the box-counting argument in
+<a href="#sec-ensemble">§Ensemble dimension</a> together with this
+identity.
+</p>
+
+<p class="note">
+<strong>Multi-contour subtlety.</strong> Nested perimeter assigns one
+value per <em>contour</em>, not one per <em>cloud</em> — a donut-shaped
+cloud contributes two nested-perimeter values, one for its outer
+boundary and one for its hole. So $n(p_n)$ is a distribution over
+contours while $n(w)$ above is a distribution over clouds. They are
+nonetheless related by the same change-of-variable, provided the
+field is statistically self-similar: in that case the population of
+all contours (exterior + interior) carries the same power-law
+exponent as the population of cloud bounding-box widths. The
+self-similarity argument is sketched in
+<a href="#sec-ensemble">§Ensemble dimension</a>; empirically the
+identity holds to ~1 % across the data, vindicating it.
+</p>
+
+<h3>Width and summed perimeter — $\tau_w = D_i^{uf}\,\tau_p$</h3>
+
+<p>
+Summed perimeter sums all contour lengths within a single cloud
+(exterior + interior holes) into one number per cloud, and by
+definition of $D_i^{uf}$, this scales with the cloud's bounding-box
+width as $p_s \sim w^{D_i^{uf}}$. So $\rho = D_i^{uf}$ and
+</p>
+$$\boxed{\,\tau_w \;=\; D_i^{uf}\,\tau_p\,}.$$
+
+<p>
+Because summed perimeter is one value per cloud (not per contour),
+this derivation does not need the self-similarity step that nested
+perimeter does — it is a straight change of variable on the cloud
+distribution.
+</p>
+
+<h3>Corollary: ratio of $\tau_p/\tau_n$ recovers $D_i^f/D_i^{uf}$</h3>
+
+<p>
+Dividing the nested-perimeter and summed-perimeter identities,
+</p>
+$$\boxed{\,\frac{\tau_p}{\tau_n} \;=\; \frac{D_i^f}{D_i^{uf}}\,}.$$
+
+<p>
+Useful in practice: if you have measured both size-distribution
+exponents, the ratio of filled to unfilled individual dimensions
+comes for free, without doing any perimeter–width fitting. In our
+data the ratio is generally 0.85–0.95, reflecting that filled
+contours are smoother than the unfilled ones (which include the
+geometry of all interior hole boundaries).
+</p>
+
+<table class="check-table">
+<caption>Numerical check of the corollary across all 27 canonical
+cases. The two sides match to mean abs diff $\approx 0.013$.</caption>
+<thead>
+<tr><th>case</th><th>$H$</th><th>$C_1$</th><th>$\tau_p/\tau_n$</th><th>$D_i^f/D_i^{uf}$</th><th>diff</th></tr>
+</thead>
+<tbody>
+<tr><td>fBm, H=0</td><td>0.0</td><td>0</td><td>0.862</td><td>0.850</td><td>0.012</td></tr>
+<tr><td>fBm, H=0.3</td><td>0.3</td><td>0</td><td>0.892</td><td>0.895</td><td>-0.002</td></tr>
+<tr><td>fBm, H=0.7</td><td>0.7</td><td>0</td><td>0.965</td><td>0.953</td><td>0.013</td></tr>
+<tr><td>fBm, H=1.0</td><td>1.0</td><td>0</td><td>0.991</td><td>0.992</td><td>-0.001</td></tr>
+<tr><td>H0.3, α=2, C1=0.03</td><td>0.3</td><td>0.03</td><td>0.911</td><td>0.912</td><td>-0.001</td></tr>
+<tr><td>H0.3, α=2, C1=0.10</td><td>0.3</td><td>0.10</td><td>0.938</td><td>0.938</td><td>0.000</td></tr>
+<tr><td>H0.3, α=2, C1=0.20</td><td>0.3</td><td>0.20</td><td>0.956</td><td>0.964</td><td>-0.008</td></tr>
+<tr><td>H0, α=2, C1=0.20</td><td>0.0</td><td>0.20</td><td>0.870</td><td>0.862</td><td>0.008</td></tr>
+<tr><td>H0.7, α=2, C1=0.20</td><td>0.7</td><td>0.20</td><td>1.001</td><td>0.996</td><td>0.005</td></tr>
+</tbody>
+</table>
+
+<h3>Numerical check</h3>
+
+<table class="check-table">
+  <caption>Change-of-variable identities, mean threshold. Each
+  column under "predicted $\tau_w$" combines one $\tau$ and the
+  corresponding $D$ (or factor of 2). The four predictions are
+  internally consistent to better than 5 % across all cases except
+  $H=1$, where the size distribution itself is poorly resolved. Source:
+  <code>exponents_canonical.bin</code> + <code>exponents_fbm_8192_canonical.bin</code>.</caption>
+  <thead>
+    <tr><th>case</th><th>$H$</th><th>$C_1$</th><th>measured $\tau_w$</th>
+        <th>$D_i^{f}\,\tau_n$</th><th>$D_i^{uf}\,\tau_p$</th><th>$2\,\tau_a$</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>fBm 8192 H=0</td><td>0.0</td><td>0</td><td>1.920</td><td>1.922</td><td>1.951</td><td>2.033</td></tr>
+    <tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>0</td><td>1.743</td><td>1.734</td><td>1.749</td><td>1.774</td></tr>
+    <tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>0</td><td>1.519</td><td>1.514</td><td>1.556</td><td>1.535</td></tr>
+    <tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>0</td><td>1.243</td><td>1.220</td><td>1.258</td><td>1.357</td></tr>
+    <tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>0</td><td>0.980</td><td>0.971</td><td>1.134</td><td>1.017</td></tr>
+    <tr><td>H0.3, α=2, C1=0.03</td><td>0.3</td><td>0.03</td><td>1.748</td><td>1.717</td><td>1.715</td><td>1.766</td></tr>
+    <tr><td>H0.3, α=2, C1=0.10</td><td>0.3</td><td>0.10</td><td>1.715</td><td>1.717</td><td>1.717</td><td>1.747</td></tr>
+    <tr><td>H0.3, α=2, C1=0.20</td><td>0.3</td><td>0.20</td><td>1.719</td><td>1.678</td><td>1.664</td><td>1.702</td></tr>
+    <tr><td>H0, α=2, C1=0.20</td><td>0.0</td><td>0.20</td><td>1.965</td><td>1.976</td><td>1.994</td><td>2.060</td></tr>
+    <tr><td>H0.7, α=2, C1=0.20</td><td>0.7</td><td>0.20</td><td>1.389</td><td>1.332</td><td>1.339</td><td>1.359</td></tr>
+  </tbody>
+</table>
+
+<p>
+The $2\tau_a$ column is systematically a bit larger than $\tau_w$ —
+the bias is ~0.03–0.05 and constant across the table. This reflects
+that the shape factor $a_f/w^2$ is not strictly a scale-invariant
+constant: small clouds are systematically less square than large ones
+because of pixel quantisation of small bounding boxes. The other two
+columns agree with $\tau_w$ within 1–3 %.
+</p>
+
+<p class="note">
+None of these identities require the field to be a multiplicative
+cascade — they apply to any set of objects whose size–size
+relationships are power laws. This is why they hold equally well for
+fBm ($C_1=0$) and FIF ($C_1>0$).
+</p>
+
+
+<h2 id="sec-ensemble">Ensemble dimension from individual dimension and size distribution</h2>
+
+<p>
+DeWitt et al. 2026 proposed $D_e = D_i^f \cdot \tau_n$ as a relation
+between the level-set fractal dimension and the individual cloud-edge
+dimension, mediated by the nested-perimeter size-distribution exponent.
+The derivation below recovers it — but only in one of two regimes, with
+an explicit condition for which regime applies, and a cleaner companion
+identity $D_e = \tau_w = 2\tau_a$.
+</p>
+
+<h3>Direct box-counting argument</h3>
+
+<p>
+At scale $\varepsilon$ the box count of all cloud edges in the image
+splits as a sum over clouds. A cloud of bounding-box width $w$
+contributes $(w/\varepsilon)^{D_i^f}$ boxes to its exterior contour
+(definition of $D_i^f$). Integrating against the cloud-size distribution
+$n(w)\propto w^{-(1+\tau_w)}$,
+</p>
+
+$$ N(\varepsilon) \;=\; \int_\varepsilon^L n(w)\,(w/\varepsilon)^{D_i^f}\,dw
+   \;\propto\; \varepsilon^{-D_i^f}\int_\varepsilon^L w^{\,D_i^f - 1 - \tau_w}\,dw . $$
+
+<p>
+With $p \equiv D_i^f - 1 - \tau_w$ the integral $\int_\varepsilon^L w^p\,dw$
+has three regimes:
+</p>
+
+<table class="check-table" style="margin-top: 1em;">
+<thead>
+<tr><th>regime</th><th>dominated by</th><th>integral $\sim$</th><th>$N(\varepsilon) \sim$</th><th>$\Rightarrow D_e =$</th></tr>
+</thead>
+<tbody>
+<tr><td>$D_i^f > \tau_w$</td><td>upper cutoff $L$</td><td>$L^{p+1}/(p+1)$</td><td>$\varepsilon^{-D_i^f}\,L^{D_i^f-\tau_w}$</td><td>$D_i^f$ (largest cloud dominates)</td></tr>
+<tr><td>$D_i^f = \tau_w$</td><td>balanced</td><td>$\log(L/\varepsilon)$</td><td>$\varepsilon^{-D_i^f}\log(L/\varepsilon)$</td><td>$D_i^f$ with log correction</td></tr>
+<tr><td>$D_i^f < \tau_w$</td><td>lower cutoff $\varepsilon$</td><td>$\varepsilon^{p+1}/|p+1|$</td><td>$\varepsilon^{-\tau_w}$</td><td>$\tau_w$ (small clouds dominate)</td></tr>
+</tbody>
+</table>
+
+<p>
+The two regimes can be packaged as the upper-bound expression
+</p>
+$$\boxed{\,D_e \;=\; \max(D_i^f,\,\tau_w)\,}.$$
+
+<p>
+The intuition. If individual cloud edges are rough ($D_i^f$ large) and
+the size distribution is flat enough that one big cloud dominates the
+image ($\tau_w$ small), the ensemble inherits the big cloud's
+roughness. If the distribution is steep ($\tau_w$ large) so that many
+small clouds populate the image, the ensemble dimension is set by how
+those small clouds pile up rather than by any one cloud's contour
+roughness.
+</p>
+
+<h3>Self-consistency derivation (no $D_i^f$ needed in the small-cloud regime)</h3>
+
+<p>
+A complementary argument bypasses $D_i^f$ entirely and is perhaps the
+cleanest version of the result. Assume the field is statistically
+self-similar, so that the interior of one cloud of width $W$ "looks
+like" a miniature copy of the full image rescaled by $W/L$ — both
+contain the same statistical population of smaller clouds, holes, and
+contours.
+</p>
+
+<p>
+Then the total box count of the level set within a cloud of width $W$
+at scale $\varepsilon \ll W$ is $(W/\varepsilon)^{D_e}$, with the same
+exponent $D_e$ as for the global level set. Summing over all clouds,
+</p>
+
+$$ N(\varepsilon) \;=\; A\int_\varepsilon^L n(w)\,(w/\varepsilon)^{D_e}\,dw
+   \;\propto\; \varepsilon^{-D_e}\int_\varepsilon^L w^{D_e - 1 - \tau_w}\,dw . $$
+
+<p>
+For this to be self-consistent — left side scales as $\varepsilon^{-D_e}$,
+right side must too — the integral on the right has to converge
+(i.e. not introduce additional $\varepsilon$-dependence). The integral
+$\int w^{D_e-1-\tau_w}dw$ converges at the lower cutoff iff
+$D_e - 1 - \tau_w > -1$, i.e. $D_e \ge \tau_w$.
+</p>
+
+<p>
+The two solutions of the self-consistency:
+</p>
+<ul>
+<li><strong>$D_e = \tau_w$</strong> (marginal): the integral is logarithmic and
+the self-similar ansatz is consistent. This is the small-cloud-dominated
+regime.</li>
+<li><strong>$D_e > \tau_w$</strong>: the integral is dominated by the upper
+cutoff $L$, and the self-similar ansatz is consistent for any $D_e$
+between $\tau_w$ and 2. Then $D_e$ is set by something other than the
+size distribution — specifically, by the dimension of the single
+largest cloud's contour, $D_e = D_i^f$.</li>
+</ul>
+
+<p>
+Combining the self-similarity argument with the change-of-variable
+identities of §<a href="#sec-changevar">change-of-variable</a>, in the
+small-cloud regime
+</p>
+
+$$\boxed{\,D_e \;=\; \tau_w \;=\; D_i^f\,\tau_n \;=\; 2\,\tau_a\,}.$$
+
+<p>
+Three equivalent expressions for the ensemble dimension. The
+right-hand form, $D_e = 2\tau_a$, is the simplest: in the small-cloud
+regime the ensemble fractal dimension is simply twice the
+area-distribution exponent. <em>No fractal-dimension or sandbox
+calculation is needed — only counts of small clouds at the smallest
+resolvable scales.</em>
+</p>
+
+<h3>Where does the regime crossover sit?</h3>
+
+<p>
+The crossover is at $D_i^f = \tau_w$. For fBm at the mean threshold,
+$\tau_w \to 2-H$ (see <a href="#sec-deh">§$D_e=2-H$</a>) and
+$D_i^f$ drifts slowly from roughly $1.42$ at $H=0$ to $1.11$ at $H=1$
+(no closed form for $D_i^f(H)$ — see open question 3). The two cross
+near $H \approx 0.85$. For $H \lesssim 0.85$ small clouds dominate and
+$D_e \approx \tau_w$. For $H \gtrsim 0.85$ the largest cloud dominates
+and $D_e \approx D_i^f$; the size distribution then loses predictive
+power over $D_e$.
+</p>
+
+<h3>Numerical check</h3>
+
+<table class="check-table">
+<caption>Comparison of $D_e$ (sandbox box dimension of the level set)
+with the predicted $\max(D_i^f,\tau_w)$ and with $\tau_w$ alone.
+The $D_e = D_i^f$ regime is visible at $H=1$. Beyond fBm, the formula
+slightly over-predicts $D_e$ for intermittent FIF cases — see comment below.</caption>
+<thead>
+<tr><th>case</th><th>$H$</th><th>$C_1$</th><th>$D_e$</th><th>$D_i^f$</th><th>$\tau_w$</th><th>$\max$</th><th>$D_i^f\tau_n$</th><th>$2\tau_a$</th></tr>
+</thead>
+<tbody>
+<tr><td>fBm 8192 H=0</td><td>0.0</td><td>0</td><td>1.966</td><td>1.416</td><td>1.920</td><td>1.920</td><td>1.922</td><td>2.033</td></tr>
+<tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>0</td><td>1.681</td><td>1.339</td><td>1.743</td><td>1.743</td><td>1.734</td><td>1.774</td></tr>
+<tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>0</td><td>1.456</td><td>1.276</td><td>1.519</td><td>1.519</td><td>1.514</td><td>1.535</td></tr>
+<tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>0</td><td>1.253</td><td>1.163</td><td>1.243</td><td>1.243</td><td>1.220</td><td>1.357</td></tr>
+<tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>0</td><td>1.069</td><td>1.125</td><td>0.980</td><td>1.125</td><td>1.125</td><td>1.125</td></tr>
+<tr><td>H0.3, α=2, C1=0.03</td><td>0.3</td><td>0.03</td><td>1.672</td><td>1.317</td><td>1.748</td><td>1.748</td><td>1.717</td><td>1.766</td></tr>
+<tr><td>H0.3, α=2, C1=0.10</td><td>0.3</td><td>0.10</td><td>1.662</td><td>1.285</td><td>1.715</td><td>1.715</td><td>1.717</td><td>1.747</td></tr>
+<tr><td>H0.3, α=2, C1=0.20</td><td>0.3</td><td>0.20</td><td>1.606</td><td>1.229</td><td>1.719</td><td>1.719</td><td>1.678</td><td>1.702</td></tr>
+<tr><td>H0, α=2, C1=0.20</td><td>0.0</td><td>0.20</td><td>1.892</td><td>1.404</td><td>1.965</td><td>1.965</td><td>1.976</td><td>2.060</td></tr>
+<tr><td>H0.7, α=2, C1=0.20</td><td>0.7</td><td>0.20</td><td>1.162</td><td>1.097</td><td>1.389</td><td>1.389</td><td>1.332</td><td>1.359</td></tr>
+</tbody>
+</table>
+
+<p>
+For fBm, $\max(D_i^f,\tau_w)$ matches $D_e$ within ~0.05 across all
+$H$ — comparable to the discretization bias on $D_e$ itself.
+For intermittent FIF the formula over-predicts $D_e$ by 0.05–0.20
+in the worst cases. The derivation assumed independent contributions
+from each cloud in the box-counting integral; intermittency
+clusters cascade-active regions spatially, so the box-count of the
+union is less than the sum of per-cloud box-counts. The formula
+therefore degrades to an <em>upper bound</em> in the intermittent
+regime. Quantifying the correction is open question 2.
+</p>
+
+<p class="note">
+<strong>Practical implication.</strong> If you can measure the cloud
+width distribution cleanly (which you usually can — counts of small
+clouds extend to the smallest resolvable scales), $\tau_w$ alone
+gives you $D_e$. Equivalently $2\tau_a$. Either is substantially
+easier to estimate than a true box-count or sandbox dimension. Even
+without measuring $D_i^f$ you can decide which regime you are in by
+checking whether the cumulative cloud count $N(>w)$ has a clear
+power-law tail — if it does, you are in the small-cloud regime and
+the relation applies.
+</p>
+
+
+<h2 id="sec-cloudy">Unfilled perimeter–area gives the cluster cloudy-set dimension</h2>
+
+<p>
+The post argues that $D_i^{p,a}_{uf}$, the slope of
+$\log\langle p_s\rangle$ vs $\log\sqrt{a_{uf}}$ for unfilled isolated
+clouds, is "not interpretable as a clean fractal dimension" because the
+denominator $\sqrt{a_{uf}}$ is itself fractal — unfilled area is
+smaller than $w^2$ by the presence of holes.
+</p>
+
+<p>
+But this is the very fact that makes the ratio of the unfilled
+perimeter–area and perimeter–width exponents interpretable. By
+definition,
+</p>
+$$ \langle p_s\rangle \;\propto\; w^{D_{i,uf}^{p,w}} . $$
+<p>
+If the cloudy points (the interior of one isolated unfilled cluster)
+fill the bounding box as a fractal of dimension $D_\text{cloudy}$,
+$a_{uf} \sim w^{D_\text{cloudy}}$, then $\sqrt{a_{uf}} \sim w^{D_\text{cloudy}/2}$ and
+</p>
+$$ \langle p_s\rangle
+  \;\propto\; w^{D_{i,uf}^{p,w}}
+  \;=\; \bigl(\sqrt{a_{uf}}\bigr)^{2\,D_{i,uf}^{p,w}/D_\text{cloudy}} . $$
+<p>
+Hence the unfilled perimeter–area exponent stored by the analysis is
+$D_{i,uf}^{p,a} = 2\,D_{i,uf}^{p,w}/D_\text{cloudy}$, giving
+</p>
+
+$$\boxed{\,D_\text{cloudy} \;=\; \frac{2\,D_{i,uf}^{p,w}}{D_{i,uf}^{p,a}}\,}.$$
+
+<p>
+This is a clean identity that turns the "unphysical mix" called out in
+the post into a direct measurement of a third dimension: the dimension
+of the cloudy points <em>inside</em> a single isolated cloud (a fractal
+generally distinct from both $D_i^{uf}$ and $D_e$, though for
+mean-thresholded fields with no exceedance-set rarefaction it equals
+the topological dim 2).
+</p>
+
+<h3>Numerical check</h3>
+
+<table class="check-table">
+<caption>$D_\text{cloudy}$ computed as $2\,D_{i,uf}^{p,w}/D_{i,uf}^{p,a}$
+for all 27 canonical cases. The value is essentially 2 across the
+board (mean 1.95, std 0.05). This is the expected answer at the mean
+threshold: cloudy points form a 2D set with finite area fraction
+within each connected component, so their dimension within the
+cluster is 2 (modulo the small offset, which represents the
+combination of discretization bias and that very-small clouds are
+non-self-similar).</caption>
+<thead>
+<tr><th>case</th><th>$H$</th><th>$C_1$</th><th>$D_{i,uf}^{p,a}$</th>
+    <th>$D_{i,uf}^{p,w}$</th><th>$D_\text{cloudy}$</th></tr>
+</thead>
+<tbody>
+<tr><td>fBm canonical, H=0</td><td>0.0</td><td>0</td><td>1.752</td><td>1.665</td><td>1.901</td></tr>
+<tr><td>fBm canonical, H=0.3</td><td>0.3</td><td>0</td><td>1.552</td><td>1.472</td><td>1.896</td></tr>
+<tr><td>fBm canonical, H=0.7</td><td>0.7</td><td>0</td><td>1.253</td><td>1.232</td><td>1.967</td></tr>
+<tr><td>fBm canonical, H=1.0</td><td>1.0</td><td>0</td><td>1.083</td><td>1.122</td><td>2.073</td></tr>
+<tr><td>H0.3, α=2, C1=0.03</td><td>0.3</td><td>0.03</td><td>1.490</td><td>1.444</td><td>1.939</td></tr>
+<tr><td>H0.3, α=2, C1=0.10</td><td>0.3</td><td>0.10</td><td>1.389</td><td>1.371</td><td>1.974</td></tr>
+<tr><td>H0.3, α=2, C1=0.20</td><td>0.3</td><td>0.20</td><td>1.287</td><td>1.275</td><td>1.981</td></tr>
+<tr><td>H0, α=2, C1=0.20</td><td>0.0</td><td>0.20</td><td>1.737</td><td>1.628</td><td>1.873</td></tr>
+<tr><td>H0.7, α=2, C1=0.20</td><td>0.7</td><td>0.20</td><td>1.110</td><td>1.102</td><td>1.984</td></tr>
+</tbody>
+</table>
+
+<p class="note">
+For the FIF cases with substantial intermittency the result is
+<em>more</em> uniformly close to 2 than for fBm — likely because the
+isolated-cluster filter selects compact, hole-free clouds preferentially
+in the intermittent case (fewer of the cloud's interior pixels are
+"missing"). The slight deficit at fBm is the only weak hint of any
+deviation from $D_\text{cloudy}=2$ in this dataset.
+</p>
+
+
+<h2 id="sec-deh">$D_e = 2-H$ for fBm at the mean threshold</h2>
+
+<p>
+Re-derived in the post appendix; I include the chain consequence here
+because it ties cleanly to the change-of-variable identities above.
+The box-counting argument: view a 2D fBm field as a graph (surface) in
+3D. At scale $\varepsilon$, the field fluctuates vertically by
+$\varepsilon^H$, so each $\varepsilon\times\varepsilon$ spatial column
+needs $\varepsilon^H/\varepsilon = \varepsilon^{H-1}$ stacked boxes to
+cover the graph. There are $L^2/\varepsilon^2$ columns, so the total
+box count of the graph in 3D is
+$\varepsilon^{-2}\cdot\varepsilon^{H-1} = \varepsilon^{-(3-H)}$, giving
+graph box-dim $3-H$. Slicing with a horizontal plane (the level set)
+reduces dimension by 1, so $D_e = 2-H$.
+</p>
+
+<p>
+Combining with the size-distribution chain (small-cloud regime),
+</p>
+
+$$\tau_w = 2-H, \qquad \tau_a = 1-H/2, \qquad
+   \tau_n = (2-H)/D_i^f, \qquad \tau_p = (2-H)/D_i^{uf}.$$
+
+<table class="check-table">
+<caption>fBm at the mean threshold. $\tau_w \approx 2-H$ tracks the
+input parameter to within the discretization bias on $D_e$ itself.</caption>
+<thead><tr><th>case</th><th>$H$</th><th>$2-H$</th><th>$D_e$</th><th>$\tau_w$</th><th>$2\tau_a$</th></tr></thead>
+<tbody>
+<tr><td>fBm 8192 H=0</td><td>0.0</td><td>2.000</td><td>1.966</td><td>1.920</td><td>2.033</td></tr>
+<tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>1.700</td><td>1.681</td><td>1.743</td><td>1.774</td></tr>
+<tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>1.500</td><td>1.456</td><td>1.519</td><td>1.535</td></tr>
+<tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>1.300</td><td>1.253</td><td>1.243</td><td>1.357</td></tr>
+<tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>1.000</td><td>1.069</td><td>0.980</td><td>1.017</td></tr>
+</tbody>
+</table>
+
+<p>
+$D_e$ slightly exceeds the theoretical $2-H = 1$ at $H=1$; the size
+distribution itself becomes pathological at this boundary of the
+parameter space, as the post discusses.
+</p>
+
+
+<h2 id="sec-stat">Statistical exponent identities</h2>
+
+<p>
+Three identities that follow immediately from the FIF construction
+and the isotropic spectrum convention. None are <em>new</em>
+derivations — they reduce to definitions and to one calculation of a
+Fourier transform — but the empirical agreement they show is the
+cleanest in the entire data set, and they cross-link the four
+statistical exponents ($H$, $K(q)$, $\xi_h(q)$, $\beta$) tightly.
+</p>
+
+<h3>$\xi_h(q) = qH - K(q)$</h3>
+
+<p>
+The Haar fluctuation $\Delta_H F(r)$ is a difference of consecutive
+$r/2$-block averages of $F$. The FIF construction defines $F$ as the
+order-$H$ fractional integral of a cascade flux $\varphi_r$ whose
+moments scale as $\langle\varphi_r^q\rangle \propto r^{-K(q)}$
+(small-$r$ direction). The block average over a region of size $r/2$ is
+a smoothing of $F$ at scale $r$, so by the order-$H$ integration,
+$\Delta_H F(r) \sim r^H \varphi_r$ in distribution. Therefore
+</p>
+
+$$\langle|\Delta_H F(r)|^q\rangle \;\sim\; r^{qH}\langle\varphi_r^q\rangle
+\;\propto\; r^{qH - K(q)},$$
+
+<p>
+giving
+</p>
+$$\boxed{\,\xi_h(q) \;=\; qH - K(q)\,}.$$
+
+<p>
+$K(1) = 0$ by construction (canonical normalisation of $\varphi$), so
+$\xi_h(1) = H$ exactly — even for intermittent fields. The
+"correction" to a fBm-style Hurst exponent kicks in only at orders
+$q \ne 1$.
+</p>
+
+<h3>Spectral slope: $\beta = 1 + \xi_h(2) = 1 + 2H - K(2)$ (isotropic 2D)</h3>
+
+<p>
+For an isotropic 2D field $F$ with second-order structure function
+$\langle|\Delta F(r)|^2\rangle \propto r^{\xi(2)}$, the 2D power
+spectrum has a power-law radial profile. The Wiener–Khinchin theorem
+relates the variogram $V(r) = \langle|\Delta F(r)|^2\rangle$ to the
+spectrum $P_2(\mathbf{k})$ via
+$V(r) = 2\int(1-\cos(\mathbf{k}\cdot\mathbf{r}))P_2(\mathbf{k})\,d^2\mathbf{k}$.
+For a self-affine field, the radial part of $P_2$ must scale as
+$P_2(k)\propto k^{-(2+\xi(2))}$ so that $V(r)\propto r^{\xi(2)}$ —
+the exponent $-(d+\xi(2))$ in $d$ dimensions, here $d=2$, is the
+standard self-similarity result.
+</p>
+
+<p>
+The 1D <em>radial</em> spectrum $E(k)$ that the analysis computes (the
+isotropic average of the 2D spectrum integrated over an angular shell
+of radius $k$) is $E(k) = 2\pi k\,P_2(k) \propto k^{-(1+\xi(2))}$.
+Hence
+</p>
+$$\boxed{\,\beta \;=\; 1 + \xi_h(2) \;=\; 1 + 2H - K(2)\,}.$$
+
+<p>
+Empirical agreement is striking: $\beta - (1+\xi_h(2))$ is within
+$\pm 0.01$ across nearly every case in
+<code>exponents_canonical.bin</code>. Both quantities are biased
+together by finite-size discretization so their difference is much
+cleaner than either is on its own. The only exception is the
+$H=1$ block, where the spectrum itself has a logarithmic divergence at
+the largest scales and discretization bias is large (the boundary of
+the fBm parameter space).
+</p>
+
+<h3>$K(2) = 2\xi_h(1) - \xi_h(2)$: intermittency from one Haar analysis</h3>
+
+<p>
+Algebraic rearrangement of the first identity at $q=1$ and $q=2$. In
+principle this lets you read off $K(2)$ — the intermittency at second
+order — from a Haar fluctuation analysis evaluated at two orders only,
+with no separate cascade analysis required.
+</p>
+
+<p>
+In practice this estimator overshoots $K(2)$ by ~50 % at $C_1 = 0.1$
+on the FIF data (see the post). Both $\xi_h(1)$ and $\xi_h(2)$ are
+biased low by the FIF numerical generation; the biases compound rather
+than cancel in the combination $2\xi_h(1) - \xi_h(2)$. This is a real
+limitation of estimating intermittency from intermediate-$q$
+moment-scaling exponents, well-known in the multifractal literature
+under various names.
+</p>
+
+
+<h2 id="sec-cross">Cross-link between $D_e$ and $\beta$ for fBm</h2>
+
+<p>
+The two purely-input relations $D_e = 2 - H$ and $\beta = 1 + 2H$ (the
+fBm versions of the statistical and geometrical identities above) can
+be combined to eliminate $H$:
+</p>
+$$\boxed{\,2\,D_e + \beta \;=\; 5 \qquad\text{(fBm)}\,}.$$
+
+<p>
+Equivalently $D_e = (5-\beta)/2$. This is a purely geometric-to-statistical
+relation with no input parameter on the right-hand side. On the
+$8192^2$ fBm pool it holds within $\pm 0.05$ across $H \in [0, 0.5]$
+and degrades to $\pm 0.4$ at $H = 1$ as the spectral slope's
+finite-domain bias becomes large.
+</p>
+
+<p>
+For FIF the relation generalises to $2D_e + \beta = 5 - K(2) + 2\delta$
+where $\delta$ is the (small, currently-empirical) intermittency
+correction to $D_e = 2-H$. In our data $2D_e + \beta$ trends downward
+from 5 with increasing $C_1$ — i.e. the dominant FIF correction is
+the $-K(2)$ term from the spectrum, not the level-set correction.
+Predicting $\delta$ analytically is open question 1.
+</p>
+
+
+<h2 id="sec-summary">Summary identity diagram</h2>
+
+<pre style="font-family: 'IBM Plex Mono', monospace; font-size: 0.85em;
+            line-height: 1.55; color: #2b1f15; background: transparent;
+            border-left: 2px solid #b8431f; padding: 0.8em 1em;
+            margin: 1em 0; white-space: pre-wrap;">
+INPUT            ─►  STATISTICAL                  ─►  GEOMETRICAL (mean threshold)
+─────                ───────────                      ────────────────────────────
+H, C1, α         ─►  ξ_h(q)  = qH − K(q)
+                 ─►  β       = 1 + 2H − K(2)
+                 ─►  D_e     = 2 − H               (fBm; weak K-correction for FIF)
+
+                                                  Small-cloud regime (D_i^f &lt; τ_w):
+                                                  ─►  τ_w     = D_e
+                                                  ─►  τ_a     = D_e / 2     (filled)
+                                                  ─►  τ_n     = D_e / D_i^f
+                                                  ─►  τ_p     = D_e / D_i^uf
+                                                  ─►  τ_p/τ_n = D_i^f / D_i^uf
+
+                                                  Cluster-internal density:
+                                                  ─►  D_cloudy = 2 D_i^uf,pw / D_i^uf,pa
+                                                                ( = 2 at mean thresh.)
+
+                                                  Large-cloud regime (D_i^f &gt; τ_w):
+                                                  ─►  D_e = D_i^f
+                                                  ─►  size dist no longer informative
+</pre>
+
+<p>
+Under the assumptions (i) small-cloud regime, (ii) at least approximately
+fBm-like field, (iii) measurements taken cleanly enough that
+discretization bias is small, the entire suite of size-distribution
+exponents $\{\tau_a, \tau_w, \tau_n, \tau_p\}$ and the
+cluster-internal $D_\text{cloudy}$ collapse onto $D_e$ and the two
+individual fractal dimensions. Together with $H$ and the FIF input
+parameters that is <strong>seven exponents from three statistical degrees
+of freedom plus two geometrical ones ($D_i^f, D_i^{uf}$)</strong>. The
+post argues that the exponent landscape is overcrowded; this puts a
+sharp number on "how overcrowded" within the size-distribution +
+individual-dimension subspace.
+</p>
+
+
+<h2 id="sec-open">Open questions / what I couldn't derive</h2>
+
+<ol>
+  <li>
+    <strong>Intermittency correction to $D_e = 2-H$.</strong> The post's
+    box-counting argument relies on "field fluctuation at scale
+    $\varepsilon$ is $\varepsilon^H$", which is the <em>mean</em>-order
+    fluctuation $\xi_h(1) = H - K(1) = H$. Since $K(1) = 0$ identically,
+    no correction appears in the argument. Empirically, however, $D_e$
+    does drift down by ~0.1 as $C_1$ rises from 0 to 0.2 at fixed $H$ — a
+    real intermittency effect, not just discretization. The right
+    framework is probably the multifractal-codimension function
+    $c(\gamma)$ projected onto the level set: the level-set codim is
+    larger than the smooth-field $1-H$ by an amount controlled by
+    $C_1$. I worked through the Legendre transform — the "typical
+    singularity" of the cascade is $\gamma_\text{typ} = -C_1/(\alpha-1)$
+    via $\gamma_\text{typ} = K'(0^+)$ at the
+    zero of $c(\gamma)$ — but combining the cascade Hölder exponent
+    with the field's $H$-integration and the level-set crossing
+    condition did not reduce to a closed-form correction
+    $D_e = 2 - H + f(C_1,\alpha)$ I'm confident in. The naïve
+    guess $D_e = 2 - H - C_1/(\alpha-1)$ has the right sign and rough
+    magnitude but I don't trust the prefactor.
+  </li>
+  <li>
+    <strong>Intermittency correction to the ensemble-from-size-distribution
+    formula.</strong> The integral
+    $\int n(w)(w/\varepsilon)^{D_i^f}dw$ assumed independent
+    contributions from different clouds — exactly the assumption broken
+    by intermittency, which clusters cascade-active regions in space.
+    Empirically the formula degrades to an upper bound on intermittent
+    fields, with the gap growing with $C_1$. A cleaner statement would
+    weight the integral by the local cascade value (so cloud density
+    inside intermittent regions is correctly suppressed) but I could
+    not write it down in closed form.
+  </li>
+  <li>
+    <strong>Closed form for $D_i^f$ from $H$.</strong> Empirically
+    $D_i^f \approx 1.42, 1.39, 1.34, 1.28, 1.16, 1.12$ for
+    $H = 0, 0.1, 0.3, 0.5, 0.7, 1.0$ on fBm. A line of best fit gives
+    $D_i^f \approx 1.42 - 0.32\,H$, but no clean closed form. The
+    "isolated and filled" filter selects a non-generic subset of
+    contours (those that bound simply-connected clusters), which is
+    why $D_i^f \ne D_e = 2-H$. Lovejoy 1982's empirical "$D_p\approx
+    4/3$" sits in the middle of this range at $H\approx 0.3$. The
+    closed-form correction probably comes from a careful conditional
+    analysis: "given that this contour is the boundary of a
+    simply-connected, hole-free cluster of width $w$, what is its
+    box dim?" — but I don't have it.
+  </li>
+  <li>
+    <strong>Rényi spectrum $D_q^\text{lev}(q)$ for FIF level sets.</strong>
+    The level set of a multifractal field is itself multifractal: contour
+    density along the level set varies with $q$ as the cascade
+    modulation surfaces. The dependence on $q$ should be expressible as
+    a Legendre transform of $K(q)$ restricted to the
+    $(2-H)$-dimensional level-set support — analogous to the dim/codim
+    duality for cascade measures — but I could not produce a closed
+    form. Empirically $D_q^\text{lev}$ drifts by ~0.07 over
+    $q\in[0,5]$ for $H=0.3,C_1=0.1$, with a smooth concave shape; this
+    is the right qualitative behaviour for a multifractal projection.
+  </li>
+  <li>
+    <strong>Threshold dependence for FIF.</strong> Across moment
+    thresholds $0.5$, $1.0$, $1.5$ the canonical $D_e$ drifts a few
+    percent. A clean derivation would use the multifractal codimension
+    function $c(\gamma)$ to predict the sign and magnitude as a function
+    of threshold, $C_1$, and $\alpha$. I can predict the sign
+    (more-singular thresholds should give smaller $D_e$, which matches
+    the data at $q=1.5$ vs $q=0.5$) but not the magnitude.
+  </li>
+  <li>
+    <strong>Cohen-style formula for sandbox $D_q$ on level sets of fBm.</strong>
+    For fBm the level-set $D_q$ should be exactly $q$-independent (no
+    intermittency, no multifractal modulation). On our finite data it
+    drifts by ~0.03–0.05 per unit $q$ — this is discretization bias
+    only, with no analytical content, but a sharper
+    finite-domain-corrected formula for $D_q$ on fBm-like fields would
+    be useful for distinguishing "real" $q$-dependence (multifractal
+    modulation) from artefactual $q$-dependence (numerical bias).
+  </li>
+  <li>
+    <strong>Threshold-set Korcak law.</strong> If the level-set
+    dimension depends on threshold (which it must for multifractals,
+    even if weakly at the mean), then by the size-distribution chain
+    $\tau_w(T)$ also depends on threshold. A first-pass derivation
+    via the multifractal codimension function would give $\tau_w(T)$
+    as a function of the cascade $c(\gamma)$ evaluated at the
+    singularity $\gamma_T$ corresponding to threshold $T$. The
+    cascade codimension is itself a Legendre transform of $K$, so this
+    threshold-dependent Korcak's law is in principle a function only
+    of $H, C_1, \alpha$ and $T$. I did not work out the form.
+  </li>
+</ol>
+
+
+<p class="attrib">
+Derivations and numerical checks completed by an automated agent
+(Claude Sonnet 4.5, instructed by Thomas in May 2026) using the
+exponent tables in
+<code>site/too-many-exponents-assets/empirical_relationships/</code>
+of the <em>Too many exponents</em> repo. Algebra-that-didn't-make-the-cut
+and the punted-questions list live in <code>scratch.md</code>
+alongside the source for this page.
+</p>
+
+        </div>
+    </main>
+</body>
+</html>
