@@ -442,11 +442,9 @@ const SLOTS = [
 // stems must match the `--tag-prefix` / `--threshold-mode` combos used
 // when scripts/empirical_relationships.py is run.
 const DATASETS = [
-  { id: 'pooled',              label: '4096, three thresholds' },
-  { id: 'canonical',           label: '4096, mean threshold' },
-  // Will switch to 'fbm_8192_pooled' once compute_exponents.py finishes
-  // populating _mt_p20/_mt_p80 for H=0.1 and H=0.9 (in-flight).
-  { id: 'fbm_8192_canonical',  label: '8192 fBm, mean (placeholder)' },
+  { id: 'pooled',           label: '4096, three thresholds' },
+  { id: 'canonical',        label: '4096, mean threshold' },
+  { id: 'fbm_8192_pooled',  label: '8192 fBm, three thresholds' },
 ];
 const DEFAULT_DATASET = 'pooled';
 
