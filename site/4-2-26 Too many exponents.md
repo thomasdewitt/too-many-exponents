@@ -495,7 +495,7 @@ A good choice for a resolution-independent metric is cloud width $w$. The fact t
 
 $P\propto \varepsilon^{1-D_i}\int_{w_\text{min}}^{w_{\text{max}}} w^{D_i}\frac{dn}{dw} dw$
 
-If we assume that this integral is dominated by small clouds (which we will return to), then
+If we assume that this integral is dominated by small clouds, then
 
 $P\propto \varepsilon^{1-D_i} w_\text{min} ^{D_i +\tau_w}$
 
@@ -521,10 +521,30 @@ $D_e = \tau_{p,s} D_{i,s}, \qquad p_s\propto w_s^{D_{i,s}},\qquad n(p)\propto p_
 
 where, in the first equation, all perimeters are defined with respect to nested perimeters, and in the second, all perimeters are defined with respect to summed perimeters. Note that we even have to distinguish between "summed cloud width" and "nested cloud width". This is because, if we are considering cloud hole perimeters as a distinct value in the distribution as in the nested case, then we must also include a value for the width of that cloud hole. This value for width would not appear in the summed case, because in this case there is only a single value of each variable for each cloud.
 
-Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. This is somewhat problematic because individual fractal dimensions defined using nested, summed, and filled perimeters are all slightly distinct because they are fractal dimensions of different sets of points. 
+Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. In DeWitt et. al 2026 we implicitely assumed that a dimension computed for nested widths and nested perimeters would equal a dimension computed for filled widths and filled perimeters. This still seems likely to me because the dimension of a hole should be the same as the dimension of an exterior perimeter - a boundary cannot tell whether it is a hole or not. However, I do not feel entirely confident about this.
 
-It is worth noting, however, that the numerical values for these different individual dimensions are all quite close, so the filled/nested/summed distinction may not always matter in practice. For example,
+It is worth noting that the numerical values for these different individual dimensions are all quite close, so the filled/nested/summed distinction may not always matter in practice. For example,
 
 Finally, it should be noted that the above arguments may only apply to nonintermittent fields. For an intermittent multifractal, the fractal dimension of level sets varies spatially. This is not true for fBm. If the fractal dimension varies spatially, then it should be expected to vary for different clouds which are in different locations. However, I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
+
+### Additional results by Claude
+
+I also asked Claude to investigate whether it was able to derive any additional interesting analytical relationships, given a draft of this blog post and a substantial amount of additional context on my work. I also gave some feedback and allowed for some iteration, and in total Claude created the below report after a few hours of total work.
+
+
+
+Claude derived a few additional useful relationships. It filled in the size distribution exponent relationships I mentioned above as being "analogous" but did not derive myself. It also provided a relationship that could be used to convert an unfilled area-perimeter exponent (which I called "not interpretable as a clean fractal dimension" above) to the dimension of the set of cloudy points for an individual cloud. This is a distinct set of points from any I considered above, and so while the direct exponent obtained through an unfilled area-perimeter relationship is not itself a dimension,  it could be converted into one through Claude's relation.
+
+Claude also derived $D_e=D_i^f \tau_{p,n}$, the relation I considered in the last section, in two other ways. It also extended this result in a way I quite like to both cases where small clouds dominate the width distribution *or* when large clouds dominate the distribution. I considered only the former. Its result is nicely packaged through
+
+$D_e = \text{max}\left(D_i^f, \tau_w\right)$
+
+where $\tau_w = D_i^f \tau_{p,n}$ as I had above. In DeWitt et. al 2026 we did not consider the case $D_e=D_{i,f}$ because it does not apply to cloud size distributions as seen from space, but overall this is a nice extension. Intuitively, when a single large cloud dominates the distribution, that cloud's fractal dimension dominates the fractal dimension of the entire field. 
+
+Claude also states that the fractal dimension computed for filled areas and perimeters would match the fractal dimension computed for unfilled perimeters and unfilled widths. It is this second dimension I considered above where I noted that I also believe this to be true but not with complete confidence.
+
+Perhaps most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent. This seems, to me, like the missing link to be able to relate everything to the Hurst exponent
+
+
 
 ### Conclusion
