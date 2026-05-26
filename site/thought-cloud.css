@@ -295,6 +295,7 @@ label, select, summary,
 }
 .article-body iframe[width="800"][height="420"] { aspect-ratio: 800 / 420; }
 .article-body iframe[width="800"][height="450"] { aspect-ratio: 800 / 450; }
+.article-body iframe[width="800"][height="475"] { aspect-ratio: 800 / 475; }
 .article-body iframe[width="800"][height="520"] { aspect-ratio: 800 / 520; }
 .article-body iframe[width="800"][height="600"] { aspect-ratio: 800 / 600; }
 .article-body iframe[width="800"][height="650"] { aspect-ratio: 800 / 650; }

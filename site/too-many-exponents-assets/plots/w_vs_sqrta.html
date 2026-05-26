@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>w vs √a — filled and unfilled</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Atlas theme — parchment + ink + sienna. */
+  html, body { height: 100vh; }
+  body {
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+  }
+  button, label, .h-btn {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  .controls {
+    flex-shrink: 0;
+    display: flex; align-items: baseline; gap: 1.25rem;
+    padding: 0.55rem 1rem 0.3rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .controls .label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+  }
+  .h-btn {
+    background: none;
+    border: none;
+    padding: 0.3rem 0;
+    color: #6b5840;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .h-btn:hover { color: #2b1f15; }
+  .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+  #plot { flex: 1; width: 100%; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">H</span>
+  <button class="h-btn active" data-h="0.3">0.3</button>
+  <button class="h-btn" data-h="0.5">0.5</button>
+  <button class="h-btn" data-h="0.7">0.7</button>
+</div>
+<div id="plot"></div>
+<script>
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+// Blue = filled clouds, magenta = unfilled — matches the role mapping
+// in scripts/colors.py and the rest of the post.
+const ROLE = { filled: PALETTE.blue, unfilled: PALETTE.magenta };
+const cache = {};
+const CACHE_BUSTER = `?v=${Date.now()}`;
+
+async function loadCase(H) {
+  if (cache[H]) return cache[H];
+  const base = `../8192/empirical_w_vs_sqrta_H${H}`;
+  const [manifest, bin] = await Promise.all([
+    fetch(base + ".json" + CACHE_BUSTER).then(r => r.json()),
+    fetch(base + ".bin" + CACHE_BUSTER).then(r => r.arrayBuffer()),
+  ]);
+  const getVar = (name) => {
+    const v = manifest.variables[name];
+    return Array.from(new Float32Array(bin, v.offset * 4, v.length));
+  };
+  cache[H] = { manifest, getVar };
+  return cache[H];
+}
+
+// w_*_x and _y are stored in log10 units. Convert to raw values so
+// Plotly's type:"log" axis can render them.
+function fromLog10(arr) { return arr.map(v => Math.pow(10, v)); }
+
+function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5),
+                          yIsLog10 = false, minPoints = 3) {
+  // For each scale x[i], fit OLS in (log10 x, log10 y) over a window of
+  // half-width halfWidthLog in log10(x). Default ±log10(1.5) ≈ ±0.176
+  // dec → window spans x/1.5 to x·1.5. Edge points where the window
+  // extends past the data are omitted. OLS over a window is a strictly
+  // better slope estimator than finite-differencing.
+  const logX = x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const xMin = logX[0], xMax = logX[logX.length - 1];
+  const mid = [], slope = [];
+  for (let i = 0; i < logX.length; i++) {
+    const lx = logX[i];
+    if (lx - halfWidthLog < xMin - 1e-12) continue;
+    if (lx + halfWidthLog > xMax + 1e-12) continue;
+    let idx = [];
+    for (let j = 0; j < logX.length; j++) {
+      if (Math.abs(logX[j] - lx) <= halfWidthLog + 1e-12 && isFinite(logY[j])) {
+        idx.push(j);
+      }
+    }
+    if (idx.length < minPoints) {
+      const cand = [];
+      for (let j = 0; j < logX.length; j++) {
+        if (isFinite(logY[j])) cand.push([j, Math.abs(logX[j] - lx)]);
+      }
+      cand.sort((a, b) => a[1] - b[1]);
+      idx = cand.slice(0, minPoints).map(c => c[0]);
+    }
+    if (idx.length < 2) continue;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const j of idx) {
+      sx += logX[j]; sy += logY[j];
+      sxx += logX[j] * logX[j];
+      sxy += logX[j] * logY[j];
+    }
+    const n = idx.length;
+    const denom = n * sxx - sx * sx;
+    if (Math.abs(denom) < 1e-30) continue;
+    mid.push(x[i]);
+    slope.push((n * sxy - sx * sy) / denom);
+  }
+  return { mid, slope };
+}
+
+// Filter out bins where the y-value was NaN (sparsely populated).
+function dropNaN(x, y) {
+  const xOut = [], yOut = [];
+  for (let i = 0; i < x.length; i++) {
+    if (isFinite(x[i]) && isFinite(y[i])) {
+      xOut.push(x[i]); yOut.push(y[i]);
+    }
+  }
+  return { x: xOut, y: yOut };
+}
+
+const axisStyle = {
+  showline: true, mirror: false, ticks: "outside",
+  zeroline: false, showgrid: false,
+  linecolor: "#2b1f15", tickcolor: "#2b1f15",
+  tickfont: { size: 15 }, titlefont: { size: 17 },
+};
+
+function logRange(xs, pad = 0.02) {
+  const lx = xs.filter(v => v > 0 && isFinite(v)).map(Math.log10);
+  return [Math.min(...lx) - pad, Math.max(...lx) + pad];
+}
+
+async function render(H) {
+  const { getVar } = await loadCase(H);
+  // Drop NaN bins, then convert log10 storage → linear scale for the
+  // log axes.
+  const fLog  = dropNaN(getVar("w_filled_x"),   getVar("w_filled_y"));
+  const ufLog = dropNaN(getVar("w_unfilled_x"), getVar("w_unfilled_y"));
+
+  const fX  = fromLog10(fLog.x),  fY  = fromLog10(fLog.y);
+  const ufX = fromLog10(ufLog.x), ufY = fromLog10(ufLog.y);
+
+  // Local exponent in log10(<sqrt a>) vs log10(w). Filled should give 1
+  // (the bridge claim); unfilled should give D_excd/2 ≈ (2-H)/2 ≈ 1-H/2.
+  const fSlope  = localExponentOLS(fX,  fY);
+  const ufSlope = localExponentOLS(ufX, ufY);
+
+  // Reference slope-1 line for the filled panel (the bridge claim).
+  // Pin it to the geometric centre of the filled curve so the line
+  // visibly tracks the data when it agrees.
+  const refSlope1 = (() => {
+    if (fX.length === 0) return null;
+    const lx = fX.map(Math.log10), ly = fY.map(Math.log10);
+    const cx = 0.5 * (Math.min(...lx) + Math.max(...lx));
+    const cy = 0.5 * (Math.min(...ly) + Math.max(...ly));
+    // y - cy = 1 * (x - cx)  →  y = x - cx + cy
+    const xs = [Math.min(...lx), Math.max(...lx)].map(v => Math.pow(10, v));
+    const ys = xs.map(xv => Math.pow(10, Math.log10(xv) - cx + cy));
+    return { x: xs, y: ys };
+  })();
+
+  const trace = (x, y, color, name, axNum, dash = null,
+                 width = 1.5, showlegend = true) => ({
+    x, y, mode: "lines",
+    line: { width, color, dash: dash || "solid" },
+    xaxis: "x" + axNum, yaxis: "y" + axNum, name,
+    showlegend,
+    hovertemplate: "%{x:.3g}, %{y:.3g}<extra>" + name + "</extra>",
+  });
+
+  const traces = [
+    // Left panel: the data curves.
+    trace(fX,  fY,  ROLE.filled,   "Filled",   "", null, 1.8, true),
+    trace(ufX, ufY, ROLE.unfilled, "Unfilled", "", null, 1.8, true),
+    // Slope-1 reference for filled (the bridge claim).
+    refSlope1
+      ? trace(refSlope1.x, refSlope1.y, "#7a6a52",
+              "Slope 1 (\\(w\\propto\\sqrt{a_f}\\))",
+              "", "dash", 1.0, true)
+      : null,
+    // Right panel: local slopes with a single reference at 1 (the
+    // bridge claim). Empirically both filled and unfilled curves cluster
+    // around 1 — for individual clouds, even before hole filling, the
+    // bulk area scales as w² because each connected component is a
+    // mostly compact 2D blob.
+    trace(fSlope.mid,  fSlope.slope,  ROLE.filled,   "Filled",   "2",
+          null, 1.8, false),
+    trace(ufSlope.mid, ufSlope.slope, ROLE.unfilled, "Unfilled", "2",
+          null, 1.8, false),
+    {
+      x: [Math.min(...fSlope.mid, ...ufSlope.mid),
+          Math.max(...fSlope.mid, ...ufSlope.mid)],
+      y: [1.0, 1.0],
+      mode: "lines", line: { color: "#7a6a52", dash: "dash", width: 1 },
+      xaxis: "x2", yaxis: "y2", name: "Slope 1", showlegend: false,
+      hoverinfo: "skip",
+    },
+  ].filter(Boolean);
+
+  const xRange1 = logRange([...fX, ...ufX]);
+  const xRange2 = logRange([...fSlope.mid, ...ufSlope.mid]);
+
+  const layout = {
+    showlegend: true,
+    legend: { x: 0.02, y: 0.98, xanchor: "left", yanchor: "top",
+              font: { size: 14 }, bgcolor: "rgba(244,239,229,0.85)" },
+    paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
+    font: { family: "'EB Garamond', Georgia, serif",
+            color: "#2b1f15", size: 17 },
+    margin: { l: 80, r: 30, t: 20, b: 65 },
+    grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
+    xaxis:  { ...axisStyle, type: "log",
+              title: "$w \\text{ (bounding-box width)}$",
+              range: xRange1, dtick: 1 },
+    yaxis:  { ...axisStyle, type: "log",
+              title: "$\\langle \\sqrt{a} \\rangle$",
+              dtick: 1 },
+    xaxis2: { ...axisStyle, type: "log",
+              title: "$w$",
+              range: xRange2, dtick: 1 },
+    yaxis2: { ...axisStyle,
+              title: "$d\\log\\langle\\sqrt{a}\\rangle / d\\log w$",
+              range: [0.7, 1.15] },
+  };
+  const config = { displaylogo: false, responsive: true,
+                   displayModeBar: false };
+  Plotly.react("plot", traces, layout, config);
+}
+
+document.querySelectorAll(".h-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".h-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    render(btn.dataset.h);
+  });
+});
+
+const _initialH = new URLSearchParams(location.search).get("h") || "0.3";
+document.querySelectorAll(".h-btn").forEach(b => {
+  b.classList.toggle("active", b.dataset.h === _initialH);
+});
+render(_initialH);
+</script>
+</body>
+</html>

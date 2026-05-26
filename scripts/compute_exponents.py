@@ -363,6 +363,108 @@ def compute_structure_func(raw_fields, N):
     return result
 
 
+def _wsa_bin_edges(N, n_bins=30, min_area=10):
+    """Fixed log-spaced width bin edges for the sqrt-area-vs-width scaling.
+
+    Edges run from sqrt(min_area) (the smallest width compatible with the
+    area floor) up to N (largest possible bounding-box width on an NxN
+    grid). Using fixed edges — rather than data-driven `logw.min/max` —
+    keeps bins comparable across realizations, parameter sets, and
+    grid sizes.
+    """
+    w_min = float(np.sqrt(min_area))
+    return np.geomspace(w_min, float(N), n_bins + 1)
+
+
+def _wsa_bin(widths, areas, edges, min_area=10, min_count=5):
+    """Log-bin widths by `edges`; return (bin_mid_linear, mean_sqrt_a, counts).
+
+    Standardized port of the bespoke `bin_w_vs_sqrta` in
+    scripts/empirical_w_vs_sqrta.py. Differences:
+    - Bin edges are passed in (typically fixed log-spaced) rather than
+      derived from data min/max.
+    - Returns LINEAR bin midpoints (geometric mid of each log-bin) and
+      LINEAR mean(sqrt(area)) — log only at plot time.
+
+    Bins with fewer than `min_count` clouds emit NaN for the mean, to
+    keep the curve from chasing single-cloud outliers.
+    """
+    widths = np.asarray(widths, dtype=np.float64)
+    areas = np.asarray(areas, dtype=np.float64)
+    mask = (areas >= min_area) & (widths > 0) & np.isfinite(widths)
+    widths, areas = widths[mask], areas[mask]
+    n_bins = edges.size - 1
+    bin_mid = np.sqrt(edges[:-1] * edges[1:])  # geometric mid of log-bin
+    if widths.size == 0:
+        return bin_mid, np.full(n_bins, np.nan), np.zeros(n_bins, dtype=np.int64)
+
+    sqrt_a = np.sqrt(areas)
+    bin_idx = np.clip(np.digitize(widths, edges) - 1, 0, n_bins - 1)
+    counts = np.bincount(bin_idx, minlength=n_bins).astype(np.int64)
+    sums = np.bincount(bin_idx, weights=sqrt_a, minlength=n_bins)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean_sqrt_a = np.where(counts > 0, sums / np.maximum(counts, 1), np.nan)
+        mean_sqrt_a[counts < min_count] = np.nan
+    return bin_mid, mean_sqrt_a, counts
+
+
+def compute_width_sqrt_area(binary_fields, N):
+    """Binned <sqrt(area)> vs bounding-box width for filled & unfilled clouds.
+
+    Per realization, label connected components (raw = "unfilled") and
+    label-after-hole-fill ("filled"), extracting bounding-box width and
+    pixel area for each cloud. Concatenate across realizations, then
+    log-bin by width on the fixed grid `_wsa_bin_edges(N)` and store
+    mean(sqrt(area)) per bin for both populations.
+
+    This is the standardized version of the bespoke routine in
+    scripts/empirical_w_vs_sqrta.py, which directly verifies the
+    `w ∝ sqrt(a_f)` bridge claim for filled clouds and contrasts
+    against the shallower unfilled curve (slope D_excd/2).
+    """
+    edges = _wsa_bin_edges(N)
+    w_uf_all, a_uf_all, w_f_all, a_f_all = [], [], [], []
+    for field in binary_fields:
+        arr = np.asarray(field, dtype=np.float32)
+        x_sizes = np.ones_like(arr, dtype=np.float32)
+        y_sizes = np.ones_like(arr, dtype=np.float32)
+        _, area_uf, _, width_uf = objscale.get_structure_props(
+            arr, x_sizes, y_sizes,
+        )
+        arr_filled = objscale.remove_structure_holes(arr).astype(np.float32)
+        _, area_f, _, width_f = objscale.get_structure_props(
+            arr_filled, x_sizes, y_sizes,
+        )
+        w_uf_all.append(width_uf)
+        a_uf_all.append(area_uf)
+        w_f_all.append(width_f)
+        a_f_all.append(area_f)
+
+    def _cat(parts):
+        return np.concatenate(parts) if parts else np.array([], dtype=np.float64)
+
+    w_uf, a_uf = _cat(w_uf_all), _cat(a_uf_all)
+    w_f, a_f = _cat(w_f_all), _cat(a_f_all)
+
+    mid_f, y_f, n_f = _wsa_bin(w_f, a_f, edges)
+    mid_uf, y_uf, n_uf = _wsa_bin(w_uf, a_uf, edges)
+
+    return {
+        "width_sqrt_area_filled_x":
+            xr.Variable("width_sqrt_area_filled_bin", mid_f),
+        "width_sqrt_area_filled_y":
+            xr.Variable("width_sqrt_area_filled_bin", y_f),
+        "width_sqrt_area_filled_n":
+            xr.Variable("width_sqrt_area_filled_bin", n_f),
+        "width_sqrt_area_unfilled_x":
+            xr.Variable("width_sqrt_area_unfilled_bin", mid_uf),
+        "width_sqrt_area_unfilled_y":
+            xr.Variable("width_sqrt_area_unfilled_bin", y_uf),
+        "width_sqrt_area_unfilled_n":
+            xr.Variable("width_sqrt_area_unfilled_bin", n_uf),
+    }
+
+
 def compute_haar(raw_fields, N):
     """Haar fluctuation at all canonical orders, averaged over realizations.
 
@@ -401,35 +503,26 @@ def compute_haar(raw_fields, N):
 # Extra SF/Haar orders to compute alongside canonical order=1.
 SF_HAAR_ORDERS_NEW = [0.5, 1.5, 2.0, 2.5, 3.0]
 
-# FIF thresholds: <f^q> ensemble moments (q=1 skipped, = canonical; q=2 dropped).
-FIF_MOMENTS = [0.5, 1.5]
+# FIF thresholds: ensemble percentiles. Mean (= canonical, p≈50 for symmetric
+# distributions but p≠50 for FIF) lives in the canonical file, so the
+# non-canonical set is [5, 20, 50, 80, 95]. The 5/95 tails are where
+# multifractal scaling differences should be most pronounced.
+FIF_PERCENTILES = [5, 20, 50, 80, 95]
 
-# fBm thresholds: ensemble percentiles (p=50 skipped, = canonical = 0).
-FBM_PERCENTILES = [20, 80]
+# fBm thresholds: ensemble percentiles. fBm is symmetric so the median
+# (p=50) coincides with the canonical threshold (= 0 = mean); skip it
+# to avoid a redundant variant file. The 5/95 tails are added for
+# parity with FIF.
+FBM_PERCENTILES = [5, 20, 80, 95]
 
 
-def ensemble_fif_moments(raw_fields, q_values):
-    """Ensemble moments <f^q> = (1/N_total) * sum over all fields of sum(f^q).
+def ensemble_percentiles(raw_fields, percentiles):
+    """Ensemble percentiles computed on all samples concatenated.
 
-    FIF realizations can contain small numerical-noise negatives (up to a few
-    percent of pixels at high C1 / low α) from the spectral fractional
-    integration. Clamp to 0 before raising to non-integer q so the moment
-    doesn't degenerate to NaN; bias is negligible since negatives sit at the
-    noise floor near zero.
+    Used for both fBm and FIF non-canonical thresholds. Float32 input is
+    preserved (percentile is a sorted-order operation, so dtype doesn't
+    affect accuracy and float64 promotion would double the memory).
     """
-    total_n = sum(f.size for f in raw_fields)
-    thresholds = []
-    for q in q_values:
-        s = 0.0
-        for field in raw_fields:
-            x = np.maximum(field.astype(np.float64), 0.0)
-            s += float(np.sum(x ** q))
-        thresholds.append(s / total_n)
-    return thresholds
-
-
-def ensemble_fbm_percentiles(raw_fields, percentiles):
-    """Ensemble percentiles computed on all samples concatenated."""
     all_samples = np.concatenate([f.ravel() for f in raw_fields])
     result = np.percentile(all_samples, percentiles)
     del all_samples
@@ -482,6 +575,13 @@ EXPONENTS = [
     ("box_renyi_excd_q0_y",
      lambda fields, N: compute_box_renyi_excd(fields, N),
      "binary"),
+
+    # Binned <sqrt(area)> vs bounding-box width, for filled and unfilled
+    # clouds. Standardized version of scripts/empirical_w_vs_sqrta.py:
+    # the filled curve sits on slope 1 (the w ∝ sqrt(a_f) bridge) and
+    # the unfilled curve on D_excd/2. One registry entry emits all six
+    # variables (x/y/n × filled/unfilled) in one call.
+    ("width_sqrt_area_filled_y", compute_width_sqrt_area, "binary"),
 
     ("ind_corr_dim_y",
      lambda fields, N: compute_ind_corr_dim_largest(fields, N, filled=True, prefix="ind_corr_dim"),
@@ -557,11 +657,12 @@ def process_param_set(key, files, size, results_dir, n_realizations):
     canonical_path = nc_path(results_dir, size, key)
     canon_binary, canon_raw = _split_needed(existing_vars(canonical_path))
 
-    # Threshold variants
-    if is_fif:
-        thr_specs = [(f"{key}_mt_q{q:g}", q, "moment") for q in FIF_MOMENTS]
-    else:
-        thr_specs = [(f"{key}_mt_p{p}", p, "percentile") for p in FBM_PERCENTILES]
+    # Threshold variants. Both fBm and FIF use ensemble percentiles for
+    # the non-canonical thresholds. The (previously used) FIF moment
+    # thresholds wrote _mt_q{q} files; those files are left in place but
+    # the registry will no longer touch them.
+    thr_percentiles = FIF_PERCENTILES if is_fif else FBM_PERCENTILES
+    thr_specs = [(f"{key}_mt_p{p}", p, "percentile") for p in thr_percentiles]
 
     thr_work = []  # list of (thr_key, path, param, kind, needed_binary)
     for thr_key, thr_param, kind in thr_specs:
@@ -605,10 +706,7 @@ def process_param_set(key, files, size, results_dir, n_realizations):
     # Threshold variants.
     if thr_work:
         params_all = [s[1] for s in thr_specs]
-        if is_fif:
-            thr_vals_all = ensemble_fif_moments(raw_fields, params_all)
-        else:
-            thr_vals_all = ensemble_fbm_percentiles(raw_fields, params_all)
+        thr_vals_all = ensemble_percentiles(raw_fields, params_all)
         thr_val_map = {p: v for (_, p, _), v in zip(thr_specs, thr_vals_all)}
         print(f"  [{key}] ensemble thresholds: " +
               ", ".join(f"{p}->{thr_val_map[p]:.4g}" for p in params_all), flush=True)

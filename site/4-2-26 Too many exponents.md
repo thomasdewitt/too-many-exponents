@@ -207,21 +207,25 @@ $\langle p_s \rangle \propto w^{D_{i,uf}}$
 
 where $p_f$ are perimeters of clouds after their holes are filled, $p_s$ is the sum of hole and exterior perimeter for individual unfilled clouds. Averages are taken over narrow bins of bounding box width. The "individual filled dimension" $\left( D_{i,f}\right)$ and "individual unfilled dimension" $\left( D_{i,uf}\right)$ can then be estimated from a linear regression to a scatterplot of mean filled/summed perimeter as a function of width.
 
-If you've made it this far you are probably more familiar with a different relationship, namely one relating perimeters and areas. But as we show in DeWitt et. al 2026, for the perimeter-area or perimeter-width exponent to be interpretable as a box dimension of the cloud's boundary, the cloud length metric (either width or the square root of area) must be resolution invariant. This requirement is satisfied by cloud bounding box width, and filled area, but *not* unfilled area. Thus, in the paper we recommended sticking with the individual filled dimension, which can equivalently be computed using either of these equations:
+If you've made it this far you are probably more familiar with a different relationship, namely one relating perimeters and areas. But as we show in DeWitt et. al 2026, for the perimeter-area or perimeter-width exponent to be interpretable as a box dimension of the cloud's boundary, the cloud length metric (either width or the square root of area) must be resolution invariant. We argued that this requirement is satisfied by cloud bounding box width and filled area but *not* unfilled area. Thus, in the paper we recommended sticking with the individual filled dimension, which can equivalently be computed using either of these equations:
 
 $\langle p_f \rangle \propto w^{D_{i,f}}$  
 
 $\langle p_f \rangle \propto a_f^{D_{i,f}/2}$
 
-where, here, each variable is computed for hole-filled clouds. These are equivalent since $w\propto a_f^{1/2}$. As evidence, consider the following results from the $8192^2$ simulations, comparing individual filled dimensions computed using perimeter-area and perimeter-width relations:
+where, here, each variable is computed for hole-filled clouds. These are equivalent since $w\propto a_f^{1/2}$. 
+
+This argument was partly inspired by Lovejoy & Schertzer 1990 (Multifractals, universality classes...) who argued $w\propto a^{1/2}$ holds only for fBm but not a multifractal. For a multifractal, an unfilled perimeter-area dimension would in fact be some mix of the dimension of the cloudy points of an individual cloud and the dimension of the perimeter of the cloud, and in this sense it is not useful to term that exponent a single dimension. Filling holes, however, enforces the set of cloudy points to have dimension 2 such that $w\propto a_f^{1/2}$ and therefore the filled dimension is not a mix of two fractal dimensions, but simply represents the dimension of individual cloud edges, as we want.
+
+For the fBm fields that are not multifractal, Lovejoy & Schertzer suggested that $w\propto a^{1/2}$ holds for both filled and unfilled variants, which is also empirically true:
+
+<iframe src="too-many-exponents-assets/plots/w_vs_sqrta.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
+
+This implies that our argument should not apply to fBm fields, and that an unfilled area-perimeter exponent is still a meaningful dimension in this case. However, the empirical part of our argument was that the filled perimeter-area relationship was more scale invariant than the unfilled perimeter-area relation, and since a dimension assumes a scale invariant function, the filled relation is more interpretable as a dimension. But this appears to also be true for the fBm fields:
 
 <iframe src="too-many-exponents-assets/plots/perim_area_vs_perim_width.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
-The least interpretable "dimension" could be defined through an analogous relation between *unfilled* perimeter and area. Although this relation must be a power law function due to scale invariance, such a "dimension" would in fact be some mix of the fractal dimension of the cloud boundaries (including contributions from the holes), and the fractal dimension of the cloudy points themselves. In other words, some mix of the dimensions for the exceedance set and the level set of the isolated cloud. If you like, you could think of the act of filling holes as enforcing the set of cloudy points to have a dimension equal to 2, i.e. a normal Euclidian dimension of area, such that $w\propto a_f^{1/2}$ holds.
-
-In DeWitt et. al 2026 we also found that this "false" dimension defined through unfilled areas and perimeters was less scale invariant than the filled one — it varied more with cloud size. This probably indicates a different behavior with regard to discretization effects, as this result also appears in the fBm simulations:
-
-<iframe src="too-many-exponents-assets/plots/filled_vs_unfilled_perim_area.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
+So, although I still believe our argument is correct for multifractal clouds, the fact that a filled dimension has superior scaling properties in a finite domain relative to an unfilled dimension may not be the most relevant evidence.
 
 ### General methods for exponent estimation
 
@@ -531,8 +535,6 @@ Finally, it should be noted that the above arguments may only apply to noninterm
 
 I also asked Claude to investigate whether it was able to derive any additional interesting analytical relationships, given a draft of this blog post and a substantial amount of additional context on my work. I also gave some feedback and allowed for some iteration, and in total Claude created the below report after a few hours of total work.
 
-
-
 Claude derived a few additional useful relationships. It filled in the size distribution exponent relationships I mentioned above as being "analogous" but did not derive myself. It also provided a relationship that could be used to convert an unfilled area-perimeter exponent (which I called "not interpretable as a clean fractal dimension" above) to the dimension of the set of cloudy points for an individual cloud. This is a distinct set of points from any I considered above, and so while the direct exponent obtained through an unfilled area-perimeter relationship is not itself a dimension,  it could be converted into one through Claude's relation.
 
 Claude also derived $D_e=D_i^f \tau_{p,n}$, the relation I considered in the last section, in two other ways. It also extended this result in a way I quite like to both cases where small clouds dominate the width distribution *or* when large clouds dominate the distribution. I considered only the former. Its result is nicely packaged through
@@ -543,8 +545,6 @@ where $\tau_w = D_i^f \tau_{p,n}$ as I had above. In DeWitt et. al 2026 we did n
 
 Claude also states that the fractal dimension computed for filled areas and perimeters would match the fractal dimension computed for unfilled perimeters and unfilled widths. It is this second dimension I considered above where I noted that I also believe this to be true but not with complete confidence.
 
-Perhaps most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent. This seems, to me, like the missing link to be able to relate everything to the Hurst exponent
-
-
+Perhaps most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent as a conjecture. Luckily, their conjecture is consistent with all of my results above!
 
 ### Conclusion
