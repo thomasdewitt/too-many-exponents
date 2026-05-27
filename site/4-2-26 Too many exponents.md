@@ -52,7 +52,7 @@ In that paper, we argued that it is far too common to neglect subtle finite doma
 
 Does this mean that nothing is ever truly scale invariant, since every image has pixels and Nature itself is quantum-mechanical and discrete? You could take that position, but it's not very useful. Alternatively, we could refine our notion of scale invariance to mean a field that is scaling over *only some finite range of scale,* or where we find power laws in out observable statistics for some restricted range of sizes.  In this case, an image of clouds could very well be scale invariant, but only for scales that are not influenced by the pixel or domain size. And unfortunately, it depends greatly on which specific power-law function/exponent you are considering which scales are contaminated by pixel or domain geometry. 
 
-Here's how this looks in practice for the box dimension of 32 large 2D $8192^2$ simulations of a brownian field. I'll define the box dimension later more precisely, but for now what's important is that this is a function which is theoretically known to follow a power law for this simulation, which means that departures from power-law behaviour can only caused by finite pixel and domain geometry. On the left is a plot of the relevant power-law function, and on the right is a plot of the exponent as a function of scale. (footnote: Specifically, the exponent is computed from a linear regression to the logarithm of the scaling function to the logarithm of the scale measure. Each point represents a regression computed to scales spanning a half order of magnitude, logarithmically centered at the plotted scale value. This represents the value of the power-law exponent at a local range of scales.)
+Here's how this looks in practice for the box dimension of 32 large 2D $8192^2$ simulations of a brownian field. I'll define the box dimension later more precisely, but for now what's important is that this is a function which is theoretically known to follow a power law for this simulation, which means that departures from power-law behaviour can only caused by finite pixel and domain geometry. On the left is a plot of the relevant power-law function, and on the right is a plot of the exponent as a function of scale.[^1]
 
 <iframe src="too-many-exponents-assets/plots/box_dimension_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
 
@@ -155,7 +155,7 @@ As I showed above, the correlation dimension converges much more rapidly to this
 
 The box and correlation dimensions are, in fact, special cases of a more general algorithm. Consider that the number of point pairs within a given subdomain is $n(n-1)/2$, which for large $n$ scales as $n^2$. Thus, at a given scale, the correlation integral can either be thought of as counting pairwise distances, or alternatively counting set points within the circles and then squaring the result. 
 
-This observation suggests a natural extension: rather than raising the count in each circle to a power of $2$, we could in principle raise the count to any power $q$. Conveniently, setting $q=0$ will then give a value of $1$ when a subdomain contains an set point or $0$ otherwise given that, in this case, $0^0=0$. (footnote: It's not always true that $0^0=0$ because it depends how the limit is reached. In this case, consider taking $n\to 0$ first with finite positive $q$, then let $q\to 0$. Since $0^q=0$ for any positive $q$, the limit $n=0,q=0$, $n^q=0$. If the order of the limits were reversed, then $0^0=1$, in which case the box dimension would not be recovered.) Notice how this ends up sounding like the box dimension, except that the subdomains are circles and not squares (which turns out to not matter). This resulting family of dimensions are called Renyi dimensions.
+This observation suggests a natural extension: rather than raising the count in each circle to a power of $2$, we could in principle raise the count to any power $q$. Conveniently, setting $q=0$ will then give a value of $1$ when a subdomain contains an set point or $0$ otherwise given that, in this case, $0^0=0$.[^2] Notice how this ends up sounding like the box dimension, except that the subdomains are circles and not squares (which turns out to not matter). This resulting family of dimensions are called Renyi dimensions.
 
 For defining subdomains, we could also use a "box-dimension-like" subdomain, namely non-overlapping squares, or a "correlation-dimension-like" method, where subdomains are circles centered at any set point. Respectively, the resulting dimensions are called box dimensions $D_{q,r}$ and sandbox dimensions $D_{q,s}$, defined through
 
@@ -167,7 +167,7 @@ where the average $\langle \rangle_\varepsilon$ is computed over boxes of the sa
 
 The factors of $(q-1)$ in the exponent $\tau$ is necessary to match the original definitions of the dimensions such that $q=0$ gives the box dimension and $q=2$ gives the correlation dimension. If you take an appropriate limit, even the $q=1$ case gives a named dimension, the "information dimension".
 
-For some objects, like level sets of fBm fields, the Reyni dimensions are not a function of $q$, at least for infinitely large domains. But in general, and particularly for level sets of multifractals, higher values of $q$ will more strongly weigh those portions of the domain that are relatively more dense. This is analogous to how higher-order structure functions weigh rare but intense regions more strongly, and both therefore are related to intermittency. (footnote: I suspect there is an analytical relationship here, but I haven't been able to figure out what it is. Boxes 5.4/5.5 in Lovejoy and Schertzer 2013 seem to come close, but do not ultimately provide any clear relationship for the level set of a multifractal field. A particular issue for multifractals is that the dimensions depend on the threshold used to binarize the field.)
+For some objects, like level sets of fBm fields, the Reyni dimensions are not a function of $q$, at least for infinitely large domains. But in general, and particularly for level sets of multifractals, higher values of $q$ will more strongly weigh those portions of the domain that are relatively more dense. This is analogous to how higher-order structure functions weigh rare but intense regions more strongly, and both therefore are related to intermittency.[^3]
 
 In the limit of an infinite domain, the Reyni and sandbox dimensions converge, but in finite domains convergence is faster for the sandbox dimension and for higher values of $q$. Both of these effects contributed to our prior observation that the correlation dimension is more scale invariant than the $q=0$ box dimension.
 
@@ -207,25 +207,29 @@ $\langle p_s \rangle \propto w^{D_{i,uf}}$
 
 where $p_f$ are perimeters of clouds after their holes are filled, $p_s$ is the sum of hole and exterior perimeter for individual unfilled clouds. Averages are taken over narrow bins of bounding box width. The "individual filled dimension" $\left( D_{i,f}\right)$ and "individual unfilled dimension" $\left( D_{i,uf}\right)$ can then be estimated from a linear regression to a scatterplot of mean filled/summed perimeter as a function of width.
 
-If you've made it this far you are probably more familiar with a different relationship, namely one relating perimeters and areas. But as we show in DeWitt et. al 2026, for the perimeter-area or perimeter-width exponent to be interpretable as a box dimension of the cloud's boundary, the cloud length metric (either width or the square root of area) must be resolution invariant. We argued that this requirement is satisfied by cloud bounding box width and filled area but *not* unfilled area. Thus, in the paper we recommended sticking with the individual filled dimension, which can equivalently be computed using either of these equations:
+If you've made it this far you are probably more familiar with a different relationship, namely one relating perimeters and areas. But as we argue in DeWitt et. al 2026, for the perimeter-area or perimeter-width exponent to be interpretable as a box dimension of the cloud's boundary, the cloud length metric (either width or the square root of area) must be resolution invariant. We argued that this requirement is satisfied by cloud bounding box width and filled area but *not* unfilled area. Thus, in the paper we recommended sticking with the individual filled dimension, which can equivalently be computed using either of these equations:
 
 $\langle p_f \rangle \propto w^{D_{i,f}}$  
 
 $\langle p_f \rangle \propto a_f^{D_{i,f}/2}$
 
-where, here, each variable is computed for hole-filled clouds. These are equivalent since $w\propto a_f^{1/2}$. 
+where, here, each variable is computed for hole-filled clouds. These are equivalent if we assume $w\propto a_f^{1/2}$, which is implicitely an assumption about the dimension of the set of cloudy points for an individual cloud. If that set has dimension 2, then the area is resolution invariant as required. If that set is fractal with dimension less than 2, the exponent relating unfilled perimeters and areas would be some mix of the dimension of cloudy points and cloud edge points. Filling holes is a simple way to enforce the cloudy-point dimension to be equal to 2, fulfilling the requirement of the resolution independence of cloud area.
 
-This argument was partly inspired by Lovejoy & Schertzer 1990 (Multifractals, universality classes...) who argued $w\propto a^{1/2}$ holds only for fBm but not a multifractal. For a multifractal, an unfilled perimeter-area dimension would in fact be some mix of the dimension of the cloudy points of an individual cloud and the dimension of the perimeter of the cloud, and in this sense it is not useful to term that exponent a single dimension. Filling holes, however, enforces the set of cloudy points to have dimension 2 such that $w\propto a_f^{1/2}$ and therefore the filled dimension is not a mix of two fractal dimensions, but simply represents the dimension of individual cloud edges, as we want.
+The argument was inspired by Lovejoy & Schertzer 1990 (Multifractals, universality classes...) who argued $w\propto a^{1/2}$ holds only for fBm but not a multifractal. They argued that an unfilled perimeter-area dimension would in fact be some mix of the dimension of the cloudy points of an individual cloud and the dimension of the perimeter of the cloud. 
 
-For the fBm fields that are not multifractal, Lovejoy & Schertzer suggested that $w\propto a^{1/2}$ holds for both filled and unfilled variants, which is also empirically true:
+Empirically, their argument seems correct but the effect is subtle. To evaluate this I compared cloud width $w$ to both $\langle \sqrt a \rangle$ and $\langle \sqrt{a_f}\rangle$, where an exponent of 1 would indicate that the set of individual cloudy points are non-fractal:
 
 <iframe src="too-many-exponents-assets/plots/w_vs_sqrta.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
-This implies that our argument should not apply to fBm fields, and that an unfilled area-perimeter exponent is still a meaningful dimension in this case. However, the empirical part of our argument was that the filled perimeter-area relationship was more scale invariant than the unfilled perimeter-area relation, and since a dimension assumes a scale invariant function, the filled relation is more interpretable as a dimension. But this appears to also be true for the fBm fields:
+The cleanest case is comparing the $H=0$ fBm to the multifractal with $\alpha=1.3,\,C_1=0.1$. Those cases show that the filled vs. unfilled exponents differ by 0.016 for fBm but 0.034 for the multifractal. Overall this is a very small effect, but it is in the direction you would expect, with the multifractal cloudy points having an individual dimension of around 1.9 rather than 2, but that the fBm cloudy points have a dimension closer to 2. This empirical distinction disappears when you consider the $H=0.3$ case, where the two exponents are nearly identical. The implication is that Lovejoy & Schertzer's argument may depend on the value of $H$, and overall the problem may be more subtle than we suggested it was in DeWitt et. al 2026. 
+
+Regardless of the mechanism, the key empirical result of DeWitt et. al 2026 was that the unfilled perimeter-area relationship implies a larger dimension than the filled relation, and moreover the unfilled relation is less scale invariant. This is also true in both fBm and multifractal fields. Note how much flatter the local dimension curves are for both the filled area and width relationships, when compared to the unfilled relationship:
 
 <iframe src="too-many-exponents-assets/plots/perim_area_vs_perim_width.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
-So, although I still believe our argument is correct for multifractal clouds, the fact that a filled dimension has superior scaling properties in a finite domain relative to an unfilled dimension may not be the most relevant evidence.
+Based on a similar observation, we argued that the filled dimension is more interpretable as a true "dimension" and is therefore preferrable to the more common unfilled dimension. I still agree with this result but for a slightly different reason. Based on the above analysis, it appears that the primary reason that the unfilled and filled dimensions differ is not that the dimension of cloudy points themselves is affected, as we suggested in DeWitt et. al 2026. Rather, filling holes affects the dimension of the cloud edge points by omitting hole perimeters from the analysis. The set of cloud edge points is a different set, with a different dimension, based on whether you include edge points at hole boundaries.
+
+If one is measuring fractal dimensions, it makes sense to either consider the dimension of the level set of the entire field, i.e. the ensemble dimension, or the dimension of a single closed contour defined by the level set, i.e. the individual dimension. The fractal dimension of an isolated containing holes is some strange mix, where you consider more than one closed contour (one for the exterior cloud boundary, and one for each hole), but not all closed contours together. Calculating the individual fractal dimension using hole-filled clouds still appears to be the best method to compute the fractal dimension of isolated contours.
 
 ### General methods for exponent estimation
 
@@ -263,7 +267,7 @@ A thought I had was that, perhaps, the spread of the slope plot, defined as the 
 
 The overall magnitude of the departure from theory I showed above makes one wonder how large a domain would have to be to reliably estimate the exponents. Two closely related questions in this vein are first, how many realizations of a given multifractal parameter set are required for the empirical parameter to converge to its infinte-ensemble value?  And second, how one might estimate statistical uncertainty arising from analyzing a finite sample size?
 
-All of the analysis methods in both packages I'm using, `scaleinvariance` and `objscale`, return estimates of uncertainty, which are simply derived form the standard error of the linear regression. The truth is, I feel somewhat conflicted about this, because these standard statistical packages assume that each data point is statistically independent of the rest. This is also true of fancier methods such as Maximum Likelihood Estimation (MLE) which are commonly recommended.(footnote: and are truly superior for the independent-data case.)
+All of the analysis methods in both packages I'm using, `scaleinvariance` and `objscale`, return estimates of uncertainty, which are simply derived form the standard error of the linear regression. The truth is, I feel somewhat conflicted about this, because these standard statistical packages assume that each data point is statistically independent of the rest. This is also true of fancier methods such as Maximum Likelihood Estimation (MLE) which are commonly recommended.[^4]
 
 Statistical independence does not hold for any of the exponents you could derive from a scale invariant field. The simplest example is the presence of one very large cloud within a small domain. If the cloud is large enough, it could make it impossible for another cloud to fit in the same domain, which violates statistical independence. 
 
@@ -308,7 +312,7 @@ These provide a means of evaluating numerical error for FIF simulations as a fun
 
 </figure>
 
-As you can see, $4\times$ averaging is not sufficient, while averaging by $128\times$ is essentially identical to $1024\times$. Emprical exponents for almost all cases are very close to theory, but somewhat worryingly the highly intermittent $C_1=0.3$ case does not seem to converge to the theoretical value for $q=3$. I don't know why.(footnote: you may wonder about the divergence of statistical moments, but in this case the critical moment should be $10/3$ for $C_1=0.3$ and $\alpha=2$, which is (slightly) larger than 3. This might be close enough to account for the departure, but I'm not sure. It could also be a result of an error in my implementation, though this would be somewhat surprising given the agreement with theory for all the other cases. This would be worth looking into further.) In any case, numerical error is worse in higher dimensional simulations, and so the 2D results below should be expected to be somewhat problematic, particularly for higher-order statistics.
+As you can see, $4\times$ averaging is not sufficient, while averaging by $128\times$ is essentially identical to $1024\times$. Emprical exponents for almost all cases are very close to theory, but somewhat worryingly the highly intermittent $C_1=0.3$ case does not seem to converge to the theoretical value for $q=3$. I don't know why.[^5] In any case, numerical error is worse in higher dimensional simulations, and so the 2D results below should be expected to be somewhat problematic, particularly for higher-order statistics.
 
 ## Empirical relationships between scaling exponents
 
@@ -437,13 +441,15 @@ I've included a data explorer here that makes it much easier to browse the expon
 <iframe src="too-many-exponents-assets/empirical_relationships/statistical_explorer.html" id="statistical-explorer-iframe" width="800" frameborder="0" loading="lazy" style="height: 1500px; max-width: 100%; display: block; margin: 2rem auto; border: none;"></iframe>
 </details>
 
-## Derivations/conjectures
+## Analytical relationships between scaling exponents
 
-Since, as I mentioned, the regression explorer is so unwieldy I'd like to propose a few relationships based on some rough analytical arguments that can be roughly checked through the empirical relationships. 
+A recurring theme in this article has been the difficulty of eliminating finite-size, discretization, and statistical uncertainties and biases, even considering the very large simulations I have considered. I have primarily pursued an empirical approach here to emphasize these problems, which are often ignored in more analytical and theoretical analyses but are centrally important when it comes to connecting theory to the real world. 
+
+Having said that, it is still useful to have theoretical results that would apply to an infinitely well resolved domain, and so for completeness I will detail the relationships I know of here. We can get quite far for nonintermittent fields, and in particular, I will show how any of the above-discussed geometrical exponents can be expressed purely in terms of the Hurst exponent. Unfortunately, few of these results can be expected to hold in the more realistic intermittent case, but we can partly address this gap using the above empirical results. 
 
 ### Size distribution exponents and individual fractal dimensions
 
-To begin there are some straightforward relationships worth mentioning. The size distribution can be written as
+To begin, there are some straightforward relationships worth mentioning. The size distribution can be written as
 
 $\frac{dn}{ds}\propto s^{-(1+\tau})$
 
@@ -467,7 +473,7 @@ $D_{i,f} = \tau_w/\tau_{p_f}$.
 
 There are also a number of analogous relationships.
 
-### The relationship $D_e = 2-H$
+### Ensemble dimension and Hurst exponent
 
 This next relationship is a well known result for fBm, although it likely requires intermittency corrections. I'll include it here for completeness. 
 
@@ -481,7 +487,7 @@ $D_e = D_i \tau_{p_f}$
 
 We argued that in this case $\tau_{p_f}$ should be for nested perimeters if $D_i$ was computed for filled areas/perimeters. To derive this we used an advection argument, where changing the resolution could be thought of as "advecting" clouds in perimeter space, i.e. moving each cloud to a different location on the perimeter axis. 
 
-Here is a simpler way to think about it. The unfilled individual fractal dimension could be defined using the box dimension, where the number of boxes $N$ required to cover the unfilled perimeter $p$ scales as
+Here's a simpler way to think about it. The unfilled individual fractal dimension could be defined using the box dimension, where the number of boxes $N$ required to cover the unfilled perimeter $p$ scales as
 
 $N\propto \varepsilon^{-D_i}$
 
@@ -493,29 +499,25 @@ Now, to obtain the ensemble fractal dimension, we would integrate over the distr
 
 $P = \int_{p_\text{min}}^{p_{\text{max}}} p \frac{dn}{dp}dp   $
 
-The problem with directly calculating this integral is that both the limits and $p$ are a function of resolution, so we should make a variable change to a metric of cloud size that does not change with resolution. This is the key move that makes the analysis easier than that presented in DeWitt et. al 2026, because there is no longer any "advection" in cloud size space. 
-
-A good choice for a resolution-independent metric is cloud width $w$. The fact that $w$ does not depend on $\varepsilon$ is also a key element used to derive the perimeter-width relationship used to measure the fractal dimension, where $p\propto \varepsilon^{1-D_i} w^{D_i}$. This is Eqn. 4 in DeWitt et. al 2026. Using this equation, we can change variables to 
+The problem with directly calculating this integral is that perimeter is a function of resolution, making the integral conceptually subtle. This is why we introduced the idea of "advection in perimeter space" in DeWitt et. al 2026. But it is simpler to change variables to a resolution-independent metric of cloud size, for which a good choice is cloud width $w$, as already discussed in the individual fractal dimension section. Width is related to perimeter through $p\propto \varepsilon^{1-D_i} w^{D_i}$ (Eqn. 4 in DeWitt et. al 2026). Using this equation, we can change variables to 
 
 $P\propto \varepsilon^{1-D_i}\int_{w_\text{min}}^{w_{\text{max}}} w^{D_i}\frac{dn}{dw} dw$
 
 If we assume that this integral is dominated by small clouds, then
 
-$P\propto \varepsilon^{1-D_i} w_\text{min} ^{D_i +\tau_w}$
+$P\propto \varepsilon^{1-D_i} w_\text{min} ^{D_i -\tau_w}$
 
 where $\tau_w$ is the distribution exponent for cloud widths. Since the smallest resolvable cloud width is proportional to the box size $\varepsilon$, this simplifies to 
 
-Using $p \propto \varepsilon ^{1-D_i}$ and $p\propto w^{D_i}$ we obtain $w_{\text{min}} \propto \varepsilon^{(1-D_i)/D_i}$
-
-$P\propto  \varepsilon ^{1 -\tau_w} $
+$P\propto \varepsilon^{1-\tau_w}$
 
 Comparing this to the defintion of the *ensemble* fractal dimension
 
 $P\propto \varepsilon^{1-D_e}$
 
-we can see $D_e=\tau_w$.  This relationship is interesting in itself, as it relates a fractal dimension to a size distribution exponent, which might initially seem like two very different things given their different definitions. It's also interesting to consider the approximation $\tau_w = \tau_a/2$, which would relate the cloud area distribution to the ensemble fractal dimension, a result known as Korcac's law: $D_e=\tau_a/2$. However, as I noted before, I am suspicious of this relationship, even for fBm, because it assumes individual cloud areas are independent of resolution so that $w\propto a^{1/2}$.
+we can see $D_e=\tau_w$.  This relationship is interesting in itself, as it relates a fractal dimension to a size distribution exponent, which might initially seem like two very different things given their different definitions. An analogous result is Korcak's law, which relates the area distribution exponent to the fractal dimension, which could be obtained by assuming $\tau_w = \tau_a/2$, using an analogous argument discussed above (link to Size distribution exponents and individual fractal dimensions), implying $D_e=\tau_a/2$. As I noted in Exponents for individual clouds, this corresponds to assuming the dimension of the set of cloudy points is equal to 2 for an individual cloud. This holds for fBm but its status for multifractals is unclear.
 
-Converting from $\tau_w$ to $\tau_p$ is straightforward using an analogous argument to that discussed in "Size distribution exponents and individual fractal dimensions" above; concretely, $p\propto w^{D_i}$ implies $d\log p/d\log w = D_i$, and so if $d\log n / d\log p = -\tau_p$ and $d\log n / d\log w = -\tau_w$ then $\tau_w = \tau_p D_i$. Therefore $D_e = \tau_p D_i$, which is the expression proposed in DeWitt et. al 2026.
+Another analogous argument allows conversion from $\tau_w$ to $\tau_p$. Concretely, $p\propto w^{D_i}$ implies $d\log p/d\log w = D_i$, and so if $d\log n / d\log p = -\tau_p$ and $d\log n / d\log w = -\tau_w$ then $\tau_w = \tau_p D_i$. Therefore $D_e = \tau_p D_i$, which is the expression proposed in DeWitt et. al 2026.
 
 One advantage of this argument is that the distinction between nested and filled perimeter is more clear. Regardless of which is used, the definition must be consistent in the two key equations $p\propto w^{D_i}$ and $n(p)\propto p^{-(\tau+1)}$. This suggests that there could actually be two distinct relationships:
 
@@ -525,11 +527,13 @@ $D_e = \tau_{p,s} D_{i,s}, \qquad p_s\propto w_s^{D_{i,s}},\qquad n(p)\propto p_
 
 where, in the first equation, all perimeters are defined with respect to nested perimeters, and in the second, all perimeters are defined with respect to summed perimeters. Note that we even have to distinguish between "summed cloud width" and "nested cloud width". This is because, if we are considering cloud hole perimeters as a distinct value in the distribution as in the nested case, then we must also include a value for the width of that cloud hole. This value for width would not appear in the summed case, because in this case there is only a single value of each variable for each cloud.
 
-Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. In DeWitt et. al 2026 we implicitely assumed that a dimension computed for nested widths and nested perimeters would equal a dimension computed for filled widths and filled perimeters. This still seems likely to me because the dimension of a hole should be the same as the dimension of an exterior perimeter - a boundary cannot tell whether it is a hole or not. However, I do not feel entirely confident about this.
+Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. In DeWitt et. al 2026 we implicitely assumed that a dimension computed for nested widths and nested perimeters would equal a dimension computed for filled widths and filled perimeters. It is worth being more explicit about this assumption. In both cases, you are simply using a relationships between the bounding box width and perimeter of a collection of closed contours, but the "nested" case includes additional closed contours corresponding to cloud holes. So the assumption comes down to assuming that closed contours defining cloud holes have the same dimension as closed contours defining clouds themselves. Is this true?
 
-It is worth noting that the numerical values for these different individual dimensions are all quite close, so the filled/nested/summed distinction may not always matter in practice. For example,
+Consider the fBm case. Since positive and negative excursions have identical statistics for fBm, the field is statistically invariant to flipping the sign of the field values. Thus, if we defined "cloud" by regions of positive field values, any dimension or size distribution exponent must have the same value if we defined "cloud" by regions of *negative* field values, where objects that were previously cloud holes are now clouds and vice versa. The implication is that closed contours defining hold boundaries have the same dimension as closed contours defining clouds, which is the assumption we made. 
 
-Finally, it should be noted that the above arguments may only apply to nonintermittent fields. For an intermittent multifractal, the fractal dimension of level sets varies spatially. This is not true for fBm. If the fractal dimension varies spatially, then it should be expected to vary for different clouds which are in different locations. However, I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
+This argument breaks down for multfractals, because the statistics are not the same for above-threshold and below-threshold excursions. Some of the other above arguments may also break down for multifractals, particularly because multifractals have fractal dimensions that vary spatially, and this is not true for fBm. A multifractal cloud field will therefore imply different clouds, in different locations, have different fractal dimensions. But I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
+
+
 
 ### Additional results by Claude
 
@@ -543,8 +547,40 @@ $D_e = \text{max}\left(D_i^f, \tau_w\right)$
 
 where $\tau_w = D_i^f \tau_{p,n}$ as I had above. In DeWitt et. al 2026 we did not consider the case $D_e=D_{i,f}$ because it does not apply to cloud size distributions as seen from space, but overall this is a nice extension. Intuitively, when a single large cloud dominates the distribution, that cloud's fractal dimension dominates the fractal dimension of the entire field. 
 
-Claude also states that the fractal dimension computed for filled areas and perimeters would match the fractal dimension computed for unfilled perimeters and unfilled widths. It is this second dimension I considered above where I noted that I also believe this to be true but not with complete confidence.
+Most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent as a conjecture, which I repeat below. This is the final remain piece allowing us to represent all the geometrical exponents as a function of the Hurst exponent alone! As I noted in the introduction, this must be possible in principle given that the statistics of fBm are fully set by the value of the Hurst exponent, but the exact relationships are not trivial to derive, as you can see above.
 
-Perhaps most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent as a conjecture. Luckily, their conjecture is consistent with all of my results above!
+## Geometrical exponents expressed as a function of the Hurst exponent for fBm
+
+Let's begin with the relation derived in Ensemble dimension and Hurst exponent:
+
+$D_e=2-H$
+
+Although I only derived this for the box dimension, it also holds for all Reyni dimensions, including the correlation dimension. Since we showed that $D_e=\tau_w$ in Ensemble and individual dimensions, we also have
+
+$\tau_w = 2-H$
+
+$\tau_a = 4-2H$.
+
+The KHS conjecture[^6] (their 4.3) is:
+
+$D_{i,n} = \frac{3-H}{2} $
+
+$\tau_{p,n} = \frac{4-2H}{3-H}$
+
+Combining this with $D_e = \tau_{p,n} D_{i,n}$ from Ensemble and individual dimensions we get $D_e = 2-H$ as expected.
+
+
 
 ### Conclusion
+
+[^1]: Specifically, the exponent is computed from a linear regression to the logarithm of the scaling function to the logarithm of the scale measure. Each point represents a regression computed to scales spanning a half order of magnitude, logarithmically centered at the plotted scale value. This represents the value of the power-law exponent at a local range of scales.
+
+[^2]: It's not always true that $0^0=0$ because it depends how the limit is reached. In this case, consider taking $n\to 0$ first with finite positive $q$, then let $q\to 0$. Since $0^q=0$ for any positive $q$, the limit $n=0,q=0$, $n^q=0$. If the order of the limits were reversed, then $0^0=1$, in which case the box dimension would not be recovered.
+
+[^3]: I suspect there is an analytical relationship here, but I haven't been able to figure out what it is. Boxes 5.4/5.5 in Lovejoy and Schertzer 2013 seem to come close, but do not ultimately provide any clear relationship for the level set of a multifractal field. A particular issue for multifractals is that the dimensions depend on the threshold used to binarize the field.
+
+[^4]: and are truly superior for the independent-data case.
+
+[^5]: you may wonder about the divergence of statistical moments, but in this case the critical moment should be $10/3$ for $C_1=0.3$ and $\alpha=2$, which is (slightly) larger than 3. This might be close enough to account for the departure, but I'm not sure. It could also be a result of an error in my implementation, though this would be somewhat surprising given the agreement with theory for all the other cases. This would be worth looking into further.
+
+[^6]: J. Kondev, C. L. Henley & D. G. Salinas, [*Nonlinear measures for characterizing rough surface morphologies*](https://arxiv.org/abs/cond-mat/9907229), Physical Review E **61**, 104 (2000). For Gaussian (fBm) surfaces they map iso-height contour loops to a Coulomb gas and conjecture a "super-universal" loop-correlation exponent $x_l=1/2$, which closes their contour-loop hyperscaling relation $D_f(\tau-1)=2-H$ to yield an individual contour dimension of $(3-H)/2$. This is the one ingredient not fixed by the ensemble-dimension argument, which on its own constrains only the product $D_i\tau_p$.
