@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Individual filled dimension — P-A vs P-W</title>
+<title>Individual dimension — filled/unfilled area vs filled width</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,9 +24,12 @@
   }
   .controls {
     flex-shrink: 0;
-    display: flex; align-items: baseline; gap: 1.25rem;
-    padding: 0.55rem 1rem 0.3rem;
+    display: flex; flex-direction: column; gap: 0.1rem;
+    padding: 0.5rem 1rem 0.25rem;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .ctrl-row {
+    display: flex; align-items: baseline; gap: 1.1rem;
   }
   .controls .label {
     font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
@@ -34,6 +37,7 @@
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: #a8967a;
+    width: 5rem; flex-shrink: 0;
   }
   .h-btn {
     background: none;
@@ -49,15 +53,70 @@
   }
   .h-btn:hover { color: #2b1f15; }
   .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+  /* Control bank: button rows on the left, fit readout pillar on the right. */
+  .control-bank {
+    flex-shrink: 0;
+    display: flex; align-items: flex-start;
+    padding: 0.5rem 1rem 0.25rem;
+  }
+  .control-bank .controls { padding: 0; }
+  /* Readout pillar — mirrors scaling_explorer.html: small uppercase label
+     over the middle-25% dimension of each curve, color-matched to traces. */
+  .readout {
+    margin-left: auto;
+    display: flex; flex-direction: column; align-items: flex-end;
+    text-align: right; min-width: 132px; flex-shrink: 0;
+  }
+  .readout-label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.6rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #a8967a;
+  }
+  .readout-row { display: flex; align-items: baseline; gap: 0.4rem; }
+  .readout-tag {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #a8967a;
+  }
+  .readout-val {
+    font-family: 'EB Garamond', serif;
+    font-size: 1.25rem; font-weight: 600; line-height: 1.18;
+    font-variant-numeric: tabular-nums;
+  }
+  /* fa = filled-area (blue), ua = unfilled-area (magenta), fw = filled-width (gold) */
+  .readout-val.fa { color: #3674B3; }
+  .readout-val.ua { color: #B33683; }
+  .readout-val.fw { color: #B38C34; }
   #plot { flex: 1; width: 100%; min-height: 0; }
 </style>
 </head>
 <body>
-<div class="controls">
-  <span class="label">H</span>
-  <button class="h-btn active" data-h="0.3">0.3</button>
-  <button class="h-btn" data-h="0.5">0.5</button>
-  <button class="h-btn" data-h="0.7">0.7</button>
+<div class="control-bank">
+  <div class="controls">
+    <div class="ctrl-row" id="hurst-row">
+      <span class="label">Hurst</span>
+      <button class="h-btn" data-h="0">0</button>
+      <button class="h-btn active" data-h="0.3">0.3</button>
+    </div>
+    <div class="ctrl-row" id="case-row">
+      <span class="label">Case</span>
+      <button class="h-btn active" data-case="C10">fBm</button>
+      <button class="h-btn" data-case="alpha2_C10.03">\(\alpha=2,\ C_1=0.03\)</button>
+      <button class="h-btn" data-case="alpha1.3_C10.1">\(\alpha=1.3,\ C_1=0.1\)</button>
+    </div>
+    <div class="ctrl-row" id="thr-row">
+      <span class="label">Threshold</span>
+      <button class="h-btn active" data-thr="">mean</button>
+      <button class="h-btn" data-thr="_mt_p80">80th pct</button>
+      <button class="h-btn" data-thr="_mt_p95">95th pct</button>
+    </div>
+  </div>
+  <div class="readout">
+    <span class="readout-label">Dimension &middot; middle 25%</span>
+    <span class="readout-row"><span class="readout-tag">filled area</span><span class="readout-val fa" id="dim-fa">&mdash;</span></span>
+    <span class="readout-row"><span class="readout-tag">filled width</span><span class="readout-val fw" id="dim-fw">&mdash;</span></span>
+    <span class="readout-row"><span class="readout-tag">unfilled area</span><span class="readout-val ua" id="dim-ua">&mdash;</span></span>
+  </div>
 </div>
 <div id="plot"></div>
 <script>
@@ -65,15 +124,24 @@ const PALETTE = {
   dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
   magenta:    "#B33683", gold: "#B38C34",
 };
-// Blue/magenta = two-way contrast. Neither is "biased" here — both methods
-// are theoretically equivalent for the filled dimension. They should agree.
-const ROLE = { pa: PALETTE.blue, pw: PALETTE.magenta };
+// Three individual-cloud dimension estimates, each D from <p> ∝ length^D:
+//   fa = filled perimeter vs sqrt(filled area)  (blue)   -> D_{i,f}
+//   ua = summed perimeter vs sqrt(unfilled area)(magenta)-> the "mix"
+//   fw = filled perimeter vs bounding-box width (gold)   -> D_{i,f}
+// Lines fa and fw should coincide (since w ∝ sqrt(a_f), the filled
+// dimension is metric-independent); ua diverges upward because unfilled
+// area is not resolution-invariant for these fields.
+const ROLE = { fa: PALETTE.blue, ua: PALETTE.magenta, fw: PALETTE.gold };
 const cache = {};
 const CACHE_BUSTER = `?v=${Date.now()}`;
 
-async function loadCase(H) {
-  if (cache[H]) return cache[H];
-  const base = `../8192/H${H}_C10`;
+// A "stem" is the canonical 4096 case name plus a threshold suffix:
+//   mean  -> "<case>"        (suffix-less canonical file; fBm thr 0, FIF thr 1)
+//   80th  -> "<case>_mt_p80"
+//   95th  -> "<case>_mt_p95"
+async function loadCase(stem) {
+  if (cache[stem]) return cache[stem];
+  const base = `../4096/${stem}`;
   const [manifest, bin] = await Promise.all([
     fetch(base + ".json" + CACHE_BUSTER).then(r => r.json()),
     fetch(base + ".bin" + CACHE_BUSTER).then(r => r.arrayBuffer()),
@@ -82,24 +150,53 @@ async function loadCase(H) {
     const v = manifest.variables[name];
     return Array.from(new Float32Array(bin, v.offset * 4, v.length));
   };
-  cache[H] = { manifest, getVar };
-  return cache[H];
+  cache[stem] = { manifest, getVar };
+  return cache[stem];
 }
 
-// ind_frac_*_x and _y are stored in log10 units (length scale and perimeter).
-// Convert to raw values so Plotly's type:"log" axis can render them.
+// ind_frac_*_x and _y are stored in log10 units (length scale and
+// <perimeter>). Convert to raw values so Plotly's type:"log" axes render.
 function fromLog10(arr) { return arr.map(v => Math.pow(10, v)); }
 
-function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5), yIsLog10 = false, minPoints = 3) {
+// Single-number fit: OLS over the middle `fraction` of the log-x range,
+// taken over only points with both x and y finite (y > 0 once logged).
+// This is the same "middle 25%" convention used in scaling_explorer.html
+// and scripts/empirical_relationships.py:_slope_window, so the readout
+// agrees with the precomputed exponents used elsewhere in the post.
+function middleQuartileFit(x, y, { xIsLog10 = false, yIsLog10 = false,
+                                   fraction = 0.25 } = {}) {
+  const logX = xIsLog10 ? x.slice() : x.map(Math.log10);
+  const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
+  const validIdx = [];
+  for (let i = 0; i < logX.length; i++) {
+    if (isFinite(logX[i]) && isFinite(logY[i])) validIdx.push(i);
+  }
+  if (validIdx.length < 3) return { slope: NaN, lo: NaN, hi: NaN, n: 0 };
+  const validX = validIdx.map(i => logX[i]);
+  const lo = Math.min(...validX), hi = Math.max(...validX);
+  const c = 0.5 * (lo + hi);
+  const half = 0.5 * (hi - lo) * fraction;
+  const fitLo = c - half, fitHi = c + half;
+  const fitIdx = validIdx.filter(i => logX[i] >= fitLo && logX[i] <= fitHi);
+  if (fitIdx.length < 2) return { slope: NaN, lo: fitLo, hi: fitHi, n: 0 };
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const j of fitIdx) {
+    sx += logX[j]; sy += logY[j];
+    sxx += logX[j] ** 2; sxy += logX[j] * logY[j];
+  }
+  const n = fitIdx.length;
+  const denom = n * sxx - sx * sx;
+  if (Math.abs(denom) < 1e-30) return { slope: NaN, lo: fitLo, hi: fitHi, n };
+  return { slope: (n * sxy - sx * sy) / denom, lo: fitLo, hi: fitHi, n };
+}
+
+function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5),
+                          yIsLog10 = false, minPoints = 3) {
   // For each scale x[i], fit OLS in (log10 x, log10 y) over a window of
   // half-width halfWidthLog in log10(x). Default ±log10(1.5) ≈ ±0.176
-  // dec → window spans x/1.5 to x·1.5. If the window contains fewer
-  // than minPoints points with finite y, fall back to the nearest
-  // minPoints points by |Δlog10(x)| — needed for sparse-bin data such
-  // as powers-of-2 box-counting where the default window would catch
-  // just the centre point. Edge points where the window extends past
-  // the data are omitted. OLS over a window is a strictly better slope
-  // estimator than finite-differencing.
+  // dec → window spans x/1.5 to x·1.5. Edge points where the window
+  // extends past the data are omitted. OLS over a window is a strictly
+  // better slope estimator than finite-differencing.
   const logX = x.map(Math.log10);
   const logY = yIsLog10 ? y.slice() : y.map(Math.log10);
   const xMin = logX[0], xMax = logX[logX.length - 1];
@@ -138,6 +235,17 @@ function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5), yIsLog10 = false
   return { mid, slope };
 }
 
+// Filter out bins where x or y was NaN (sparsely populated / empty).
+function dropNaN(x, y) {
+  const xOut = [], yOut = [];
+  for (let i = 0; i < x.length; i++) {
+    if (isFinite(x[i]) && isFinite(y[i])) {
+      xOut.push(x[i]); yOut.push(y[i]);
+    }
+  }
+  return { x: xOut, y: yOut };
+}
+
 const axisStyle = {
   showline: true, mirror: false, ticks: "outside",
   zeroline: false, showgrid: false,
@@ -150,86 +258,112 @@ function logRange(xs, pad = 0.02) {
   return [Math.min(...lx) - pad, Math.max(...lx) + pad];
 }
 
-async function render(H) {
-  const { manifest, getVar } = await loadCase(H);
-  // Perimeter-area: length scale = sqrt(filled area). log10 already.
-  const paLogX = getVar("ind_frac_filled_pa_x");
-  const paLogY = getVar("ind_frac_filled_pa_y");
-  // Perimeter-width: length scale = bounding-box width. log10 already.
-  const pwLogX = getVar("ind_frac_filled_pw_x");
-  const pwLogY = getVar("ind_frac_filled_pw_y");
+// Load one ind_frac family (log10 storage) -> linear, NaN-filtered pair.
+function getCurve(getVar, name) {
+  return dropNaN(fromLog10(getVar(name + "_x")), fromLog10(getVar(name + "_y")));
+}
 
-  const paX = fromLog10(paLogX), paY = fromLog10(paLogY);
-  const pwX = fromLog10(pwLogX), pwY = fromLog10(pwLogY);
+async function render(stem) {
+  const { getVar } = await loadCase(stem);
+  const fa = getCurve(getVar, "ind_frac_filled_pa");   // filled, sqrt(area)
+  const ua = getCurve(getVar, "ind_frac_unfilled_pa");  // unfilled, sqrt(area)
+  const fw = getCurve(getVar, "ind_frac_filled_pw");   // filled, width
 
-  // <p> ∝ length_scale^{D_{i,f}} for both methods, so the OLS slope IS
-  // the local individual filled dimension.
-  const paSlope = localExponentOLS(paX, paY);
-  const pwSlope = localExponentOLS(pwX, pwY);
-  const Hval = manifest.attrs.H;
-  const D = 2 - Hval;
+  // <p> ∝ length^D, so the OLS slope IS the local individual dimension D.
+  const faFit = middleQuartileFit(fa.x, fa.y);
+  const uaFit = middleQuartileFit(ua.x, ua.y);
+  const fwFit = middleQuartileFit(fw.x, fw.y);
+  const fmt = d => (isFinite(d) ? d.toFixed(3) : "—");
+  document.getElementById("dim-fa").textContent = fmt(faFit.slope);
+  document.getElementById("dim-ua").textContent = fmt(uaFit.slope);
+  document.getElementById("dim-fw").textContent = fmt(fwFit.slope);
+
+  const faSlope = localExponentOLS(fa.x, fa.y);
+  const uaSlope = localExponentOLS(ua.x, ua.y);
+  const fwSlope = localExponentOLS(fw.x, fw.y);
 
   const trace = (x, y, color, name, axNum, showlegend = true) => ({
     x, y, mode: "lines",
-    line: { width: 1.5, color },
+    line: { width: 1.8, color },
     xaxis: "x" + axNum, yaxis: "y" + axNum, name,
     showlegend,
     hovertemplate: "%{x:.3g}, %{y:.3g}<extra>" + name + "</extra>",
   });
 
   const traces = [
-    trace(paX, paY, ROLE.pa, "Perimeter-area",  "",  true),
-    trace(pwX, pwY, ROLE.pw, "Perimeter-width", "",  true),
-    trace(paSlope.mid, paSlope.slope, ROLE.pa, "Perimeter-area",  "2", false),
-    trace(pwSlope.mid, pwSlope.slope, ROLE.pw, "Perimeter-width", "2", false),
+    // Left panel: the scaling functions <p> vs length scale.
+    trace(fa.x, fa.y, ROLE.fa, "filled (√a)",   ""),
+    trace(ua.x, ua.y, ROLE.ua, "unfilled (√a)", ""),
+    trace(fw.x, fw.y, ROLE.fw, "filled (w)",    ""),
+    // Right panel: local dimension d log<p> / d log(length).
+    trace(faSlope.mid, faSlope.slope, ROLE.fa, "filled (√a)",   "2", false),
+    trace(uaSlope.mid, uaSlope.slope, ROLE.ua, "unfilled (√a)", "2", false),
+    trace(fwSlope.mid, fwSlope.slope, ROLE.fw, "filled (w)",    "2", false),
   ];
 
-  const xRange1 = logRange([...paX, ...pwX]);
-  const xRange2 = logRange([...paSlope.mid, ...pwSlope.mid]);
+  const xRange1 = logRange([...fa.x, ...ua.x, ...fw.x]);
+  const xRange2 = logRange([...faSlope.mid, ...uaSlope.mid, ...fwSlope.mid]);
 
   const layout = {
     showlegend: true,
     legend: { x: 0.02, y: 0.98, xanchor: "left", yanchor: "top",
               font: { size: 14 }, bgcolor: "rgba(244,239,229,0.85)" },
     paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
-    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    font: { family: "'EB Garamond', Georgia, serif",
+            color: "#2b1f15", size: 17 },
     margin: { l: 80, r: 30, t: 20, b: 65 },
     grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
     xaxis:  { ...axisStyle, type: "log",
-              title: "$\\text{Length scale } (\\sqrt{a_f} \\text{ or } w)$",
+              title: "$\\text{length scale } (\\sqrt{a} \\text{ or } w)$",
               range: xRange1, dtick: 1 },
     yaxis:  { ...axisStyle, type: "log",
-              title: "$\\langle p_f \\rangle$",
+              title: "$\\langle p \\rangle$",
               dtick: 1 },
     xaxis2: { ...axisStyle, type: "log",
-              title: "$\\text{Length scale } (\\sqrt{a_f} \\text{ or } w)$",
+              title: "$\\text{length scale } (\\sqrt{a} \\text{ or } w)$",
               range: xRange2, dtick: 1 },
     yaxis2: { ...axisStyle,
-              title: "$\\text{Local dimension}$",
+              title: "$\\text{local dimension}$",
               range: [1, 2] },
-    // No theoretical reference line: the individual filled dimension
-    // for fBm clouds is *not* 2-H (that's the level-set / Rényi
-    // dimension). The point of this plot is that the two methods agree
-    // with each other.
+    // No theoretical reference line: the individual dimension for these
+    // clouds is not 2-H (that is the level-set / Rényi dimension). The
+    // point is that the filled estimates (√a and w) agree while the
+    // unfilled-area estimate sits well above them.
   };
   const config = { displaylogo: false, responsive: true,
                    displayModeBar: false };
   Plotly.react("plot", traces, layout, config);
 }
 
-document.querySelectorAll(".h-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".h-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    render(btn.dataset.h);
-  });
-});
+// State: Hurst exponent, multifractal case suffix, and threshold suffix.
+// The 4096 file stem fed to render() is H<hurst>_<case><thr>, e.g.
+// "H0.3_alpha2_C10.03_mt_p95". For fBm the case suffix is just "C10".
+const params = new URLSearchParams(location.search);
+const state = {
+  hurst: params.get("h")    || "0.3",
+  case:  params.get("case") || "C10",
+  thr:   params.get("thr")  || "",
+};
+function stem() { return `H${state.hurst}_${state.case}${state.thr}`; }
 
-const _initialH = new URLSearchParams(location.search).get("h") || "0.3";
-document.querySelectorAll(".h-btn").forEach(b => {
-  b.classList.toggle("active", b.dataset.h === _initialH);
-});
-render(_initialH);
+function wireRow(rowSel, attr, stateKey) {
+  const btns = document.querySelectorAll(rowSel + " .h-btn");
+  btns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      btns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state[stateKey] = btn.dataset[attr];
+      render(stem());
+    });
+  });
+  // Sync the active class to the initial state.
+  btns.forEach(b => b.classList.toggle("active", b.dataset[attr] === state[stateKey]));
+}
+
+wireRow("#hurst-row", "h",    "hurst");
+wireRow("#case-row",  "case", "case");
+wireRow("#thr-row",   "thr",  "thr");
+render(stem());
 </script>
 </body>
 </html>

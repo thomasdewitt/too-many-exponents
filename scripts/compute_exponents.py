@@ -379,8 +379,8 @@ def _wsa_bin_edges(N, n_bins=30, min_area=10):
 def _wsa_bin(widths, areas, edges, min_area=10, min_count=5):
     """Log-bin widths by `edges`; return (bin_mid_linear, mean_sqrt_a, counts).
 
-    Standardized port of the bespoke `bin_w_vs_sqrta` in
-    scripts/empirical_w_vs_sqrta.py. Differences:
+    Standardized port of the original per-field `bin_w_vs_sqrta` routine
+    (formerly scripts/empirical_w_vs_sqrta.py, now removed). Differences:
     - Bin edges are passed in (typically fixed log-spaced) rather than
       derived from data min/max.
     - Returns LINEAR bin midpoints (geometric mid of each log-bin) and
@@ -417,9 +417,9 @@ def compute_width_sqrt_area(binary_fields, N):
     log-bin by width on the fixed grid `_wsa_bin_edges(N)` and store
     mean(sqrt(area)) per bin for both populations.
 
-    This is the standardized version of the bespoke routine in
-    scripts/empirical_w_vs_sqrta.py, which directly verifies the
-    `w ∝ sqrt(a_f)` bridge claim for filled clouds and contrasts
+    This is the standardized version of the original per-field routine
+    (formerly scripts/empirical_w_vs_sqrta.py), which directly verifies
+    the `w ∝ sqrt(a_f)` bridge claim for filled clouds and contrasts
     against the shallower unfilled curve (slope D_excd/2).
     """
     edges = _wsa_bin_edges(N)
@@ -577,7 +577,7 @@ EXPONENTS = [
      "binary"),
 
     # Binned <sqrt(area)> vs bounding-box width, for filled and unfilled
-    # clouds. Standardized version of scripts/empirical_w_vs_sqrta.py:
+    # clouds. Standardized version of the original per-field routine:
     # the filled curve sits on slope 1 (the w ∝ sqrt(a_f) bridge) and
     # the unfilled curve on D_excd/2. One registry entry emits all six
     # variables (x/y/n × filled/unfilled) in one call.
