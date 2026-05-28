@@ -532,7 +532,7 @@ Notably, "filled" perimeters do not appear here because filled perimeters omit h
 
 Consider the fBm case. Since positive and negative excursions have identical statistics for fBm, the field is statistically invariant to flipping the sign of the field values. Thus, if we defined "cloud" by regions of positive field values, any dimension or size distribution exponent must have the same value if we defined "cloud" by regions of *negative* field values, where objects that were previously cloud holes are now clouds and vice versa. The implication is that closed contours defining hold boundaries have the same dimension as closed contours defining clouds, which is the assumption we made. Therefore:
 
-$D_{i,n}=D_{i,uf}$
+$D_{i,n}=D_{i,f}$
 
 This argument breaks down for multfractals, because the statistics are not the same for above-threshold and below-threshold excursions. Some of the other above arguments may also break down for multifractals, particularly because multifractals have fractal dimensions that vary spatially, and this is not true for fBm. A multifractal cloud field will therefore imply different clouds, in different locations, have different fractal dimensions. But I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
 
@@ -570,26 +570,58 @@ Evaluation of the relation $D_e=2-H-x_1C_1$, where $x_1$ is an intermittency cor
 Based on messing with the empirical intermittency correction slider in the above plot, I propose as a guess the following intermittency-corrected relationship:
 
 $$
-D_e=2-H-\frac{1}{2}C_1
+D_e=2-H-\frac{1}{2}C_1.
 $$
 
 Since we also showed that $D_e=\tau_w$ in [Ensemble and individual dimensions](), we have
 
 $$
 \tau_w = 2-H
+\tau_a = 1-H/2.
 $$
 
-$\tau_a = 4-2H$.
+<figure>
+<iframe src="too-many-exponents-assets/plots/tau_size_dist_H.html" width="700" height="640" frameborder="0" loading="lazy"></iframe>
+<figcaption>
 
-The KHS conjecture[^6] (their 4.3) is:
+Evaluation of the size-distribution relations $\tau_w=2-H$ and $\tau_a=(2-H)/2$ (selectable using the buttons), with an optional intermittency correction $-x_1C_1$ tuned by the slider.
 
-$D_{i,n} = \frac{3-H}{2} $
+</figcaption>
+</figure>
 
-$\tau_{p,n} = \frac{4-2H}{3-H}$
+The KHS conjecture[^6] (their 4.3) relates the individual fractal dimension and nested perimeter size distribution exponent through:
+
+$$
+D_{i,n} = \frac{3-H}{2} 
+\tau_{p,n} = \frac{4-2H}{3-H}.
+$$
 
 Combining this with $D_e = \tau_{p,n} D_{i,n}$ and $D_{i,n}=D_{i,f}$ from [Ensemble and individual dimensions]() we get $D_e = 2-H$ as expected.
 
-### Conclusion
+In that paper, they also tested these equations empirically, but the paper was published in 2000 and so they could only compute empirical values for arrays up to $512^2$. They also did not consider multifractals. 
+
+<figure>
+<iframe src="too-many-exponents-assets/plots/khs_conjecture_H.html" width="700" height="640" frameborder="0" loading="lazy"></iframe>
+<figcaption>
+
+Evaluation of the KHS conjectures $D_{i,n}=(3-H)/2$ (filled perimeter–area estimator) and $\tau_{p,n}=(4-2H)/(3-H)$, selectable using the buttons, with an optional intermittency correction $-x_1C_1$ tuned by the slider.
+
+</figcaption>
+</figure>
+
+# Conclusion
+
+Condensed water in the atmosphere is best thought of as a [continuous,](thomasddewitt.com/thought-cloud/there-is-only-one-cloud) [scale invariant field](thomasddewitt.com/thought-cloud/the-ignored-lesson-of-cloud-shape], but most humans, scientists or not, tend to binarize this field into "cloudy" regions and "clear" regions. Such a binarization forces us to trade statistical exponents, which characterize the properties of a field, for geometrical exponents, which characterize the properties of an object. Further separating out the "cloudy" region into distinct, unconnected objects -- individual clouds -- opens up a wide landscape of possible geometric exponents to choose from. 
+
+For the simplest non-intermittent fields, some progress can be made in relating the geometrical exponents to each other and to the statistical exponents characterizing the field, as I show here. But these relationships break down for the more realistic multifractal case, and worse, multifractals allow for an even wider range of geometrical exponents with distinct values, such as dimensions that depend on threshold or Reyni order. Theoretical relationships for multifractals are also much more challenging analytically.
+
+These are purely theoretical challenges. But additional complications arise when it comes to estimating any of these exponents in a domain of finite size, measured at finite resolution, and spanning a finite sample size. These issues bias empirical measurements in a non-negligible way, even for massive datasets like the $8192^2$ fBm I consider here, a dataset that is much larger than typical observational data such as satellite images which typically have pixel counts in the low thousands. I worry about these issues in particular because that they are usually ignored by theoretical analyses. 
+
+My aim was to show the importance of considering finite-size effects, and to give a sense of the vastness and arbitrariness of the zoo of geometrical exponents that can be defined. There is far more than just "the fractal dimension".
+At the end of ["Toward less subjective metrics for quantifying the shape and organization of clouds"](https://acp.copernicus.org/articles/26/6951/2026/) we put it like this:
+> Although understanding clouds as objects might seem simple and intuitive at first, the hidden subtleties identified here prove surprisingly problematic ... One might reasonably wonder whether the subtleties described here are worth the care required, or whether some continuous field-based approaches might ultimately prove superior (Lovejoy and Schertzer, 2010).
+> 
+
 
 [^1]: Specifically, the exponent is computed from a linear regression to the logarithm of the scaling function to the logarithm of the scale measure. Each point represents a regression computed to scales spanning a half order of magnitude, logarithmically centered at the plotted scale value. This represents the value of the power-law exponent at a local range of scales.
 

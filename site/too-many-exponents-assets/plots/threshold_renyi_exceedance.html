@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Rényi dimension vs exceedance fraction</title>
+<title>Threshold dependence of the Rényi dimension</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,7 @@
   .controls {
     flex-shrink: 0;
     display: flex; align-items: baseline; gap: 1.25rem;
-    padding: 0.55rem 1rem 0.3rem;
+    padding: 0.5rem 1rem 0.15rem;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
   .controls .label {
@@ -54,17 +54,20 @@
 </head>
 <body>
 <div class="controls">
-  <span class="label">Color by</span>
-  <button class="h-btn active" data-color="C1"><em>C</em>₁</button>
-  <button class="h-btn" data-color="K2"><em>K</em>(2)</button>
-</div>
-<div class="controls">
-  <span class="label"><em>q</em></span>
+  <span class="label">Rényi order q</span>
   <button class="h-btn" data-q="0.5">0.5</button>
   <button class="h-btn" data-q="1">1</button>
   <button class="h-btn active" data-q="2">2</button>
   <button class="h-btn" data-q="3">3</button>
   <button class="h-btn" data-q="5">5</button>
+</div>
+<div class="controls">
+  <span class="label">Hurst <em>H</em></span>
+  <button class="h-btn" data-h="0.0">0</button>
+  <button class="h-btn active" data-h="0.3">0.3</button>
+  <button class="h-btn" data-h="0.5">0.5</button>
+  <button class="h-btn" data-h="0.7">0.7</button>
+  <button class="h-btn" data-h="1.0">1</button>
 </div>
 <div id="plot"></div>
 <script>
@@ -72,40 +75,33 @@ const PALETTE = {
   dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
   magenta:    "#B33683", gold: "#B38C34",
 };
-// Tropical Contrast colormap (lime dropped). Same gradient as the other
-// threshold-Rényi panel so the colorbar feels consistent.
-const COLORSCALE = [
-  [0.00, PALETTE.dark_green],
-  [0.33, PALETTE.blue],
-  [0.67, PALETTE.magenta],
-  [1.00, PALETTE.gold],
+const INK = "#2b1f15", BROWN = "#6b5840";
+// Discrete colour per C₁ (intermittency) level. C₁ takes only a handful of
+// values, so a discrete legend reads far more clearly than a continuous
+// ramp: the colour→C₁ map is explicit, and curves that share a C₁ but
+// differ in α share a colour (they form a band whose width is the α effect).
+const C1_LEVELS = [
+  { c1: 0.00, color: PALETTE.dark_green },
+  { c1: 0.03, color: PALETTE.blue },
+  { c1: 0.05, color: PALETTE.lime },
+  { c1: 0.10, color: PALETTE.magenta },
+  { c1: 0.20, color: PALETTE.gold },
 ];
-
-function hexToRgb(h) {
-  const m = h.replace("#", "");
-  return [parseInt(m.slice(0,2),16), parseInt(m.slice(2,4),16), parseInt(m.slice(4,6),16)];
-}
-function rgbToCss([r,g,b]) { return `rgb(${r|0},${g|0},${b|0})`; }
-const RGB_STOPS = COLORSCALE.map(([t, c]) => [t, hexToRgb(c)]);
-function sampleColorscale(t) {
-  if (t <= 0) return rgbToCss(RGB_STOPS[0][1]);
-  if (t >= 1) return rgbToCss(RGB_STOPS[RGB_STOPS.length-1][1]);
-  for (let i = 0; i < RGB_STOPS.length - 1; i++) {
-    const [t0, c0] = RGB_STOPS[i], [t1, c1] = RGB_STOPS[i + 1];
-    if (t >= t0 && t <= t1) {
-      const f = (t - t0) / (t1 - t0);
-      return rgbToCss(c0.map((v, k) => v + f * (c1[k] - v)));
-    }
+function c1Color(c1) {
+  let best = C1_LEVELS[0], bd = Infinity;
+  for (const lv of C1_LEVELS) {
+    const d = Math.abs(lv.c1 - c1);
+    if (d < bd) { bd = d; best = lv; }
   }
+  return best.color;
 }
 
-// Colorbar configuration for the two intermittency parameters. Plain
-// unicode (not MathJax) so Plotly's side:"top" doesn't wrap subscripts
-// onto a second line.
-const COLOR_CFG = {
-  C1: { label: "C₁",    min: 0, max: 0.20, get: c => c.C1 },
-  K2: { label: "K(2)",  min: 0, max: 0.40, get: c => c.K2 },
-};
+// Percentile thresholds, drawn left→right by descending threshold (so the
+// line is monotone increasing in exceedance fraction). p50 is the anchor:
+// the difference is taken relative to it, so every curve passes through
+// (0.5, 0).
+const PERCS = ["p95", "p80", "p50", "p20", "p5"];
+const REF = "p50";
 
 const CACHE_BUSTER = `?v=${Date.now()}`;
 let dataPromise = null;
@@ -117,21 +113,11 @@ async function loadData() {
   return dataPromise;
 }
 
-// Restrict to canonical H values for the post (drop the H=0 white-noise
-// and H=1 over-smooth boundary cases). H comes through the JSON as the
-// float32 round-trip (e.g. 0.30000001192092896) so compare with a
-// rounded surrogate rather than strict equality.
-const H_KEEP = new Set(["0.3", "0.5", "0.7"]);
-function caseAllowed(c) { return H_KEEP.has(c.H.toFixed(1)); }
-
-// Tooltip number rounding: source α/C₁ came through float32 so 1.3 reads
-// back as 1.2999999523... etc. Round for display.
 function fmt(x, digits = 2) {
   if (x === null || x === undefined || !isFinite(x)) return String(x);
   const p = Math.pow(10, digits);
   return (Math.round(x * p) / p).toString();
 }
-
 function caseLabel(c) {
   if (c.is_fbm) return `fBm H=${fmt(c.H, 2)}`;
   return `FIF H=${fmt(c.H, 2)}, α=${fmt(c.alpha, 2)}, C₁=${fmt(c.C1, 3)}`;
@@ -140,87 +126,93 @@ function caseLabel(c) {
 const axisStyle = {
   showline: true, mirror: false, ticks: "outside",
   zeroline: false, showgrid: false,
-  linecolor: "#2b1f15", tickcolor: "#2b1f15",
+  linecolor: INK, tickcolor: INK,
   tickfont: { size: 15 }, titlefont: { size: 17 },
 };
 
-async function render(colorKey, qVal) {
+async function render(qVal, hVal) {
   const data = await loadData();
-  const cfg = COLOR_CFG[colorKey];
   const Q = data.q_values;
   const qIdx = Q.indexOf(qVal);
   if (qIdx < 0) throw new Error(`q=${qVal} not in q_values`);
 
-  // Sort by intermittency so darker (high-intermittency) curves draw on
-  // top. Stable secondary key (H) keeps overlapping curves identifiable.
-  const sorted = [...data.cases].filter(caseAllowed).sort((a, b) => {
-    const ka = cfg.get(a), kb = cfg.get(b);
-    if (ka !== kb) return ka - kb;
-    return a.H - b.H;
-  });
+  // One Hurst value at a time. Compare H through a rounded surrogate (the
+  // JSON stores the float32 round-trip, e.g. 0.30000001192092896). Order by
+  // C₁ ascending so the legend is ordered and more-intermittent (higher C₁)
+  // curves draw on top; α is the secondary key.
+  const cases = data.cases
+    .filter(c => c.H.toFixed(1) === hVal)
+    .sort((a, b) => (a.C1 - b.C1) || ((a.alpha || 0) - (b.alpha || 0)));
 
   const traces = [];
-  for (const c of sorted) {
-    const t = (cfg.get(c) - cfg.min) / (cfg.max - cfg.min);
-    const color = sampleColorscale(t);
-    const lbl = caseLabel(c);
-
-    // Three points per case (low / mean / high threshold), ordered by
-    // exceedance fraction so the line is monotone in x.
-    const pts = ["low", "mean", "high"]
-      .map(role => c.thresholds[role])
+  const legendSeen = new Set();   // one legend entry per C₁ level
+  for (const c of cases) {
+    const ref = c.thresholds[REF];
+    if (!ref) continue;
+    const refD = ref.Dq[qIdx];
+    const pts = PERCS
+      .map(name => c.thresholds[name])
       .filter(Boolean)
-      .map(t => ({ ef: t.exceedance_fraction, D: t.Dq[qIdx] }))
+      .map(t => ({ ef: t.exceedance_fraction, dD: t.Dq[qIdx] - refD }))
       .sort((a, b) => a.ef - b.ef);
     if (pts.length < 2) continue;
+
+    const key = c.C1.toFixed(3);
+    const showleg = !legendSeen.has(key);
+    legendSeen.add(key);
     traces.push({
-      x: pts.map(p => p.ef), y: pts.map(p => p.D),
+      x: pts.map(p => p.ef), y: pts.map(p => p.dD),
       mode: "lines",
-      line: { width: 1.2, color },
-      name: lbl,
-      showlegend: false,
+      line: { width: 1.6, color: c1Color(c.C1) },
+      name: fmt(c.C1, 2),
+      legendgroup: key, showlegend: showleg,
       hovertemplate:
-        `${lbl}<br>exceedance=%{x:.3f}<br>D_q=%{y:.3f}` +
-        `<extra>${cfg.label}=${fmt(cfg.get(c), 4)}</extra>`,
+        `${caseLabel(c)}<br>exceedance=%{x:.2f}<br>ΔD=%{y:.3f}<extra></extra>`,
     });
   }
 
-  // Phantom trace to render the colorbar on the right edge.
+  // Fixed y-range so the threshold dependence is comparable across every
+  // q and H selection.
+  const yRange = [-0.5, 0.5];
+
+  // y = 0 reference (the p50 anchor level) and the x = 0.5 (median) guide.
   traces.push({
-    x: [null], y: [null], mode: "markers",
-    marker: {
-      color: [cfg.min], colorscale: COLORSCALE,
-      cmin: cfg.min, cmax: cfg.max, size: 0.0001, showscale: true,
-      colorbar: {
-        title: { text: cfg.label, font: { size: 17 }, side: "top" },
-        thickness: 10, len: 0.85, x: 1.02,
-        tickfont: { size: 15 }, ticks: "outside",
-        outlinecolor: "#2b1f15", outlinewidth: 1,
-      },
-    },
+    x: [0, 1], y: [0, 0], mode: "lines",
+    line: { color: BROWN, width: 1, dash: "dash" }, opacity: 0.8,
+    showlegend: false, hoverinfo: "skip",
+  });
+  traces.push({
+    x: [0.5, 0.5], y: yRange, mode: "lines",
+    line: { color: "#cabfa8", width: 1, dash: "dot" },
     showlegend: false, hoverinfo: "skip",
   });
 
   const layout = {
-    showlegend: false,
+    showlegend: true,
+    legend: {
+      x: 1.02, y: 1, xanchor: "left", yanchor: "top",
+      font: { size: 14 }, bgcolor: "rgba(244,239,229,0)",
+      title: { text: "C₁", font: { size: 15 } },
+    },
     paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
-    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
-    margin: { l: 90, r: 110, t: 30, b: 65 },
+    font: { family: "'EB Garamond', Georgia, serif", color: INK, size: 17 },
+    margin: { l: 95, r: 90, t: 30, b: 65 },
     xaxis: { ...axisStyle, type: "linear",
              title: "$\\text{Exceedance fraction}$",
              range: [0, 1], dtick: 0.2 },
     yaxis: { ...axisStyle, type: "linear",
-             title: `$\\text{Rényi dimension } D_{${qVal}}$`,
-             range: [1, 2] },
+             title: `$D_{${qVal}} - D_{${qVal}}(p_{50})$`,
+             range: yRange },
   };
   const config = { displaylogo: false, responsive: true,
                    displayModeBar: false };
   Plotly.react("plot", traces, layout, config);
 }
 
-let curColor = new URLSearchParams(location.search).get("color") || "C1";
-let curQ = parseFloat(new URLSearchParams(location.search).get("q") || "2");
-if (!["C1","K2"].includes(curColor)) curColor = "C1";
+const _qp = new URLSearchParams(location.search);
+let curQ = parseFloat(_qp.get("q") || "2");
+let curH = _qp.get("h") || "0.3";
+if (!["0.0","0.3","0.5","0.7","1.0"].includes(curH)) curH = "0.3";
 
 function setActive(attr, value) {
   document.querySelectorAll(`[data-${attr}]`).forEach(b => {
@@ -229,24 +221,24 @@ function setActive(attr, value) {
   });
 }
 
-document.querySelectorAll("[data-color]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    curColor = btn.dataset.color;
-    setActive("color", curColor);
-    render(curColor, curQ);
-  });
-});
 document.querySelectorAll("[data-q]").forEach(btn => {
   btn.addEventListener("click", () => {
     curQ = parseFloat(btn.dataset.q);
     setActive("q", curQ);
-    render(curColor, curQ);
+    render(curQ, curH);
+  });
+});
+document.querySelectorAll("[data-h]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    curH = btn.dataset.h;
+    setActive("h", curH);
+    render(curQ, curH);
   });
 });
 
-setActive("color", curColor);
 setActive("q", curQ);
-render(curColor, curQ);
+setActive("h", curH);
+render(curQ, curH);
 </script>
 </body>
 </html>

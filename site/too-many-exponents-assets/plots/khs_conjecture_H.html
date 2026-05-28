@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KHS conjectures vs the Hurst exponent</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS-MML_SVG"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Atlas theme — parchment + ink + sienna. */
+  html, body { height: 100vh; }
+  body {
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    background: #f4efe5;
+    color: #2b1f15;
+    font-family: 'EB Garamond', Georgia, serif;
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+  }
+  button, label, .h-btn, input[type="range"] {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  .controls {
+    flex-shrink: 0;
+    display: flex; align-items: baseline; gap: 1.1rem; flex-wrap: wrap;
+    padding: 0.5rem 1rem 0.15rem;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .controls .label {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #a8967a;
+  }
+  .h-btn {
+    background: none;
+    border: none;
+    padding: 0.3rem 0;
+    color: #6b5840;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .h-btn:hover { color: #2b1f15; }
+  .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
+  .h-btn:disabled {
+    color: #cabfa8; border-bottom-color: transparent;
+    cursor: default; pointer-events: none;
+  }
+  .xslider {
+    width: 220px;
+    accent-color: #b8431f;
+    vertical-align: middle;
+  }
+  .xslider:disabled { accent-color: #c7baa3; opacity: 0.55; }
+  .xval {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.85rem;
+    color: #4a3a25;
+    min-width: 10ch;
+  }
+  .xval.muted { color: #a8967a; }
+  #plot { flex: 1; width: 100%; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <span class="label">dataset</span>
+  <button class="ds-btn h-btn active" data-ds="fbm">8192² fBm&nbsp;(C₁=0)</button>
+  <button class="ds-btn h-btn" data-ds="mf">4096² multifractal</button>
+</div>
+<div class="controls">
+  <span class="label">threshold</span>
+  <button class="thr-btn h-btn" data-thr="p5">p05</button>
+  <button class="thr-btn h-btn" data-thr="p20">p20</button>
+  <button class="thr-btn h-btn active" data-thr="mean">mean</button>
+  <button class="thr-btn h-btn" data-thr="p80">p80</button>
+  <button class="thr-btn h-btn" data-thr="p95">p95</button>
+</div>
+<div class="controls">
+  <span class="label">relation</span>
+  <button class="rel-btn h-btn active" data-rel="dpa">D<sub>i,n</sub></button>
+  <button class="rel-btn h-btn" data-rel="tpn">τ<sub>p,n</sub></button>
+</div>
+<div class="controls">
+  <span class="label">compensation&nbsp;x</span>
+  <input type="range" class="xslider" id="xslider" min="-0.5" max="0.5" step="0.01" value="0">
+  <span class="xval" id="xval">x = 0</span>
+</div>
+<div id="plot"></div>
+<script>
+// ───────── palette (Tropical Contrast Darker, matches scripts/colors.py) ─────────
+const PALETTE = {
+  dark_green: "#184727", lime: "#5BB33E", blue: "#3674B3",
+  magenta:    "#B33683", gold: "#B38C34",
+};
+const C1SCALE = [
+  [0.00, PALETTE.dark_green],
+  [0.33, PALETTE.blue],
+  [0.67, PALETTE.magenta],
+  [1.00, PALETTE.gold],
+];
+const C1MAX = 0.2;
+
+// ───────── binary-table loader (matches scripts/binary_io.py format) ─────────
+const TYPED = { float32: Float32Array, uint8: Uint8Array, uint32: Uint32Array };
+const CACHE_BUSTER = `?v=${Date.now()}`;
+const tableCache = {};
+
+async function loadTable(stem) {
+  if (tableCache[stem]) return tableCache[stem];
+  const [manifest, buf] = await Promise.all([
+    fetch(stem + '.json' + CACHE_BUSTER).then(r => r.json()),
+    fetch(stem + '.bin' + CACHE_BUSTER).then(r => r.arrayBuffer()),
+  ]);
+  const cols = {};
+  for (const [name, c] of Object.entries(manifest.columns)) {
+    const arr = new TYPED[c.dtype](buf, c.byte_offset, c.length);
+    if (c.type === 'categorical') {
+      const cats = c.categories;
+      const out = new Array(c.length);
+      for (let i = 0; i < c.length; i++) out[i] = cats[arr[i]];
+      cols[name] = out;
+    } else {
+      cols[name] = arr;
+    }
+  }
+  tableCache[stem] = { n_rows: manifest.n_rows, cols };
+  return tableCache[stem];
+}
+
+// ───────── datasets ─────────
+const DATASETS = {
+  fbm: { stem: '../empirical_relationships/exponents_fbm_8192_pooled',
+         label: '8192² fBm' },
+  mf:  { stem: '../empirical_relationships/exponents_pooled',
+         label: '4096² multifractal' },
+};
+
+// ───────── relations (the equation buttons) ─────────
+// The two KHS conjectures: the nested individual contour dimension
+// D_{i,n} = (3−H)/2 (filled perimeter–area estimator) and the
+// nested-perimeter size distribution exponent τ_{p,n} = (4−2H)/(3−H).
+// x-axis = f(H) − x·C₁.
+const RELATIONS = [
+  { id: "dpa", col: "D_ind_filled_pa",
+    theory: H => (3 - H) / 2,         base: "\\tfrac{3-H}{2}",
+    ylabel: "D_{i,n}\\ \\text{(filled, }p\\text{–}a)" },
+  { id: "tpn", col: "size_dist_nested_perim",
+    theory: H => (4 - 2 * H) / (3 - H), base: "\\tfrac{4-2H}{3-H}",
+    ylabel: "\\tau_{p,n}\\ \\text{(nested perimeter)}" },
+];
+
+// ───────── thresholds ─────────
+const THRESHOLDS = [
+  { id: 'p5',   tag: 'p5'  },
+  { id: 'p20',  tag: 'p20' },
+  { id: 'mean', tag: null  },
+  { id: 'p80',  tag: 'p80' },
+  { id: 'p95',  tag: 'p95' },
+];
+function caseThr(name) {
+  const i = name.indexOf('__');
+  return i < 0 ? 'mean' : name.slice(i + 2);
+}
+
+const state = { ds: 'fbm', rel: 'dpa', x: 0, thr: 'mean' };
+
+// ───────── style constants ─────────
+const INK = '#2b1f15', SIENNA = '#b8431f', BROWN = '#6b5840';
+const axisStyle = {
+  showline: true, mirror: false, ticks: "outside",
+  zeroline: false, showgrid: false,
+  linecolor: INK, tickcolor: INK,
+  tickfont: { size: 14 }, titlefont: { size: 17 },
+  dtick: 0.1,
+};
+function fmtX(x) { return x === 0 ? '0' : (Math.round(x * 100) / 100).toString(); }
+// Signed " − x C₁" / " + |x| C₁" term for the axis title (empty at x=0).
+function compTerm(x) {
+  if (x === 0) return "";
+  return x > 0 ? ` - ${fmtX(x)}\\,C_1` : ` + ${fmtX(-x)}\\,C_1`;
+}
+function relById(id) { return RELATIONS.find(r => r.id === id) || RELATIONS[0]; }
+
+async function render() {
+  const { stem } = DATASETS[state.ds];
+  const { cols } = await loadTable(stem);
+  const rel = relById(state.rel);
+
+  const cases = cols.case, H = cols.H, C1 = cols.C1, D = cols[rel.col];
+
+  const present = new Set(cases.map(caseThr));
+  if (!present.has(state.thr)) state.thr = 'mean';
+  syncThresholdButtons(present);
+
+  const xs = [], ys = [], cc = [], txt = [];
+  for (let i = 0; i < cases.length; i++) {
+    if (caseThr(cases[i]) !== state.thr) continue;
+    const d = D[i];
+    if (!isFinite(d) || !isFinite(H[i]) || !isFinite(C1[i])) continue;
+    xs.push(rel.theory(H[i]) - state.x * C1[i]);
+    ys.push(d);
+    cc.push(C1[i]);
+    txt.push(cases[i]);
+  }
+
+  const xTitle = `$${rel.base}${compTerm(state.x)}$`;
+
+  // Independent, tight per-axis ranges (no forced-square aspect): both axes
+  // stay snug to the data at any viewport. A scaleanchor'd square instead
+  // inflates the x-range whenever the predicted span is narrower than the
+  // measured span (the τ_{p,n} case). The 1:1 line is still y=x in data
+  // coords, drawn across the overlap of the two ranges.
+  const xlo = Math.min(...xs), xhi = Math.max(...xs);
+  const ylo = Math.min(...ys), yhi = Math.max(...ys);
+  const xR = [xlo - 0.05 * (xhi - xlo || 1), xhi + 0.05 * (xhi - xlo || 1)];
+  const yR = [ylo - 0.05 * (yhi - ylo || 1), yhi + 0.05 * (yhi - ylo || 1)];
+  const L = Math.max(xR[0], yR[0]), U = Math.min(xR[1], yR[1]);
+
+  const traces = [
+    { x: [L, U], y: [L, U], mode: "lines",
+      line: { color: BROWN, width: 1, dash: "dash" }, opacity: 0.85,
+      hoverinfo: "skip" },
+    { x: xs, y: ys, mode: "markers", name: DATASETS[state.ds].label,
+      text: txt, customdata: cc,
+      marker: {
+        size: 8, color: cc, cmin: 0, cmax: C1MAX,
+        colorscale: C1SCALE, line: { color: INK, width: 0.6 },
+        colorbar: {
+          title: { text: "C₁", font: { size: 14 } },
+          thickness: 11, len: 0.78, x: 1.0,
+          tickfont: { size: 10, family: "IBM Plex Mono, monospace" },
+          tickvals: [0, 0.05, 0.1, 0.15, 0.2],
+          outlinecolor: INK, outlinewidth: 1,
+        },
+      },
+      hovertemplate:
+        "%{text}<br>predicted = %{x:.3f}<br>measured = %{y:.3f}" +
+        "<br>C₁ = %{customdata:.3f}<extra></extra>",
+      showlegend: false },
+  ];
+
+  const layout = {
+    showlegend: false,
+    paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
+    font: { family: "'EB Garamond', Georgia, serif", color: INK, size: 17 },
+    margin: { l: 70, r: 20, t: 18, b: 62 },
+    xaxis: { ...axisStyle, title: xTitle, range: xR },
+    yaxis: { ...axisStyle, title: `$${rel.ylabel}$`, range: yR },
+    annotations: [{
+      x: xR[0] + 0.04 * (xR[1] - xR[0]), y: yR[1] - 0.04 * (yR[1] - yR[0]),
+      xref: "x", yref: "y",
+      text: "1:1 (fBm theory)", showarrow: false,
+      xanchor: "left", yanchor: "top",
+      font: { family: "'EB Garamond', Georgia, serif", color: BROWN, size: 14 },
+    }],
+  };
+  Plotly.react("plot", traces, layout,
+    { displaylogo: false, responsive: true, displayModeBar: false });
+}
+
+// ───────── controls ─────────
+document.querySelectorAll(".ds-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".ds-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.ds = btn.dataset.ds;
+    syncSlider();
+    render();
+  });
+});
+document.querySelectorAll(".rel-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".rel-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.rel = btn.dataset.rel;
+    render();
+  });
+});
+document.querySelectorAll(".thr-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (btn.disabled) return;
+    state.thr = btn.dataset.thr;
+    render();
+  });
+});
+
+function syncThresholdButtons(present) {
+  document.querySelectorAll(".thr-btn").forEach(b => {
+    const avail = present.has(b.dataset.thr);
+    b.disabled = !avail;
+    b.classList.toggle("active", avail && b.dataset.thr === state.thr);
+  });
+}
+
+const slider = document.getElementById("xslider");
+const xvalEl = document.getElementById("xval");
+slider.addEventListener("input", () => {
+  state.x = parseFloat(slider.value);
+  xvalEl.textContent = "x = " + fmtX(state.x);
+  render();
+});
+
+function syncSlider() {
+  const enabled = state.ds === 'mf';
+  slider.disabled = !enabled;
+  xvalEl.classList.toggle('muted', !enabled);
+  xvalEl.textContent = enabled
+    ? "x = " + fmtX(state.x)
+    : "x = " + fmtX(state.x) + "  (C₁ = 0)";
+}
+
+// ── optional URL params (?ds=mf|fbm  ?rel=dpw|dpa|tpn  ?x=0.5  ?thr=…) ──
+const _qp = new URLSearchParams(location.search);
+if (DATASETS[_qp.get('ds')]) state.ds = _qp.get('ds');
+if (RELATIONS.some(r => r.id === _qp.get('rel'))) state.rel = _qp.get('rel');
+const _x = parseFloat(_qp.get('x'));
+if (isFinite(_x)) state.x = Math.min(0.5, Math.max(-0.5, _x));
+if (THRESHOLDS.some(t => t.id === _qp.get('thr'))) state.thr = _qp.get('thr');
+document.querySelectorAll(".ds-btn").forEach(b =>
+  b.classList.toggle("active", b.dataset.ds === state.ds));
+document.querySelectorAll(".rel-btn").forEach(b =>
+  b.classList.toggle("active", b.dataset.rel === state.rel));
+slider.value = String(state.x);
+
+syncSlider();
+render();
+</script>
+</body>
+</html>
