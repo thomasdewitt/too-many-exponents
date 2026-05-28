@@ -274,6 +274,14 @@ async function render(H) {
         x0: 0, x1: 1, y0: D, y1: D,
         line: { color: "#6b5840", width: 1, dash: "dash" }, opacity: 0.85 },
     ],
+    annotations: [
+      { xref: "x domain", yref: "y domain", x: 0.03, y: 0.97,
+        xanchor: "left", yanchor: "top", text: "Box", showarrow: false,
+        font: { size: 17, color: "#2b1f15" } },
+      { xref: "x2 domain", yref: "y2 domain", x: 0.03, y: 0.97,
+        xanchor: "left", yanchor: "top", text: "Sandbox", showarrow: false,
+        font: { size: 17, color: "#2b1f15" } },
+    ],
   };
   const config = { displaylogo: false, responsive: true,
                    displayModeBar: false };
