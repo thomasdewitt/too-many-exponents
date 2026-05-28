@@ -221,9 +221,10 @@ async function render(H) {
       color: [Q_MIN], colorscale: COLORSCALE,
       cmin: Q_MIN, cmax: Q_MAX, size: 0.0001, showscale: true,
       colorbar: {
-        // side:"top" prevents Plotly from rotating the title 90° onto
-        // the right edge of the bar (default for vertical colorbars).
-        title: { text: "$q$", font: { size: 17 }, side: "top" },
+        // HTML <i> (not MathJax "$q$") so the title renders as native SVG
+        // text; side:"top" then keeps it upright above the bar. A MathJax
+        // title gets rotated 90° onto the bar regardless of side.
+        title: { text: "<i>q</i>", font: { size: 17 }, side: "top" },
         thickness: 10, len: 0.85, x: 1.02,
         tickfont: { size: 15 }, ticks: "outside",
         outlinecolor: "#2b1f15", outlinewidth: 1,
