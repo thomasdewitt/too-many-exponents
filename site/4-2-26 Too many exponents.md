@@ -362,7 +362,7 @@ Once the fields were generated I computed all the geometrical and statistical ex
 
 ### Geometrical exponents as a function of threshold and intermittency
 
-The first thing I'd like to consider is how the geometrical exponents vary as a function of the threshold used to binarize the field, as well as the strength of the intermittency of the field. Theoretically, for non-intermittent fBm fields, the value of the Reyni dimensions should not depend on either the threshold or the order of the dimension, but for intermittent FIF multifractals the value depends both on the threshold and dimension order.
+The first thing I'd like to consider is how the level set ensemble dimensions vary as a function of the threshold used to binarize the field, as well as the strength of the intermittency of the field. Theoretically, for non-intermittent fBm fields, the value of the Reyni dimensions should not depend on either the threshold or the order of the dimension, but for intermittent FIF multifractals the value depends both on the threshold and dimension order.
 
 I am not aware of any explicit theoretical relationship between threshold, Reyni order, and the multifractal parameters $C_1$ and $\alpha$, although I believe one is likely to exist. One point that is important to keep in mind is that the scaling between Reyni dimension and order $q$ is distinct from the moment scaling of field values. Both represent moment scaling functions, but for moments computed for different things: either the count of thresholded set points or field values.
 
@@ -374,13 +374,14 @@ This first plot is only for fields thresholded at their mean:
 </figure>
 As might be expected, higher intermittency translates to smaller dimensions for a fixed threshold and Reyni order. Interestingly, this is cleaner when intermittency is measured by $C_1$ rather than $K(q)$. The behavior at a fixed level of intermittency, and across Reyni orders, is more surprising: a higher order does not uniformly increase or decrease the measured dimension. Rather, the value of the Hurst exponent matters: fields with $H=0.3$ show $D_q$ decrease with $q$ while fields with $H=0.7$ show the reverse.
 
-The next plot holds Reyni order $q$ constant while varying the threshold used to binarize the field.
+The next plot holds Reyni order $q$ constant while varying the threshold used to binarize the field. Below I plot the difference between the dimension computed at a 50th percentile threshold to the threshold in question, rather than the dimension itself, in order to explicate the trend between dimension and threshold. As a reminder, theoretically fBm should show no such trend, while multifractals should show decreasing $D_e$ for a decreasing exceedance fraction -- we should expect the curves to occupy the lower-right quadrant, and for this dependence to be stronger for higher values of $C_1$.
 
 <figure>
-<iframe src="too-many-exponents-assets/plots/threshold_renyi_exceedance.html" width="800" height="520" frameborder="0" loading="lazy"></iframe>
+<iframe src="too-many-exponents-assets/plots/threshold_renyi_exceedance.html" width="800" height="560" frameborder="0" loading="lazy"></iframe>
 <figcaption></figcaption>
 </figure>
-For the FIF fields, I unfortunately did not end up with a wide range of thresholds and the resulting exceedance fractions do not span a very wide range. But within this narrow range, Reyni dimensions are remarkably stable across threshold, particularly at higher $q$. This would appear to contradict multifracticality, and I assume the reason is that I did not consider a wide enough range of thresholds.
+
+For the 20th, 50th, and 80th percentile thresholds, Reyni dimensions are relatively stable, typically differing by less than 0.05. The extreme 5th and 95th percentile thresholds show more variability, with typical difference less than 0.2, but this variation remains minor compared to variability due to changing the Hurst exponent, which changes the dimensions by up to 1. Strangely, there seems to be no consistent trend between increasing $C_1$ and increasing the strength of the threshold dependence, which contradicts the expectation for multifractals. I can only assume that the reason is, again, discretization and finite-size errors. We should expect relatively more bias for the relatively extreme thresholds that result in a smaller sample size of set points. Still, I'm surprised we do not see a stronger trend between threshold dependence and the level set dimensions. 
 
 ### Other relationships
 
@@ -529,35 +530,54 @@ where, in the first equation, all perimeters are defined with respect to nested 
 
 Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. In DeWitt et. al 2026 we implicitely assumed that a dimension computed for nested widths and nested perimeters would equal a dimension computed for filled widths and filled perimeters. It is worth being more explicit about this assumption. In both cases, you are simply using a relationships between the bounding box width and perimeter of a collection of closed contours, but the "nested" case includes additional closed contours corresponding to cloud holes. So the assumption comes down to assuming that closed contours defining cloud holes have the same dimension as closed contours defining clouds themselves. Is this true?
 
-Consider the fBm case. Since positive and negative excursions have identical statistics for fBm, the field is statistically invariant to flipping the sign of the field values. Thus, if we defined "cloud" by regions of positive field values, any dimension or size distribution exponent must have the same value if we defined "cloud" by regions of *negative* field values, where objects that were previously cloud holes are now clouds and vice versa. The implication is that closed contours defining hold boundaries have the same dimension as closed contours defining clouds, which is the assumption we made. 
+Consider the fBm case. Since positive and negative excursions have identical statistics for fBm, the field is statistically invariant to flipping the sign of the field values. Thus, if we defined "cloud" by regions of positive field values, any dimension or size distribution exponent must have the same value if we defined "cloud" by regions of *negative* field values, where objects that were previously cloud holes are now clouds and vice versa. The implication is that closed contours defining hold boundaries have the same dimension as closed contours defining clouds, which is the assumption we made. Therefore:
+
+$D_{i,n}=D_{i,uf}$
 
 This argument breaks down for multfractals, because the statistics are not the same for above-threshold and below-threshold excursions. Some of the other above arguments may also break down for multifractals, particularly because multifractals have fractal dimensions that vary spatially, and this is not true for fBm. A multifractal cloud field will therefore imply different clouds, in different locations, have different fractal dimensions. But I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
-
-
 
 ### Additional results by Claude
 
 I also asked Claude to investigate whether it was able to derive any additional interesting analytical relationships, given a draft of this blog post and a substantial amount of additional context on my work. I also gave some feedback and allowed for some iteration, and in total Claude created the below report after a few hours of total work.
 
-Claude derived a few additional useful relationships. It filled in the size distribution exponent relationships I mentioned above as being "analogous" but did not derive myself. It also provided a relationship that could be used to convert an unfilled area-perimeter exponent (which I called "not interpretable as a clean fractal dimension" above) to the dimension of the set of cloudy points for an individual cloud. This is a distinct set of points from any I considered above, and so while the direct exponent obtained through an unfilled area-perimeter relationship is not itself a dimension,  it could be converted into one through Claude's relation.
+Claude derived a few additional useful relationships. It filled in the size distribution exponent relationships I mentioned above as being "analogous" but did not derive myself. It also provided a relationship between three individual cloud dimensions: namely, the dimension of the set of cloudy points and dimensions computed for unfilled clouds using a perimeter-area relation $D_{i,uf}^{p,a}$ and one computed using a perimeter-width relation $D_{u,uf}^{p,w}$. As discussed in [Exponents for individual clouds](), when the dimension of an individual cloud's cloudy points is equal to 2, such as in the fBm case, Claude's relation reduces to $D_{u,uf}^{p,w}=D_{u,uf}^{p,a}$. Note that all of these dimensions remain distinct from a dimension for filled clouds.
 
 Claude also derived $D_e=D_i^f \tau_{p,n}$, the relation I considered in the last section, in two other ways. It also extended this result in a way I quite like to both cases where small clouds dominate the width distribution *or* when large clouds dominate the distribution. I considered only the former. Its result is nicely packaged through
 
 $D_e = \text{max}\left(D_i^f, \tau_w\right)$
 
-where $\tau_w = D_i^f \tau_{p,n}$ as I had above. In DeWitt et. al 2026 we did not consider the case $D_e=D_{i,f}$ because it does not apply to cloud size distributions as seen from space, but overall this is a nice extension. Intuitively, when a single large cloud dominates the distribution, that cloud's fractal dimension dominates the fractal dimension of the entire field. 
+where $\tau_w = D_i^f \tau_{p,n}$ as I had above. In DeWitt et. al 2026 we did not consider the case $D_e=D_{i,f}$ because it does not apply to cloud size distributions as seen from space, but overall this is a nice extension. Intuitively, when a single large cloud dominates the distribution, that cloud's fractal dimension dominates the fractal dimension of the entire field. Claude notes that the crossover point between $D_e=D_{i,f}$ and $D_e=\tau_w$ is not known analytically, although with the conjecture below it would occur at $H=1$, with $D_e=\tau_w$ for $H<1$.
 
-Most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent as a conjecture, which I repeat below. This is the final remain piece allowing us to represent all the geometrical exponents as a function of the Hurst exponent alone! As I noted in the introduction, this must be possible in principle given that the statistics of fBm are fully set by the value of the Hurst exponent, but the exact relationships are not trivial to derive, as you can see above.
+Most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent as a conjecture, which I will call the Kondev-Henley-Salinas (KHS) conjecture. This is the final missing link that allows us to represent all the geometrical exponents as a function of the Hurst exponent alone, at least for fBm. As I noted in the introduction, this must be possible in principle given that the statistics of fBm are fully set by the value of the Hurst exponent, but the exact relationships are not trivial to derive, as you can see above.
 
-## Geometrical exponents expressed as a function of the Hurst exponent for fBm
+## Geometrical exponents expressed as a function of the Hurst exponent, with empirical multifractal corrections
 
-Let's begin with the relation derived in Ensemble dimension and Hurst exponent:
+Let me begin by summarizing the known theoretical relationships for fBm, starting with the relation derived in [Ensemble dimension and Hurst exponent]():
 
 $D_e=2-H$
 
-Although I only derived this for the box dimension, it also holds for all Reyni dimensions, including the correlation dimension. Since we showed that $D_e=\tau_w$ in Ensemble and individual dimensions, we also have
+Although I only derived this for the box dimension, it also holds for all Reyni dimensions, including the correlation dimension, for fBm. This equation is reproduced relatively well empirically, with some departure near the limits $H\to 1$ and $H\to 0$:
 
-$\tau_w = 2-H$
+<figure>
+<iframe src="too-many-exponents-assets/plots/de_2mh_renyi.html" width="700" height="640" frameborder="0" loading="lazy"></iframe>
+<figcaption>
+
+Evaluation of the relation $D_e=2-H-x_1C_1$, where $x_1$ is an intermittency correction factor that may be tuned using the slider.
+
+</figcaption>
+</figure>
+
+Based on messing with the empirical intermittency correction slider in the above plot, I propose as a guess the following intermittency-corrected relationship:
+
+$$
+D_e=2-H-\frac{1}{2}C_1
+$$
+
+Since we also showed that $D_e=\tau_w$ in [Ensemble and individual dimensions](), we have
+
+$$
+\tau_w = 2-H
+$$
 
 $\tau_a = 4-2H$.
 
@@ -567,9 +587,7 @@ $D_{i,n} = \frac{3-H}{2} $
 
 $\tau_{p,n} = \frac{4-2H}{3-H}$
 
-Combining this with $D_e = \tau_{p,n} D_{i,n}$ from Ensemble and individual dimensions we get $D_e = 2-H$ as expected.
-
-
+Combining this with $D_e = \tau_{p,n} D_{i,n}$ and $D_{i,n}=D_{i,f}$ from [Ensemble and individual dimensions]() we get $D_e = 2-H$ as expected.
 
 ### Conclusion
 
