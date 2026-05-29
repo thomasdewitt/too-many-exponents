@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-    <!-- Thought-cloud stylesheet (one level up). -->
-    <link rel="stylesheet" href="../thought-cloud.css">
+    <!-- Shared post stylesheet (Atlas theme), at the repo root. -->
+    <link rel="stylesheet" href="../../post.css?v=2.7">
 
     <!-- KaTeX with auto-render for prose math ($...$ and $$...$$). -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
@@ -291,9 +291,11 @@ cases. The two sides match to mean abs diff $\approx 0.013$.</caption>
   </thead>
   <tbody>
     <tr><td>fBm 8192 H=0</td><td>0.0</td><td>0</td><td>1.920</td><td>1.922</td><td>1.951</td><td>2.033</td></tr>
+    <tr><td>fBm 8192 H=0.1</td><td>0.1</td><td>0</td><td>1.871</td><td>1.880</td><td>1.923</td><td>1.972</td></tr>
     <tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>0</td><td>1.743</td><td>1.734</td><td>1.749</td><td>1.774</td></tr>
     <tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>0</td><td>1.519</td><td>1.514</td><td>1.556</td><td>1.535</td></tr>
     <tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>0</td><td>1.243</td><td>1.220</td><td>1.258</td><td>1.357</td></tr>
+    <tr><td>fBm 8192 H=0.9</td><td>0.9</td><td>0</td><td>1.050</td><td>1.014</td><td>1.002</td><td>1.024</td></tr>
     <tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>0</td><td>0.980</td><td>0.971</td><td>1.134</td><td>1.017</td></tr>
     <tr><td>H0.3, α=2, C1=0.03</td><td>0.3</td><td>0.03</td><td>1.748</td><td>1.717</td><td>1.715</td><td>1.766</td></tr>
     <tr><td>H0.3, α=2, C1=0.10</td><td>0.3</td><td>0.10</td><td>1.715</td><td>1.717</td><td>1.717</td><td>1.747</td></tr>
@@ -437,14 +439,21 @@ resolvable scales.</em>
 <h3>Where does the regime crossover sit?</h3>
 
 <p>
-The crossover is at $D_i^f = \tau_w$. For fBm at the mean threshold,
-$\tau_w \to 2-H$ (see <a href="#sec-deh">§$D_e=2-H$</a>) and
-$D_i^f$ drifts slowly from roughly $1.42$ at $H=0$ to $1.11$ at $H=1$
-(no closed form for $D_i^f(H)$ — see open question 3). The two cross
-near $H \approx 0.85$. For $H \lesssim 0.85$ small clouds dominate and
-$D_e \approx \tau_w$. For $H \gtrsim 0.85$ the largest cloud dominates
-and $D_e \approx D_i^f$; the size distribution then loses predictive
-power over $D_e$.
+The crossover is at $D_i^f = \tau_w$. For fBm the closure of
+§<a href="#sec-kh">KH</a> gives $D_i^f = (3-H)/2$ and $\tau_w = 2-H$, which
+are equal only at the boundary $H = 1$ (both $\to 1$). So in the idealized
+infinite-domain limit the small-cloud regime holds for every $H < 1$, and
+$D_e = \tau_w = 2-H$ throughout. At finite resolution the picture shifts:
+near $H = 1$ the measured $D_i^f$ is biased <em>above</em> $(3-H)/2$ (pixel
+discretization forces nominally-smooth contours to wiggle along grid edges —
+see the KH table below), while $\tau_w$ stays close to $2-H$, so the two
+measured exponents meet earlier, near $H \approx 0.85$–$0.9$. The new
+$H = 0.9$ fBm field confirms this: there the
+measured $D_i^f = 1.106$ exceeds $\tau_w = 1.050$, and $D_e = 1.112$ tracks
+$\max = D_i^f$ rather than $\tau_w$ — the large-cloud regime has set in just
+below $H = 1$, as predicted. For $H$ below the crossover, small clouds
+dominate and $D_e \approx \tau_w$; above it the largest cloud dominates and
+the size distribution loses predictive power over $D_e$.
 </p>
 
 <h3>Numerical check</h3>
@@ -452,17 +461,21 @@ power over $D_e$.
 <table class="check-table">
 <caption>Comparison of $D_e$ (sandbox box dimension of the level set)
 with the predicted $\max(D_i^f,\tau_w)$ and with $\tau_w$ alone.
-The $D_e = D_i^f$ regime is visible at $H=1$. Beyond fBm, the formula
-slightly over-predicts $D_e$ for intermittent FIF cases — see comment below.</caption>
+The $D_e = D_i^f$ (large-cloud) regime is visible at $H=0.9$ and $H=1$,
+where $\max$ tracks $D_e$ but $\tau_w$ alone undershoots it. Beyond fBm, the
+formula slightly over-predicts $D_e$ for intermittent FIF cases — see comment
+below.</caption>
 <thead>
 <tr><th>case</th><th>$H$</th><th>$C_1$</th><th>$D_e$</th><th>$D_i^f$</th><th>$\tau_w$</th><th>$\max$</th><th>$D_i^f\tau_n$</th><th>$2\tau_a$</th></tr>
 </thead>
 <tbody>
 <tr><td>fBm 8192 H=0</td><td>0.0</td><td>0</td><td>1.966</td><td>1.416</td><td>1.920</td><td>1.920</td><td>1.922</td><td>2.033</td></tr>
+<tr><td>fBm 8192 H=0.1</td><td>0.1</td><td>0</td><td>1.925</td><td>1.391</td><td>1.871</td><td>1.871</td><td>1.880</td><td>1.972</td></tr>
 <tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>0</td><td>1.681</td><td>1.339</td><td>1.743</td><td>1.743</td><td>1.734</td><td>1.774</td></tr>
 <tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>0</td><td>1.456</td><td>1.276</td><td>1.519</td><td>1.519</td><td>1.514</td><td>1.535</td></tr>
 <tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>0</td><td>1.253</td><td>1.163</td><td>1.243</td><td>1.243</td><td>1.220</td><td>1.357</td></tr>
-<tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>0</td><td>1.069</td><td>1.125</td><td>0.980</td><td>1.125</td><td>1.125</td><td>1.125</td></tr>
+<tr><td>fBm 8192 H=0.9</td><td>0.9</td><td>0</td><td>1.112</td><td>1.106</td><td>1.050</td><td>1.106</td><td>1.014</td><td>1.024</td></tr>
+<tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>0</td><td>1.069</td><td>1.125</td><td>0.980</td><td>1.125</td><td>0.971</td><td>1.017</td></tr>
 <tr><td>H0.3, α=2, C1=0.03</td><td>0.3</td><td>0.03</td><td>1.672</td><td>1.317</td><td>1.748</td><td>1.748</td><td>1.717</td><td>1.766</td></tr>
 <tr><td>H0.3, α=2, C1=0.10</td><td>0.3</td><td>0.10</td><td>1.662</td><td>1.285</td><td>1.715</td><td>1.715</td><td>1.717</td><td>1.747</td></tr>
 <tr><td>H0.3, α=2, C1=0.20</td><td>0.3</td><td>0.20</td><td>1.606</td><td>1.229</td><td>1.719</td><td>1.719</td><td>1.678</td><td>1.702</td></tr>
@@ -493,6 +506,23 @@ without measuring $D_i^f$ you can decide which regime you are in by
 checking whether the cumulative cloud count $N(>w)$ has a clear
 power-law tail — if it does, you are in the small-cloud regime and
 the relation applies.
+</p>
+
+<p class="note">
+<strong>Caveat: this is a mean-threshold statement.</strong> The
+$D_e = \tau_w = 2\tau_a$ chain holds near the mean threshold but degrades
+quickly as the binarizing threshold moves away from it. On the $8192^2$ fBm
+fields binarized at percentile thresholds (data added after the original
+derivation), $D_e$ and $\tau_w$ agree to within $\sim 0.06$ at the mean but
+diverge by up to $0.73$ at the $5$th-percentile threshold. The mechanism is
+the regime structure above: at a low threshold the exceedance set percolates
+into one space-filling cluster — the large-cloud regime, where the size
+distribution no longer controls $D_e$ — and at a high threshold the clouds
+are too sparse for the width distribution to resolve a clean power law. The
+change-of-variable identity $\tau_w = 2\tau_a$ is hardier, being pure
+geometry rather than a regime statement: it survives across thresholds,
+though its shape-factor bias grows at the extremes. Use $D_e = \tau_w$ only
+when the threshold sits near the field median and $N(>w)$ shows a clean tail.
 </p>
 
 
@@ -603,9 +633,11 @@ input parameter to within the discretization bias on $D_e$ itself.</caption>
 <thead><tr><th>case</th><th>$H$</th><th>$2-H$</th><th>$D_e$</th><th>$\tau_w$</th><th>$2\tau_a$</th></tr></thead>
 <tbody>
 <tr><td>fBm 8192 H=0</td><td>0.0</td><td>2.000</td><td>1.966</td><td>1.920</td><td>2.033</td></tr>
+<tr><td>fBm 8192 H=0.1</td><td>0.1</td><td>1.900</td><td>1.925</td><td>1.871</td><td>1.972</td></tr>
 <tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>1.700</td><td>1.681</td><td>1.743</td><td>1.774</td></tr>
 <tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>1.500</td><td>1.456</td><td>1.519</td><td>1.535</td></tr>
 <tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>1.300</td><td>1.253</td><td>1.243</td><td>1.357</td></tr>
+<tr><td>fBm 8192 H=0.9</td><td>0.9</td><td>1.100</td><td>1.112</td><td>1.050</td><td>1.024</td></tr>
 <tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>1.000</td><td>1.069</td><td>0.980</td><td>1.017</td></tr>
 </tbody>
 </table>
@@ -657,10 +689,9 @@ Substituting $x_l = 1/2$ and combining with the hyperscaling:
 $$ \boxed{\,D_i^f \;=\; \frac{3 - H}{2}, \qquad \tau_n \;=\; \frac{4 - 2H}{3 - H}\,} \quad\text{(fBm, mean threshold).} $$
 
 <p>
-This closes open question 3 for fBm. (Both this passage and the
-companion GPT scratch reached for KH independently when looking for
-the closed form; the result is from the published literature, not
-either pass.) It does <em>not</em> apply to FIF — Gaussianity is the
+This closes open question 3 for fBm. (KH is a published result, reached
+for here while looking for the closed form — not an invention of these
+derivations.) It does <em>not</em> apply to FIF — Gaussianity is the
 condition the Coulomb-gas argument uses — so for intermittent fields
 $D_i^f(H, C_1, \alpha)$ remains open.
 </p>
@@ -669,19 +700,23 @@ $D_i^f(H, C_1, \alpha)$ remains open.
 
 <table class="check-table">
 <caption>$D_i^f$ predicted by KH vs. measured on the $8192^2$ fBm
-canonical pool. Discrepancy is comparable to the documented low bias
-of the individual-fractal-dim estimator at small $H$ (rough contours
-biased smooth at finite resolution) and to pixel-discretization
-inflation at $H=1$ (otherwise-Euclidean contours wiggle along grid
-edges). The intermediate $H$ values agree within 0.02.</caption>
+canonical pool. The difference flips sign monotonically with $H$,
+crossing zero near $H \approx 0.4$: at small $H$ the measured $D_i^f$ sits
+<em>below</em> KH (rough contours biased smooth by a finite-resolution
+estimator), and at large $H$ it sits <em>above</em> (otherwise-Euclidean
+contours forced to wiggle along grid edges by pixel discretization). The
+two new $H = 0.1$ and $0.9$ fields extend the trend symmetrically; the
+mid-range $H \in [0.3, 0.7]$ agrees within $0.03$.</caption>
 <thead>
 <tr><th>case</th><th>$H$</th><th>$(3-H)/2$</th><th>$D_i^f$ measured</th><th>diff</th></tr>
 </thead>
 <tbody>
 <tr><td>fBm 8192 H=0</td>  <td>0.0</td><td>1.500</td><td>1.416</td><td>$-0.084$</td></tr>
+<tr><td>fBm 8192 H=0.1</td><td>0.1</td><td>1.450</td><td>1.391</td><td>$-0.059$</td></tr>
 <tr><td>fBm 8192 H=0.3</td><td>0.3</td><td>1.350</td><td>1.339</td><td>$-0.011$</td></tr>
 <tr><td>fBm 8192 H=0.5</td><td>0.5</td><td>1.250</td><td>1.276</td><td>$+0.026$</td></tr>
 <tr><td>fBm 8192 H=0.7</td><td>0.7</td><td>1.150</td><td>1.163</td><td>$+0.013$</td></tr>
+<tr><td>fBm 8192 H=0.9</td><td>0.9</td><td>1.050</td><td>1.106</td><td>$+0.056$</td></tr>
 <tr><td>fBm 8192 H=1.0</td><td>1.0</td><td>1.000</td><td>1.125</td><td>$+0.125$</td></tr>
 </tbody>
 </table>
@@ -831,11 +866,19 @@ be combined to eliminate $H$:
 $$\boxed{\,2\,D_e + \beta \;=\; 5 \qquad\text{(fBm)}\,}.$$
 
 <p>
-Equivalently $D_e = (5-\beta)/2$. This is a purely geometric-to-statistical
-relation with no input parameter on the right-hand side. On the
-$8192^2$ fBm pool it holds within $\pm 0.05$ across $H \in [0, 0.5]$
-and degrades to $\pm 0.4$ at $H = 1$ as the spectral slope's
-finite-domain bias becomes large.
+Equivalently $D_e = (5-\beta)/2$ — a purely geometric-to-statistical
+relation with no input parameter on the right-hand side. I check it on the
+$4096^2$ fBm pool rather than the $8192^2$ set, because the latter's measured
+$\beta$ saturates toward $2$ for $H > 0.5$: those fields are generated
+aperiodic, so the FFT power spectrum picks up a boundary-discontinuity
+leakage tail $\sim k^{-2}$ that overtakes the true $k^{-\beta}$ spectrum
+precisely once $\beta > 2$ — an estimator artifact on aperiodic data, not
+physics. (The $4096^2$ fields are periodic by construction and carry no such
+leakage: their $\beta$ tracks $1 + 2H$ to within $0.02$ at every $H$, whereas
+the $8192^2$ $\beta$ falls $0.26$ short at $H = 0.7$ and nearly $1.0$ short at
+$H = 1$.) On the $4096^2$ pool, $2D_e + \beta$ stays within $\pm 0.07$ of $5$
+for $H \le 0.7$ and reaches $+0.20$ at $H = 1$, where $D_e$ itself carries the
+most finite-domain bias.
 </p>
 
 <p>
@@ -904,27 +947,49 @@ spectrum for FIF.</strong>
 
 <ol>
   <li>
-    <strong>Rényi spectrum $D_q^\text{lev}(q)$ for FIF level sets,
-    including the apparent "$D_e$ drift with $C_1$".</strong> The
-    post's box-counting argument relies on "field fluctuation at
-    scale $\varepsilon$ is $\varepsilon^H$", which is the
-    <em>mean</em>-order fluctuation $\xi_h(1) = H - K(1) = H$. Since
-    $K(1) = 0$ identically, the argument predicts <em>no</em>
-    intermittency correction at $q=0$: $D_0^\text{lev} = 2-H$ for fBm
-    and FIF alike. The canonical table at $H=0.3$ is consistent with
-    this reading at small $C_1$: fBm $D_0 = 1.681$,
-    FIF $C_1=0.03$ $D_0 = 1.672$, FIF $C_1=0.10$ $D_0 = 1.662$ —
-    a steady drift but only $\sim 0.02$ at modest $C_1$, well within
-    the documented discretization + FIF-generation bias on either
-    case alone. At $C_1=0.20$ the drift grows to $-0.09$ from $2-H$,
-    too large to be discretization on fBm-comparable footing alone
-    but consistent with FIF-generation bias growing with
-    intermittency — the FIF $16384\to 4096$ block-averaging is known
-    not to fully converge at $4\times$, and the residual bias is
-    exactly the kind of artefact that worsens with $C_1$. A clean
-    test would be to repeat the high-$C_1$ analysis at $128\times$
-    coarsening (the convergence threshold the post identifies for
-    Haar fluctuations) and check whether $D_0 \to 2 - H$.
+    <strong>Rényi spectrum $D_q^\text{lev}(q)$ for FIF level sets, and the
+    $D_e$ drift with $C_1$.</strong> The post's box-counting argument for
+    $D_e = 2-H$ uses the mean-order field fluctuation
+    $\sim\varepsilon^{\,\xi_h(1)}$ with $\xi_h(1) = H - K(1) = H$. Because
+    $K(1) = 0$ identically, the argument carries through unchanged for FIF:
+    at $q = 0$ it predicts <em>no</em> intermittency correction,
+    $D_0^\text{lev} = 2 - H$ for fBm and FIF alike. Thomas's revised text
+    instead proposes, from an empirical intermittency-correction slider,
+    $D_e = 2 - H - \tfrac{1}{2}C_1$. The data sits between these two
+    readings, and says something more specific than either.
+
+    <p>
+    Three facts about the measured drift $D_e - (2-H)$ on the $4096^2$
+    canonical pool. <em>(i)</em> It is already nonzero at $C_1 = 0$ in an
+    $H$-dependent way — fBm undershoots $2 - H$ by $0.04$ at $H = 0$ (but by
+    only $\sim 0$ at $H = 0.3$), pure discretization bias on $D_e$ with no
+    intermittency present. Where this floor is large it already accounts for
+    part of the apparent "$C_1$ drift". <em>(ii)</em> At fixed $(H, C_1)$ the
+    drift depends strongly on $\alpha$, growing as $\alpha$ falls: at
+    $H = 0.3$, $C_1 = 0.1$ it runs $-0.038,\ -0.062,\ -0.109$ for
+    $\alpha = 2,\ 1.8,\ 1.3$ — a threefold spread that a correction in $C_1$
+    alone cannot see. <em>(iii)</em> At $\alpha = 2$, $-\tfrac{1}{2}C_1$ is a
+    decent effective fit at larger $C_1$ ($-0.094$ observed vs $-0.10$
+    predicted at $C_1 = 0.2$, $H = 0.3$) but overshoots at small $C_1$
+    ($-0.038$ vs $-0.05$ at $C_1 = 0.1$).
+    </p>
+
+    <p>
+    So $-\tfrac{1}{2}C_1$ is a serviceable engineering correction for
+    $\alpha = 2$ fields at this resolution, but it cannot be the
+    infinite-domain law: that law, if it exists, must carry
+    $\alpha$-dependence and sit on top of the $H$-dependent fBm
+    discretization floor. And whether the $C_1$-and-$\alpha$-dependent part
+    is genuine infinite-domain physics or FIF-generation bias cannot be
+    settled from these data, because both grow the same way — with $C_1$, and
+    as $\alpha$ falls (lower $\alpha$ means more extreme cascade values, which
+    both broaden the true singularity spectrum <em>and</em> make the
+    $16384 \to 4096$ block-average converge worse). The decisive test is to
+    redo the high-$C_1$, low-$\alpha$ cases at $128\times$ coarsening — the
+    convergence threshold the post identifies for Haar fluctuations — and see
+    whether the drift collapses toward $2 - H$ (generation bias) or survives
+    with its $\alpha$-dependence intact (a real correction). My lean is mostly
+    bias with a small real tail, but I would not publish either as settled.
 
     <p>
     The real $q$-dependence shows up at $q \ne 0$. Bootstrap data at
@@ -944,12 +1009,12 @@ spectrum for FIF.</strong>
     </p>
 
     <p>
-    The bottom line for the post's $D_e = 2-H$ relation: it should
-    hold for both fBm and FIF at $q=0$ in the infinite-domain limit,
-    with the empirical "$C_1$-dependent drift" of $D_e$ in the
-    canonical table reading better as FIF-specific finite-size bias
-    than as a real correction. The intermittency physics goes into
-    $D_{q\ne 0}^\text{lev}$, which is a separate quantity from $D_e$.
+    Bottom line for the post's $D_e = 2-H$: it holds for both fBm and FIF at
+    $q = 0$ in the infinite-domain limit; the canonical-table drift is
+    dominated by finite-size and generation bias, with at most a small real
+    $\alpha$-dependent correction that $-\tfrac{1}{2}C_1$ approximates for
+    $\alpha = 2$. The genuine intermittency physics lives in
+    $D_{q \ne 0}^\text{lev}$, a separate quantity from $D_e$.
     </p>
   </li>
   <li>
@@ -1016,12 +1081,17 @@ spectrum for FIF.</strong>
 
 
 <p class="attrib">
-Derivations and numerical checks by Claude Opus 4.7, instructed by
-Thomas across two sessions in May 2026, using the exponent tables in
-<code>site/too-many-exponents-assets/</code> of the <em>Too many
-exponents</em> repo. Algebra-that-didn't-make-the-cut and the
-punted-questions lists live in <code>scratch.md</code> alongside
-this page.
+Derivations and numerical checks by Claude Opus 4.7 and Opus 4.8.
+Opus 4.7 wrote the original identities and numerical checks in May 2026,
+working from an earlier draft of the post. Opus 4.8 revised the page against
+Thomas's later edits and the expanded data: re-verifying every identity on
+the current tables, repairing the verification script, extending the checks
+to the new $H = 0.1$ and $0.9$ fBm fields, validating the regime crossover,
+and reworking the $D_e$–$C_1$ drift discussion below in response to Thomas's
+empirical $-\tfrac{1}{2}C_1$ correction. Algebra that didn't make the cut and
+the punted-questions list live in <code>scratch.md</code>. All numerical
+checks are reproducible via <code>verify.py</code> against the exponent
+tables in <code>site/too-many-exponents-assets/</code>.
 </p>
 
         </div>

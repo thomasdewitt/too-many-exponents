@@ -56,13 +56,27 @@ Does this mean that nothing is ever truly scale invariant, since every image has
 
 Here's how this looks in practice for the box dimension of 32 large 2D $8192^2$ simulations of a scale invariant field. I'll define the box dimension and field later more precisely, but for now what's important is that this is a function which is theoretically known to follow a power law for this simulation, which means that departures from power-law behaviour can only caused by finite pixel and domain geometry. On the left is a plot of the relevant power-law function, and on the right is a plot of the exponent as a function of scale.[^1]
 
+<figure>
 <iframe src="too-many-exponents-assets/plots/box_dimension_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
+<figcaption>
+
+The box dimension computed from 32 $8192^2$ fBm fields for each $H$ case.
+
+</figcaption>
+</figure>
 
 If the function was a power law, the exponent would be constant with scale. You can see that it is almost constant for the middle scales, but near pixel scales and near the domain scale it deviates. With respect to this measure of scale invariance, this field is therefore only moderately scale invariant at scales much larger than a pixel but much smaller than the domain.
 
 If you are actually trying to measure the fractal dimension, you have to make a choice about which scales you use to compute the dimension. You have to choose a threshold for what "much larger" and "much smaller" means, balancing the removal of the worst of the discretization effects while retaining a relatively wide range of scales to fit the exponent to. Although there are some specific heuristics you can use for some specific power-law functions (see again our size distribution paper), there is no general method, and so it usually ends up being a subjective choice, which is unfortunate. Appropriate fitting thresholds can also vary significantly based on which specific power-law function you consider. For example, consider a different power-law exponent, the correlation dimension, which is theoretically equal to the box dimension above:
 
+<figure>
 <iframe src="too-many-exponents-assets/plots/correlation_dim_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
+<figcaption>
+
+The correlation dimension computed from 32 $8192^2$ fBm fields is more scale invariant compared to the box dimension, above.
+
+</figcaption>
+</figure>
 
 This exponent is far more constant over the middle range of scales than the box dimension, despite it being computed for the exact same fields. There are still discretization effects at small scales and influence from the square domain shape at large scales, which cause deviations from the theoretical exponent, but both issues are much more contained to the limiting scales. Different power law functions can be better still — the 2D power spectrum for these fields is precisely scale invariant all the way to the exact pixel and domain scales, because the method I used to generate it ensures this by construction. 
 

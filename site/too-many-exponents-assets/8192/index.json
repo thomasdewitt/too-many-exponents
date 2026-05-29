@@ -1,6 +1,84 @@
 {
   "cases": [
     {
+      "case": "H0.1_C10",
+      "bin": "H0.1_C10.bin",
+      "manifest": "H0.1_C10.json",
+      "attrs": {
+        "H": 0.1,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 30776,
+      "n_variables": 192
+    },
+    {
+      "case": "H0.1_C10_mt_p20",
+      "bin": "H0.1_C10_mt_p20.bin",
+      "manifest": "H0.1_C10_mt_p20.json",
+      "attrs": {
+        "H": 0.1,
+        "C1": 0.0,
+        "threshold": -0.8451230287551859,
+        "threshold_kind": "percentile",
+        "threshold_param": 20,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25992,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.1_C10_mt_p5",
+      "bin": "H0.1_C10_mt_p5.bin",
+      "manifest": "H0.1_C10_mt_p5.json",
+      "attrs": {
+        "H": 0.1,
+        "C1": 0.0,
+        "threshold": -1.6512327194213867,
+        "threshold_kind": "percentile",
+        "threshold_param": 5,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25936,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.1_C10_mt_p80",
+      "bin": "H0.1_C10_mt_p80.bin",
+      "manifest": "H0.1_C10_mt_p80.json",
+      "attrs": {
+        "H": 0.1,
+        "C1": 0.0,
+        "threshold": 0.8463613986968994,
+        "threshold_kind": "percentile",
+        "threshold_param": 80,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 26112,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.1_C10_mt_p95",
+      "bin": "H0.1_C10_mt_p95.bin",
+      "manifest": "H0.1_C10_mt_p95.json",
+      "attrs": {
+        "H": 0.1,
+        "C1": 0.0,
+        "threshold": 1.637427806854248,
+        "threshold_kind": "percentile",
+        "threshold_param": 95,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 26072,
+      "n_variables": 166
+    },
+    {
       "case": "H0.3_C10",
       "bin": "H0.3_C10.bin",
       "manifest": "H0.3_C10.json",
@@ -11,8 +89,8 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 30040,
-      "n_variables": 186
+      "bin_bytes": 30760,
+      "n_variables": 192
     },
     {
       "case": "H0.3_C10_mt_p20",
@@ -27,8 +105,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25344,
-      "n_variables": 160
+      "bin_bytes": 26064,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.3_C10_mt_p5",
+      "bin": "H0.3_C10_mt_p5.bin",
+      "manifest": "H0.3_C10_mt_p5.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.0,
+        "threshold": -1.6678071022033691,
+        "threshold_kind": "percentile",
+        "threshold_param": 5,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25936,
+      "n_variables": 166
     },
     {
       "case": "H0.3_C10_mt_p80",
@@ -43,8 +137,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25360,
-      "n_variables": 160
+      "bin_bytes": 26080,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.3_C10_mt_p95",
+      "bin": "H0.3_C10_mt_p95.bin",
+      "manifest": "H0.3_C10_mt_p95.json",
+      "attrs": {
+        "H": 0.3,
+        "C1": 0.0,
+        "threshold": 1.6201444864273071,
+        "threshold_kind": "percentile",
+        "threshold_param": 95,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 26080,
+      "n_variables": 166
     },
     {
       "case": "H0.5_C10",
@@ -57,8 +167,8 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 30016,
-      "n_variables": 186
+      "bin_bytes": 30736,
+      "n_variables": 192
     },
     {
       "case": "H0.5_C10_mt_p20",
@@ -73,8 +183,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25360,
-      "n_variables": 160
+      "bin_bytes": 26080,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.5_C10_mt_p5",
+      "bin": "H0.5_C10_mt_p5.bin",
+      "manifest": "H0.5_C10_mt_p5.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": -1.6294840574264526,
+        "threshold_kind": "percentile",
+        "threshold_param": 5,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25888,
+      "n_variables": 166
     },
     {
       "case": "H0.5_C10_mt_p80",
@@ -89,8 +215,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25360,
-      "n_variables": 160
+      "bin_bytes": 26080,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.5_C10_mt_p95",
+      "bin": "H0.5_C10_mt_p95.bin",
+      "manifest": "H0.5_C10_mt_p95.json",
+      "attrs": {
+        "H": 0.5,
+        "C1": 0.0,
+        "threshold": 1.667142629623413,
+        "threshold_kind": "percentile",
+        "threshold_param": 95,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 26088,
+      "n_variables": 166
     },
     {
       "case": "H0.7_C10",
@@ -103,8 +245,8 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 29944,
-      "n_variables": 186
+      "bin_bytes": 30664,
+      "n_variables": 192
     },
     {
       "case": "H0.7_C10_mt_p20",
@@ -119,8 +261,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25104,
-      "n_variables": 160
+      "bin_bytes": 25824,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.7_C10_mt_p5",
+      "bin": "H0.7_C10_mt_p5.bin",
+      "manifest": "H0.7_C10_mt_p5.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.0,
+        "threshold": -1.6515485048294067,
+        "threshold_kind": "percentile",
+        "threshold_param": 5,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25840,
+      "n_variables": 166
     },
     {
       "case": "H0.7_C10_mt_p80",
@@ -135,8 +293,102 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25296,
-      "n_variables": 160
+      "bin_bytes": 26016,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.7_C10_mt_p95",
+      "bin": "H0.7_C10_mt_p95.bin",
+      "manifest": "H0.7_C10_mt_p95.json",
+      "attrs": {
+        "H": 0.7,
+        "C1": 0.0,
+        "threshold": 1.6330102682113647,
+        "threshold_kind": "percentile",
+        "threshold_param": 95,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 26064,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.9_C10",
+      "bin": "H0.9_C10.bin",
+      "manifest": "H0.9_C10.json",
+      "attrs": {
+        "H": 0.9,
+        "C1": 0.0,
+        "threshold": 0.0,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 30584,
+      "n_variables": 192
+    },
+    {
+      "case": "H0.9_C10_mt_p20",
+      "bin": "H0.9_C10_mt_p20.bin",
+      "manifest": "H0.9_C10_mt_p20.json",
+      "attrs": {
+        "H": 0.9,
+        "C1": 0.0,
+        "threshold": -0.8861544132232666,
+        "threshold_kind": "percentile",
+        "threshold_param": 20,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25864,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.9_C10_mt_p5",
+      "bin": "H0.9_C10_mt_p5.bin",
+      "manifest": "H0.9_C10_mt_p5.json",
+      "attrs": {
+        "H": 0.9,
+        "C1": 0.0,
+        "threshold": -1.6537474393844604,
+        "threshold_kind": "percentile",
+        "threshold_param": 5,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25824,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.9_C10_mt_p80",
+      "bin": "H0.9_C10_mt_p80.bin",
+      "manifest": "H0.9_C10_mt_p80.json",
+      "attrs": {
+        "H": 0.9,
+        "C1": 0.0,
+        "threshold": 0.8765390515327454,
+        "threshold_kind": "percentile",
+        "threshold_param": 80,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25952,
+      "n_variables": 166
+    },
+    {
+      "case": "H0.9_C10_mt_p95",
+      "bin": "H0.9_C10_mt_p95.bin",
+      "manifest": "H0.9_C10_mt_p95.json",
+      "attrs": {
+        "H": 0.9,
+        "C1": 0.0,
+        "threshold": 1.5930818319320679,
+        "threshold_kind": "percentile",
+        "threshold_param": 95,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25936,
+      "n_variables": 166
     },
     {
       "case": "H0_C10",
@@ -149,8 +401,8 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 30008,
-      "n_variables": 186
+      "bin_bytes": 30728,
+      "n_variables": 192
     },
     {
       "case": "H0_C10_mt_p20",
@@ -165,8 +417,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25296,
-      "n_variables": 160
+      "bin_bytes": 26016,
+      "n_variables": 166
+    },
+    {
+      "case": "H0_C10_mt_p5",
+      "bin": "H0_C10_mt_p5.bin",
+      "manifest": "H0_C10_mt_p5.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.0,
+        "threshold": -1.642575341463088,
+        "threshold_kind": "percentile",
+        "threshold_param": 5,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25696,
+      "n_variables": 166
     },
     {
       "case": "H0_C10_mt_p80",
@@ -181,8 +449,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25384,
-      "n_variables": 160
+      "bin_bytes": 26104,
+      "n_variables": 166
+    },
+    {
+      "case": "H0_C10_mt_p95",
+      "bin": "H0_C10_mt_p95.bin",
+      "manifest": "H0_C10_mt_p95.json",
+      "attrs": {
+        "H": 0.0,
+        "C1": 0.0,
+        "threshold": 1.647779941558838,
+        "threshold_kind": "percentile",
+        "threshold_param": 95,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25992,
+      "n_variables": 166
     },
     {
       "case": "H1_C10",
@@ -195,8 +479,8 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 29800,
-      "n_variables": 186
+      "bin_bytes": 30520,
+      "n_variables": 192
     },
     {
       "case": "H1_C10_mt_p20",
@@ -211,8 +495,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25008,
-      "n_variables": 160
+      "bin_bytes": 25728,
+      "n_variables": 166
+    },
+    {
+      "case": "H1_C10_mt_p5",
+      "bin": "H1_C10_mt_p5.bin",
+      "manifest": "H1_C10_mt_p5.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.0,
+        "threshold": -1.6626849174499512,
+        "threshold_kind": "percentile",
+        "threshold_param": 5,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25456,
+      "n_variables": 166
     },
     {
       "case": "H1_C10_mt_p80",
@@ -227,8 +527,24 @@
         "grid_size": 8192,
         "n_realizations": 32
       },
-      "bin_bytes": 25128,
-      "n_variables": 160
+      "bin_bytes": 25848,
+      "n_variables": 166
+    },
+    {
+      "case": "H1_C10_mt_p95",
+      "bin": "H1_C10_mt_p95.bin",
+      "manifest": "H1_C10_mt_p95.json",
+      "attrs": {
+        "H": 1.0,
+        "C1": 0.0,
+        "threshold": 1.6044915914535522,
+        "threshold_kind": "percentile",
+        "threshold_param": 95,
+        "grid_size": 8192,
+        "n_realizations": 32
+      },
+      "bin_bytes": 25808,
+      "n_variables": 166
     }
   ]
 }

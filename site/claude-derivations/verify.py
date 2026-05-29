@@ -19,7 +19,12 @@ def section(t: str) -> None:
 
 
 canon = load_table("exponents_canonical")
-fbm8 = load_table("exponents_fbm_8192_canonical")
+# The 8192 fBm set was restructured (commit cc30217 / d76dd80) into a
+# threshold-pooled table with 7 H-values x 5 thresholds. The mean-threshold
+# rows (threshold_tag == "canonical") are the direct successor of the old
+# exponents_fbm_8192_canonical table this script originally loaded.
+fbm8 = load_table("exponents_fbm_8192_pooled")
+fbm8 = fbm8[fbm8["threshold_tag"] == "canonical"].reset_index(drop=True)
 pooled = load_table("exponents_pooled")
 
 

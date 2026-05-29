@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* Atlas theme — parchment + ink + sienna. */
-  html, body { height: 100vh; }
+  html, body { height: 100vh; overflow: hidden; }
   body {
     margin: 0; padding: 0;
     display: flex; flex-direction: column;
@@ -23,13 +23,13 @@
   .dial-bank {
     flex-shrink: 0;
     display: flex; align-items: flex-start; flex-wrap: nowrap;
-    gap: 0.4rem 0.7rem;
-    padding: 0.5rem 0.7rem 0.4rem;
+    gap: 0.3rem 0.4rem;
+    padding: 0.45rem 0.5rem 0.35rem;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
   .group {
-    display: flex; align-items: flex-start; gap: 0.35rem;
-    padding: 0.15rem 0.5rem 0.15rem 0;
+    display: flex; align-items: flex-start; gap: 0.25rem;
+    padding: 0.15rem 0.4rem 0.15rem 0;
     border-right: 1px solid #d9cdb7;
   }
   .group:last-child { border-right: none; padding-right: 0; }
@@ -48,7 +48,7 @@
     gap: 0.15rem; user-select: none;
     /* Fixed width so the dial doesn't shift sideways when the value
        label width changes (e.g. "Sandbox Rényi" vs "Spectrum"). */
-    width: 78px;
+    width: 64px;
     cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
   }
   .dial.disabled { opacity: 0.32; cursor: default; }
@@ -61,7 +61,7 @@
     display: flex; flex-direction: column;
     align-items: flex-end;
     padding-top: 0.2rem;
-    min-width: 90px;
+    min-width: 78px;
     flex-shrink: 0;
   }
   .readout-label {
@@ -96,6 +96,33 @@
   .readout.no-theory .readout-value-2 {
     opacity: 0.32;
   }
+
+  /* Dataset (grid size) segmented toggle. */
+  .ds-toggle { display: flex; flex-direction: column; gap: 4px; align-self: center; }
+  .ds-btn {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.7rem; letter-spacing: 0.04em;
+    padding: 4px 8px; border: 1px solid #c2b291; border-radius: 3px;
+    background: #ede1c9; color: #6b5840; cursor: pointer; min-width: 58px;
+    text-align: center;
+  }
+  .ds-btn:hover { border-color: #b8431f; }
+  .ds-btn.active { background: #b8431f; color: #f4efe5; border-color: #b8431f; }
+
+  /* Threshold chip buttons (geometric exponents only; greyed for the
+     raw-field statistical families and for thresholds absent from the
+     current field/dataset). */
+  .thr-grid { display: grid; grid-template-columns: repeat(2, 1fr);
+              gap: 3px; width: 84px; align-self: center; }
+  .thr-btn {
+    font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.62rem; letter-spacing: 0.02em;
+    padding: 3px 4px; border: 1px solid #c2b291; border-radius: 3px;
+    background: #ede1c9; color: #6b5840; cursor: pointer; text-align: center;
+  }
+  .thr-btn:hover:not(.disabled) { border-color: #b8431f; }
+  .thr-btn.active { background: #b8431f; color: #f4efe5; border-color: #b8431f; }
+  .thr-btn.disabled { opacity: 0.3; cursor: default; }
   .dial svg { display: block; }
   .dial .knob-name {
     font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
@@ -144,11 +171,21 @@
 <body>
 <div class="dial-bank">
   <div class="group">
+    <span class="group-label">Grid</span>
+    <div class="ds-toggle">
+      <button type="button" class="ds-btn active" data-ds="4096">4096²</button>
+      <button type="button" class="ds-btn" data-ds="8192">8192²</button>
+    </div>
+  </div>
+  <div class="group">
     <span class="group-label">Field</span>
     <div id="dial-H"></div>
     <div id="dial-C1"></div>
     <div id="dial-alpha"></div>
-    <div id="dial-threshold"></div>
+  </div>
+  <div class="group">
+    <span class="group-label">Threshold</span>
+    <div class="thr-grid" id="thr-buttons"></div>
   </div>
   <div class="group">
     <span class="group-label">Exponent</span>
@@ -332,6 +369,13 @@ class Dial {
 
   getValue() { return this.options[this.idx].value; }
 
+  // External: jump to a given value (no onChange fired). Used when host
+  // state changes programmatically, e.g. on a dataset switch.
+  setTo(v) {
+    const i = this.options.findIndex(o => o.value === v);
+    if (i >= 0) { this.idx = i; this._refresh(); }
+  }
+
   _refresh() {
     // Update tick classes
     for (let i = 0; i < this.options.length; i++) {
@@ -383,7 +427,23 @@ const FAMILY = {
     // 1D slices (not radial), so β = (2H+1) − K(2) for a universal
     // multifractal — intermittency adds small-scale variance, flattening
     // the spectrum. fBm collapses to 2H+1.
-    theoretical: ({ H, C1, alpha }) => 2 * H + 1 - K(2, alpha, C1),
+    //
+    // The 8192 fBm bank is generated aperiodic, so the FFT spectrum carries
+    // a boundary-discontinuity leakage tail ~k⁻² that overtakes the true
+    // k⁻ᵝ spectrum once β > 2 (i.e. H > 0.5), capping the *measurable*
+    // slope at 2. There we pin the reference line at 2 and say so, rather
+    // than draw an unreachable line at 2H+1. (The periodic 4096 bank has no
+    // such leakage and keeps the true 2H+1.)
+    theoretical: ({ H, C1, alpha, dataset }) => {
+      const beta = 2 * H + 1 - K(2, alpha, C1);
+      return (dataset === "8192" && beta > 2) ? 2 : beta;
+    },
+    theoreticalLabel: ({ H, C1, alpha, dataset }) => {
+      const beta = 2 * H + 1 - K(2, alpha, C1);
+      return (dataset === "8192" && beta > 2)
+        ? "Theoretical exponent (aperiodic discontinuity saturation)"
+        : "Theoretical exponent";
+    },
     xLabel: () => "$k$",
   },
   structure_function: {
@@ -658,26 +718,28 @@ function K(q, alpha, C1) {
 // Case index: build a lookup (H, C1, alpha, threshold) -> file stem.
 // ---------------------------------------------------------------------------
 
-const THRESH_TAGS = {
-  mean: "",
-  low:  "_mt_q0.5,_mt_p20",   // FIF / fBm
-  high: "_mt_q1.5,_mt_p80",
-};
-
 const CACHE_BUSTER = `?v=${Date.now()}`;
-let indexPromise = null;
+const DATASETS = ["4096", "8192"];
+
+// All data fetches are scoped to the currently-selected grid size
+// (state.dataset). Indices, case files, and the case-map lookup are each
+// cached per dataset so switching back and forth is instant.
+const indexPromises = {};
 async function loadIndex() {
-  if (!indexPromise) {
-    indexPromise = fetch("../4096/index.json" + CACHE_BUSTER)
+  const ds = state.dataset;
+  if (!indexPromises[ds]) {
+    indexPromises[ds] = fetch(`../${ds}/index.json` + CACHE_BUSTER)
       .then(r => r.json());
   }
-  return indexPromise;
+  return indexPromises[ds];
 }
-const caseCache = {};
+const caseCaches = {};   // ds -> { stem: Promise }
 async function loadCase(stem) {
-  if (!caseCache[stem]) {
-    const base = `../4096/${stem}`;
-    caseCache[stem] = Promise.all([
+  const ds = state.dataset;
+  (caseCaches[ds] ||= {});
+  if (!caseCaches[ds][stem]) {
+    const base = `../${ds}/${stem}`;
+    caseCaches[ds][stem] = Promise.all([
       fetch(base + ".json" + CACHE_BUSTER).then(r => r.json()),
       fetch(base + ".bin"  + CACHE_BUSTER).then(r => r.arrayBuffer()),
     ]).then(([manifest, bin]) => {
@@ -689,29 +751,45 @@ async function loadCase(stem) {
       return { manifest, getVar };
     });
   }
-  return caseCache[stem];
+  return caseCaches[ds][stem];
 }
 
-// Build a (Hkey, C1key, alphaKey, threshold) -> case stem lookup at startup.
-let CASE_MAP = null;
+// Build a (Hkey, C1key, alphaKey, threshold) -> case stem lookup per dataset.
+const CASE_MAPS = {};   // ds -> map
 function fkey(h, c1, alpha, threshold) {
   return [h.toFixed(2), c1.toFixed(3), alpha === null ? "fbm" : alpha.toFixed(2),
           threshold].join("|");
 }
 async function buildCaseMap() {
-  if (CASE_MAP) return CASE_MAP;
+  const ds = state.dataset;
+  if (CASE_MAPS[ds]) return CASE_MAPS[ds];
   const idx = await loadIndex();
   const map = {};
   for (const c of idx.cases) {
     const a = c.attrs;
+    const name = c.case;
+    // Threshold tag → button value. The canonical case (no _mt_ suffix) is
+    // the field-MEAN threshold. Percentile variants map to their own
+    // buttons (p5/p20/p50/p80/p95). Moment thresholds (_mt_q*) exist in the
+    // bank for FIF but are not surfaced by the explorer — percentiles give a
+    // single uniform threshold axis across fBm and FIF. Crucially, only the
+    // no-suffix case claims "mean"; previously the p5/p50/p95 variants fell
+    // through to "mean" and overwrote the canonical case, which broke the
+    // raw-field families (spectrum, SF, Haar). Note "mean" and "p50" are
+    // distinct: for a multifractal the field mean sits well above the
+    // median, so they select different level sets.
     let threshold;
-    if (c.case.includes("_mt_q0.5") || c.case.includes("_mt_p20")) threshold = "low";
-    else if (c.case.includes("_mt_q1.5") || c.case.includes("_mt_p80")) threshold = "high";
-    else threshold = "mean";
+    if (!name.includes("_mt_")) {
+      threshold = "mean";
+    } else {
+      const m = name.match(/_mt_(p\d+)\b/);
+      if (m) threshold = m[1];
+      else continue;                          // skip _mt_q* moment thresholds
+    }
     const alpha = a.C1 === 0 ? null : (a.alpha ?? 2);
-    map[fkey(a.H, a.C1, alpha, threshold)] = c.case;
+    map[fkey(a.H, a.C1, alpha, threshold)] = name;
   }
-  CASE_MAP = map;
+  CASE_MAPS[ds] = map;
   return map;
 }
 
@@ -804,6 +882,7 @@ function localExponentOLS(x, y, halfWidthLog = Math.log10(1.5),
 // shareable / screenshottable dial states.
 const _qp = new URLSearchParams(location.search);
 const state = {
+  dataset:   (_qp.get("dataset") === "8192") ? "8192" : "4096",
   H:         _qp.has("H")         ? parseFloat(_qp.get("H"))   : 0.3,
   C1:        _qp.has("C1")        ? parseFloat(_qp.get("C1"))  : 0.0,
   alpha:     _qp.has("alpha")     ? (_qp.get("alpha") === "null" ? null
@@ -831,8 +910,14 @@ async function rerender() {
     state.threshold = "mean";
   }
 
-  // Find a matching case file (snap to nearest available combo).
+  // Find a matching case file; fall back to the mean threshold if the
+  // selected threshold has no case for this field (e.g. fBm has no p50, the
+  // 8192 bank has only mean/p20/p80).
   let stem = cmap[fkey(state.H, state.C1, state.alpha, state.threshold)];
+  if (!stem && state.threshold !== "mean") {
+    state.threshold = "mean";
+    stem = cmap[fkey(state.H, state.C1, state.alpha, "mean")];
+  }
   // Update dial value labels (they re-read state via valueFormat each render)
   for (const d of Object.values(dials)) d.ensureValid();
   setOverlay(""); // clear
@@ -842,7 +927,7 @@ async function rerender() {
   dials.order.setDisabled(!orderValid);
   dials.variant.setDisabled(!variantValid);
   dials.alpha.setDisabled(state.C1 === 0);
-  dials.threshold.options.forEach((o, i) => {});
+  updateThresholdButtons();
 
   if (!stem) { setOverlay("No data for this combination"); return; }
   // Variant ticks: shape them to current family.
@@ -881,7 +966,8 @@ async function render(stem) {
   const fam = FAMILY[state.family];
   const { manifest, getVar } = await loadCase(stem);
   const ctx = { q: state.order, variant: state.variant,
-                H: state.H, C1: state.C1, alpha: state.alpha };
+                H: state.H, C1: state.C1, alpha: state.alpha,
+                dataset: state.dataset };
   const prefix = fam.prefix(ctx);
   // Resolve the x-variable name. Three patterns in the data:
   //   - prefix+"_x"          — default (e.g. SF, Haar, ind_*)
@@ -896,6 +982,11 @@ async function render(stem) {
   if (!x || !y) {
     setOverlay(`Variable not present in this case (${prefix})`);
     Plotly.purge("plot");
+    // Clear the readouts so they don't keep showing a stale value from the
+    // previous (successful) selection.
+    document.getElementById("fit-value").textContent = "—";
+    document.getElementById("theory-value").textContent = "—";
+    document.querySelector(".readout").classList.add("no-theory");
     return;
   }
 
@@ -991,7 +1082,8 @@ async function render(stem) {
     traces.push({ x: [null], y: [null], mode: "lines",
                   line: { color: "#6b5840", width: 1, dash: "dash" },
                   xaxis: "x2", yaxis: "y2",
-                  name: "Theoretical exponent",
+                  name: fam.theoreticalLabel ? fam.theoreticalLabel(ctx)
+                                             : "Theoretical exponent",
                   showlegend: true, hoverinfo: "skip" });
     showLegend = true;
   }
@@ -1084,19 +1176,69 @@ function rebuildVariantDial() {
 }
 
 // ---------------------------------------------------------------------------
+// Dataset (grid size) switch.
+// ---------------------------------------------------------------------------
+
+function updateDatasetButtons() {
+  document.querySelectorAll(".ds-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.ds === state.dataset);
+  });
+}
+
+// Threshold buttons, ordered low→high exceedance. "mean" (canonical field
+// mean) is kept distinct from "p50" (median) — they differ for multifractals.
+const THRESHOLDS = [
+  { value: "mean", label: "mean" },
+  { value: "p5",   label: "5%"   },
+  { value: "p20",  label: "20%"  },
+  { value: "p50",  label: "50%"  },
+  { value: "p80",  label: "80%"  },
+  { value: "p95",  label: "95%"  },
+];
+
+// Grey out threshold buttons that don't apply: ALL of them for the
+// raw-field statistical families (spectrum, SF, Haar — computed on the
+// continuous field, so a binarizing threshold is meaningless), and any
+// individual threshold with no case for the current field/dataset.
+function updateThresholdButtons() {
+  const raw = FAMILY[state.family].needs.raw_field;
+  document.querySelectorAll(".thr-btn").forEach(b => {
+    const t = b.dataset.thr;
+    const avail = !raw && combinationExists({ threshold: t });
+    b.classList.toggle("disabled", !avail);
+    b.classList.toggle("active", !raw && state.threshold === t);
+  });
+}
+
+async function setDataset(ds) {
+  if (ds === state.dataset || !DATASETS.includes(ds)) return;
+  state.dataset = ds;
+  updateDatasetButtons();
+  // The 8192 bank is fBm-only (C₁ = 0); snap intermittency off when
+  // switching to it so we never request a non-existent FIF case.
+  if (ds === "8192" && state.C1 !== 0) { state.C1 = 0; state.alpha = null; }
+  await buildCaseMap();
+  // Sync the field dials to any state we changed, then let each dial snap
+  // itself to the nearest value still available in the new bank.
+  dials.C1.setTo(state.C1);
+  dials.alpha.setTo(state.alpha ?? 2);
+  dials.H.setTo(state.H);
+  rerender();
+}
+
+// ---------------------------------------------------------------------------
 // Build dials on startup.
 // ---------------------------------------------------------------------------
 
 (async function init() {
   await buildCaseMap();
-  // All H values present in the 4096 case bank — H=0 (white noise) and
-  // H=1 (smooth) bracket the canonical 0.3/0.5/0.7 set. The data for
-  // both exists for fBm and for the FIF α=2 sweeps. Per "plot anything"
-  // the explorer exposes all five.
-  const Hs   = [0, 0.3, 0.5, 0.7, 1];
+  // Union of H values across both banks. The 8192 fBm bank covers all
+  // seven (0, 0.1, 0.3, 0.5, 0.7, 0.9, 1); the 4096 bank has fBm at
+  // {0, 0.3, 0.7, 1} and a single FIF point at H=0.5. Unavailable (H, C₁,
+  // α, dataset) combinations grey out via isAllowed/combinationExists.
+  const Hs   = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1];
   const C1s  = [0, 0.03, 0.05, 0.1, 0.2];
   const ALs  = [1.3, 1.8, 2];
-  const TH   = ["low", "mean", "high"];
   const FAMS = FAMILY_KEYS;
 
   dials.H = new Dial(document.getElementById("dial-H"), {
@@ -1117,12 +1259,21 @@ function rebuildVariantDial() {
     initial: state.alpha ?? 2, onChange: v => { state.alpha = v; rerender(); },
     isAllowed: v => state.C1 !== 0 && combinationExists({ alpha: v }),
   });
-  dials.threshold = new Dial(document.getElementById("dial-threshold"), {
-    name: "Threshold", valueFormat: v => v,
-    options: TH.map(v => ({ value: v, label: v })),
-    initial: state.threshold, onChange: v => { state.threshold = v; rerender(); },
-    isAllowed: v => !FAMILY[state.family].needs.raw_field || v === "mean",
+  // Threshold buttons (replaces the old low/mean/high dial). Built once;
+  // their enabled/active state is refreshed every rerender.
+  const thrHost = document.getElementById("thr-buttons");
+  THRESHOLDS.forEach(o => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "thr-btn";
+    b.dataset.thr = o.value; b.textContent = o.label;
+    b.addEventListener("click", () => {
+      if (b.classList.contains("disabled")) return;
+      state.threshold = o.value; rerender();
+    });
+    thrHost.appendChild(b);
   });
+  if (!THRESHOLDS.some(o => o.value === state.threshold)) state.threshold = "mean";
+
   dials.family = new Dial(document.getElementById("dial-family"), {
     name: "Family",
     valueFormat: v => FAMILY[v].label,
@@ -1155,6 +1306,12 @@ function rebuildVariantDial() {
     onChange: v => { state.variant = v; rerender(); },
   });
 
+  // Dataset toggle buttons.
+  document.querySelectorAll(".ds-btn").forEach(b => {
+    b.addEventListener("click", () => setDataset(b.dataset.ds));
+  });
+  updateDatasetButtons();
+
   rerender();
 })();
 
@@ -1164,8 +1321,12 @@ function combinationExists(override) {
   const H = override.H ?? state.H;
   const C1 = override.C1 ?? state.C1;
   const alpha = override.alpha ?? (C1 === 0 ? null : (state.alpha ?? 2));
-  const threshold = override.threshold ?? state.threshold;
-  return !!CASE_MAP?.[fkey(H, C1, alpha, threshold)];
+  // Default to the mean threshold so the field dials (H, C₁, α) reflect
+  // whether a parameter set exists *at all*, independent of which threshold
+  // button is active. The threshold buttons pass an explicit threshold to
+  // test their own per-field availability.
+  const threshold = override.threshold ?? "mean";
+  return !!CASE_MAPS[state.dataset]?.[fkey(H, C1, alpha, threshold)];
 }
 </script>
 </body>

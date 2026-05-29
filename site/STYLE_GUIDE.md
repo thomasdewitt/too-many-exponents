@@ -29,7 +29,7 @@ atlas, applied to scientific writing.
 - **Faded mark** `#a8967a` — section labels in monospace caps
   (`SECTION`, `VIEW`, `H`). Never used for body text.
 
-The palette is rendered in CSS variables at the top of `thought-cloud.css`.
+The palette is rendered in CSS variables at the top of `post.css`.
 Plot iframes hardcode the same hex strings; if you change the theme,
 change them too.
 
@@ -87,7 +87,7 @@ intended width, they will already feel correctly sized.
   `.article-body iframe { max-width: 100% }`.
 - For each iframe shape we use, the CSS pins `aspect-ratio` explicitly
   so Atlas (the editor) renders them at the right shape — see
-  `thought-cloud.css` for the current set (`800/420`, `800/450`,
+  `post.css` for the current set (`800/420`, `800/450`,
   `600/620`). Add one when you introduce a new iframe shape.
 - Figures use the `<figure> / <figcaption>` pattern with the caption
   capped at 85 % width, italic, and in aged-ink. Use this for any
@@ -379,10 +379,11 @@ plot-internal case where the SVG is dynamically generated.
 For a new post:
 
 ```
+post.css                      ← shared Atlas stylesheet (repo root;
+                                mirror of personal-website/thought-cloud/post.css)
 site/
   <date> <slug>.md            ← post source (markdown)
-  <date> <slug>.html          ← rendered (committed)
-  thought-cloud.css           ← shared, don't fork
+  <date> <slug>.html          ← rendered (committed); links ../post.css
   STYLE_GUIDE.md              ← this file, shared
   <slug>-assets/              ← post-specific assets
     plots/                    ← interactive iframes
