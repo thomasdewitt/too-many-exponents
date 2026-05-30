@@ -271,65 +271,67 @@ Based on a similar observation in cloud data, where the filled dimension is more
 
 If one is measuring fractal dimensions, it makes sense to either consider the dimension of the level set of the entire field, i.e. the ensemble dimension, or the dimension of a single closed contour defined by the level set, i.e. the individual dimension. The fractal dimension of an isolated containing holes is some strange mix, where you consider more than one closed contour (one for the exterior cloud boundary, and one for each hole), but not all closed contours together. Calculating the individual fractal dimension using hole-filled clouds still appears to be the best method to compute the fractal dimension of isolated contours.
 
-### General methods for exponent estimation
+## General methods for exponent estimation
 
-By far the most common method for estimating all of these exponents is to perform a least-squares linear regression to the logarithm of the empirical scaling function vs. the logarithm of the measure of scale. But this requires deciding which scales to include in the regression. It's (presumably) best to fit over a relatively wide range of scales, but you must also make sure to exclude the regions most affected by discretization at the small end or finite domain effects at the large end. 
+By far the most common method for estimating all of these exponents is to perform a least-squares linear regression to the logarithm of the empirical scaling function vs. the logarithm of the measure of scale. But this requires deciding which scales to include in the regression. It's best to fit over a relatively wide range of scales, but you must also make sure to exclude the regions most affected by discretization at the small end or finite domain effects at the large end. 
 
-Unfortunately this usually comes down to a subjective judgement call. There are sometimes principled ways to choose the regression limits — Tim Garrett and I wrote a whole paper about one method for size distributions — but each specific exponent likely needs a specific method for choosing limits, and the method may need to be tailored to multifractals in finite domains. It does seem to me that it would be worthwhile to derive better estimators for some of the more important exponents like the Hurst exponent. 
+Unfortunately this usually comes down to a subjective judgement call. There are sometimes principled ways to choose the regression limits — Tim Garrett and I wrote a whole [paper](https://acp.copernicus.org/articles/24/8457/2024/) about one method for size distributions — but each specific exponent is likely to need a specific method for choosing limits, and the method may need to be tailored to multifractals in finite domains. It does seem to me that it would be worthwhile to derive better estimators for some of the more important exponents like the Hurst exponent. 
 
 Here, mainly because of the variety of exponents I'm considering, we are stuck with general methods like linear regression. But there still remains a question of how to pick the relevant range of scale. Luckily, some of the exponents have known theoretical values, and I can use this fact to test the accuracy of various estimators. 
 
 The simplest general way to define a restricted range of scale is to use some fraction of the total available range, centered logarithmically. I'll compare the middle 90%, 75%, 50%, 25%, and the central point. For example, a domain with minimum scale 1 and maximum scale 100 has a span of two orders of magnitude. For the 50% threshold, I would perform a regression to the central one order of magnitude, corresponding to scales between $\sim 3$ and $\sim 30$. For the 75% threshold, it would be the central 1.5 orders of magnitude, and so on. Finally, by "central point" I mean the smallest possible "linear regression" to the two data points closest to the center, again logarithmically spaced. This is equivalent to $d\log \phi/d\log x$, evaluated using a finite difference at the central point, for some scaling function $\phi$ and some measure of scale $x$.
 
-Here I'll consider the metrics which have known theoretical values. For FIF fields, these are the structure function exponent $\xi_{sf}(q)$ and Haar fluctuation function exponent $\xi_{h}(q)$ evaluated for various orders $q$, and the exponent of the power spectrum $\beta$. For the fBm fields, I consider the Rényi dimensions, evalued for several orders $q$ and using both box and sandbox methods. All Rényi dimensions equal $2-H$ for fBm fields, regardless of threshold.
+Here I'll consider a set of metrics which have known theoretical values. For FIF fields, these are the structure function exponent $\xi_{sf}(q)$ and Haar fluctuation function exponent $\xi_{h}(q)$ evaluated for various orders $q$, and the exponent of the power spectrum $\beta$. For the fBm fields, I consider the Rényi dimensions, evalued for several orders $q$ and using both box and sandbox methods. All Rényi level set dimensions equal $2-H$ for fBm fields, regardless of threshold.
 
 As a very coarse overall measure of the accuracy of the fitting methods for all these metrics, below is a table of the mean absolute difference between the theoretical and empirical exponents, aggregated across all of the exponents above. 
 
 | Family             | 90%    | 75%    | 50%    | 25%    | center | N   |
 | ------------------ | ------ | ------ | ------ | ------ | ------ | --- |
-| Haar               | 0.0955 | 0.0967 | 0.0936 | 0.0981 | 0.0918 | 162 |
-| Rényi (box)        | 0.1148 | 0.1053 | 0.0982 | 0.0903 | 0.0903 | 252 |
-| Rényi (sandbox)    | 0.1003 | 0.0952 | 0.0899 | 0.0867 | 0.0831 | 252 |
+| Haar               | 0.1032 | 0.0992 | 0.0961 | 0.0957 | 0.0947 | 162 |
+| Rényi (box)        | 0.1300 | 0.1231 | 0.1173 | 0.1097 | 0.1097 | 420 |
+| Rényi (sandbox)    | 0.1203 | 0.1151 | 0.1095 | 0.1057 | 0.1019 | 420 |
 | Spectrum           | 0.0520 | 0.0537 | 0.0650 | 0.0647 | 0.0741 | 27  |
 | Structure Function | 0.1544 | 0.1494 | 0.1437 | 0.1411 | 0.1402 | 162 |
 
-As might be expected, estimators generally get better as we consider scales more and more removed from grid and domain scales. Given that fitting bias for the central 25% and the center two points are so close, and that fitting to only two points is more brittle, going forward I will fit all exponents using the central 25% of the logarithmically-spaced fitting window.
+As might be expected, estimators generally get better as we consider scales more and more removed from grid and domain scales. Given that the observed fitting bias for the central 25% and the center two points are very similar, and that fitting to only two points is more brittle, going forward I will fit all exponents using the central 25% of the logarithmically-spaced fitting window.
 
 I should note that, here, I am in a somewhat unusual situation where all of the fields I consider are known to be theoretically scale invariant, so I'm free to pick the exponent estimator by simply minimizing error. In a more realistic case, you may not know for certain whether the system you consider is scale invariant in the first place, even without discretization effects. You would then want to check that a power law function is appropriate, which typically requires checking linearity over a relatively wide range of scales, in which case you may want to fit over a wider range of the available scales than I do. 
 
 Additionally, it's worth noting that the overall error shown in the table above is quite high in an absolute sense. I'm using theoretically perfect simulations of size $4096^2$, much higher resolution than most geophysical data, and yet the departure from theory is large enough that it will be difficult to distinguish many of the exponents such as individual fractal dimensions of various types. 
 
-Some of this is because the table above includes contributions for relatively high-order Rényi dimensions, Haar fluctuation functions, and structure functions, which are dominated by rare and extreme fluctuations. If I exclude these and only look at first and second order metrics, error decreases across the board by 0.02 to 0.04, not insignificant but not a huge correction either. The reality is that even for domains as large as $4096^2$, discretization effects remain strong. 
-
 A thought I had was that, perhaps, the spread of the slope plot, defined as the standard deviation of $d\log F/d\log x$ for scaling function $F$ and size metric $x$ over the fitting interval, could be used as an estimate of the bias in the measured exponent. I tried this, and it basically does not work. Too bad.
 
-### Statistical convergence and uncertainty estimation
+### Statistical error and parameter uncertainty
 
-The overall magnitude of the departure from theory I showed above makes one wonder how large a domain would have to be to reliably estimate the exponents. Two closely related questions in this vein are first, how many realizations of a given multifractal parameter set are required for the empirical parameter to converge to its infinte-ensemble value?  And second, how one might estimate statistical uncertainty arising from analyzing a finite sample size?
+The overall magnitude of the departure from theory I showed above makes one wonder how large a domain would have to be to reliably estimate the exponents. Two closely related questions in this vein are, first, how many realizations of a given multifractal parameter set are required for the empirical parameter to converge to its infinte-ensemble value?  And second, how one might estimate statistical uncertainty arising from analyzing a finite sample size?
 
-All of the analysis methods in both packages I'm using, `scaleinvariance` and `objscale`, return estimates of uncertainty, which are simply derived form the standard error of the linear regression. The truth is, I feel somewhat conflicted about this, because these standard statistical packages assume that each data point is statistically independent of the rest. This is also true of fancier methods such as Maximum Likelihood Estimation (MLE) which are commonly recommended.[^4]
+All of the analysis methods in both packages I'm using, `scaleinvariance` and `objscale`, return estimates of uncertainty, which are simply derived form the standard error of the linear regression. The truth is, I feel somewhat conflicted about this, because these standard statistical packages assume that each data point in the scaling function is statistically independent of the rest. This is also true of fancier methods such as Maximum Likelihood Estimation (MLE) which are commonly recommended.[^4]
 
-Statistical independence does not hold for any of the exponents you could derive from a scale invariant field. The simplest example is the presence of one very large cloud within a small domain. If the cloud is large enough, it could make it impossible for another cloud to fit in the same domain, which violates statistical independence. 
+The data points that make up a scaling function are not statistically independent if they are derived from a scale invariant field. The simplest example is the presence of one very large cloud within a small domain. If the cloud is large enough, it could make it impossible for another cloud to fit in the same domain, which violates statistical independence. 
 
-Violation of statistical independence is fairly straightforward to show empirically. Take a size distribution exponent for unfilled cloud areas as an example. If I compute this exponent for a single realization of a multifractal, there will be some statistical noise in the probability distribution because, say, clouds of a given size happened to be more common in that realization than they would be in expectation. If such noise was independent, the uncertainty calculation in linear regression packages would be well calibrated. Specifically, it would be calibrated in the sense that the spread represented by the reported uncertainty would be close to the spread in actual estimates of the exponents, if I were to run the experiment a large number of times.
+Violation of statistical independence is fairly straightforward to show empirically. Take a size distribution exponent for unfilled cloud areas as an example. If I compute this exponent for a single realization of a multifractal, there will be some statistical noise in the probability distribution because, say, clouds of a given size happened to be more common in that realization than they would be in expectation. If such noise was independent, the uncertainty calculation in linear regression packages would be well calibrated. Specifically, it would be calibrated in the sense that the spread represented by the reported uncertainty would be close to the spread in actual estimates of the exponents if I were to run the experiment a large number of times.
 
-To show this, for three subsets of the FIF parameter space, I generated 1024 realizations of the $4096^2$ fields. Each of these realizations is truly statistically independent. For a varying sample size $n$, I randomly selected 32 samples of $n$ fields out of the 1024 population with replacement, representing a standard bootstrapping procedure. I then computed three different exponents for each of the 32 samples and computed the standard deviation of the 32 exponents for varying $n$ between 1 and 128. This represents a truly well calibrated estimate of the uncertainty, which I can then compare to the uncertainty returned by the `objscale` function for *one* random selection of $n$ fields, representing the (inaccurate) linear-regression-derived uncertainty. Here is the result:
+To show this, for three subsets of the FIF parameter space, I generated 1024 realizations of the $4096^2$ fields. Each of these realizations is truly statistically independent. For a varying sample size $n$, I randomly selected 32 samples of $n$ fields out of the 1024 population with replacement, representing a standard bootstrapping procedure. I then computed three different exponents for each of the 32 samples and computed the standard deviation of the 32 exponents for varying $n$ between 1 and 128. This represents a truly well calibrated estimate of the uncertainty, which I can then compare to the uncertainty returned by the `objscale` or `scaleinvariance`function for *one* random selection of $n$ fields, representing the (inaccurate) linear-regression-derived uncertainty. Here is the result:
 
 <iframe src="too-many-exponents-assets/plots/bootstrap_uncertainty.html" width="800" height="520" frameborder="0" loading="lazy"></iframe>
 
-As you can see, in almost all cases spanning the three exponents and three input fields, the bootstrap uncertainty, which represents the "true" uncertainty, is much higher for small $n$, i.e. small dataset sizes. And in some cases, the linear regression-derived uncertainty is actually an *overestimate* relative to the true uncertainty for large dataset sizes. Interestingly, the linear regression uncertainty for the area distribution exponent appears relatively close to the bootstrapped uncertainty, although the overal magnitude of the uncertainty is much higher than the other two exponents.
+As you can see, in almost all cases spanning the three exponents and three input fields, the bootstrap uncertainty, which represents the "true" uncertainty, is much higher for small $n$, i.e. small dataset sizes. In some cases, the linear regression-derived uncertainty is actually an *overestimate* relative to the true uncertainty for large dataset sizes. Interestingly, the linear regression uncertainty for the area distribution exponent appears relatively close to the bootstrapped uncertainty, although the overal magnitude of the uncertainty is much higher than the other two exponents.
+
+### Bias due to discretization
 
 A crucial point is that the *statistical error* discussed above is entirely distinct from *bias* arising from discretization. On the one hand, I could have, say, a billion fields of size $100^2$ and compute exponents using all of the fields, which would result in very low statistical error but very high discretization bias. On the other hand, I could in principle generate a single $1,000,000,000^2$ field, where a computed exponent could have very little discretization bias but relatively higher statistical error since it's a single array. For most of the experiments I'm reporting here, unless stated otherwise I chose 128 fields of size $4096^2$ as an attempt to balance statistical error with discretization bias given the computational constraint of me being impatient.
 
-Let's consider the second effect, discretization bias, more closely for fBm fields, which are less memory intensive to simulate and therefore have a higher upper bound for what I can consider with my 64 GB of available RAM. These also have theoretically known values for the correlation dimension and Hurst exponent.
+Let's consider the second effect, discretization bias, more closely for fBm fields, which are less memory intensive to simulate and therefore have a higher upper bound for what I can consider with my 64 GB of available RAM. These also have theoretically known values for the correlation dimension and Hurst exponent. Below, I computed three exponents for an ensemble of fields of varying sizes, ranging from $256^2$ to $16384^2$. As an attempt to keep statistical error constant, I decreased the number of arrays used as the grid size increased while holding the total number of grid points constant.[^arrays]
 
 <iframe src="too-many-exponents-assets/plots/finite_size_convergence.html" width="800" height="450" frameborder="0" loading="lazy"></iframe>
 
-The Hurst exponent shows the clearest convergence behavior, smoothly approaching its theoretical value over the full range of array sizes. But even at $16384^2$, it has not fully converged to its theoretical value. The area distribution exponent is next, which shows possible convergence around size $4096^2$ (although in this case I don't know the theoretical value), and the correlation dimension is surprisingly consistent across array sizes, suggesting it converges even for very small arrays. There seems to be a running theme of the correlation dimension being one of the most accurate and well-converged metrics I'm considering here.
+The Hurst exponent shows the clearest convergence behavior, smoothly approaching its theoretical value over the full range of array sizes. But even at $16384^2$, the estimated value remains below the theoretical value by about 0.005. The area distribution exponent is next, which shows possible convergence around size $4096^2$ (although in this case I don't know the theoretical value), and the correlation dimension is surprisingly consistent across array sizes, suggesting it converges even for very small arrays. There seems to be a running theme of the correlation dimension being one of the most accurate and well-converged metrics I'm considering here.
 
-There is one final issue relating to statistical convergence. Independent of both discretization and statistical error, there is the question of the accuracy of the method by which I am generating fields in the first place. I mentioned above that fields generated using the FIF algorithm benefit from being initially constructed at finer resolution, before being upscaled by averaging consecutive blocks. Here, I generated $16384^2$ FIF fields and coarsened by averaging consecutive $4\times 4$ blocks. You can see that this is independent of discretization error as I mentioned above, because a native resolution $4096^2$ field has the same domain geometry as a coarsened $16834^2$ field, yet the coarsened field has superior scaling properties as I'll show below. In other words, any scaling function computed from a $4096^2$ FIF field is not scale invariant for two reasons: discretization error, which is a fixed property of the domain geometry, and numerical error, which can be reduced by creating larger simulations and then coarsening them.
+### Bias due to an imperfect numerical method
 
-This may remind you of the discussion in *The statistical exponents* where I showed that certain coarsening methods pair better with certain scaling functions, with coarsening by subsampling and coarsening by averaging being two limiting cases. This ambiguity cannot account for numerical error in FIF simulations, however, because at native resolution there is no scaling function that is perfectly scaling to grid scales for the FIF. This is not true for the fBm simulations in considered in that section, which have a perfectly scale invariant power spectrum to grid scales by construction, and in this sense have no numerical error at all. 
+A third, independent source of error arises from the accuracy of the method by which I am generating fields in the first place. I mentioned above that fields generated using the FIF algorithm benefit from being initially constructed at finer resolution, before being upscaled by averaging consecutive blocks. In this article, I generated $16384^2$ FIF fields and coarsened by averaging consecutive $4\times 4$ blocks. You can see that this is independent of discretization error as I mentioned above, because a native resolution $4096^2$ field has the same domain geometry as a coarsened $16834^2$ field, yet the coarsened field has superior scaling properties as I'll show below. In other words, any scaling function computed from a $4096^2$ FIF field is not scale invariant for two reasons: discretization error, which is a fixed property of the domain geometry, and numerical error, which can be reduced by creating larger simulations and then coarsening them.
+
+This may remind you of the discussion in *The statistical exponents* where I showed that certain coarsening methods pair better with certain scaling functions, with coarsening by subsampling and coarsening by averaging being two limiting cases. This ambiguity cannot account for numerical error in FIF simulations, however, because at native resolution there is no scaling function that is perfectly scaling to grid scales for the FIF. This is not true for the fBm simulations, which have a perfectly scale invariant 2D power spectrum to grid scales by construction, and in this sense have no numerical error at all. 
 
 So how much can this numerical error be reduced? Is coarsening by $4\times$ sufficient? The answer, again, depends on the particular scaling function used. This is not only because some scaling functions are implicitely averaging while others are implicitely subsampling, but is also because some scaling functions weigh rare, extreme field values differently. Specifically, let's consider Haar fluctuations and explore how coarsening via averaging reduces numerical error. Recall that the Haar fluctuation function is defined with respect to differences of respective field averages as defined above:
 
@@ -343,7 +345,7 @@ $$
 S_{q}= \langle |\Delta_H f(r)|^q\rangle
 $$
 
-where the simpler version above is just the $q=1$ case. Considering other values of $q$ applies a different weighting for unusually large or small differences, and this is one way to measure intermittency: a highly intermittent field contains relatively more smalle-scale but large-amplitude jumps. In any case, there is a theoretical relationship between the scaling exponent $\xi_q$ and the moment $q$ for multifractals:
+where the simpler version above is just the $q=1$ case. Considering other values of $q$ applies a different weighting for unusually large or small differences, and this is one way to measure intermittency: a highly intermittent field contains relatively more small-scale but large-amplitude jumps. In any case, there is a theoretical relationship between the scaling exponent $\xi_q$ and the moment $q$ for multifractals:
 
 $$
 S_q\propto r^{\xi_q}
@@ -353,7 +355,7 @@ $$
 \xi_q = qH-K(q),\qquad K(q) = \frac{C_1}{\alpha-1}\left(q^\alpha - q\right)
 $$
 
-These provide a means of evaluating numerical error for FIF simulations as a function of coarsening amount. Here, I'll consider one-dimensional rather than two-dimensional fields given that $4\times$ is the ceiling for what I can consider numerically in 2D. Below, I consider Haar fluctuation functions, and the computed exponents, f or an ensemble of 4096 one-dimensional simulations, each of size 4096 and with $\alpha=2$. I will compare native-resolution simulations to simulations that were simulated initially $u$ times larger and then coarsened via averaging consecutive regions of length $u$. 
+These provide a means of evaluating numerical error for FIF simulations as a function of coarsening amount. Here, I'll consider one-dimensional rather than two-dimensional fields given that $4\times$ is the ceiling for what I can consider numerically in 2D. Below, I consider Haar fluctuation functions, and the computed exponents, for an ensemble of 4096 one-dimensional simulations, each of size 4096 and with $\alpha=2$. I will compare native-resolution simulations to simulations that were simulated initially $u$ times larger and then coarsened via averaging consecutive regions of length $u$. 
 
 <figure>
 <iframe src="too-many-exponents-assets/plots/coarsening_haar.html" width="800" height="600" frameborder="0" loading="lazy"></iframe>
@@ -401,16 +403,16 @@ With all of the methodological details out of the way, we are finally ready to c
 
 </details>
 
-Once the fields were generated I computed all the geometrical and statistical exponents mentioned so far for the full set of fields. For the geometrical exponents, I computed them for a threshold equal to the field mean, and also two additional higher and lower thresholds: for the fBm fields with $C_1=0$, I used the 20th and 80th percentiles, and for the FIF multifractal fields, I used the 0.5 and 1.5 moments. Moments and percentiles were computed across the 128-realization ensemble.
+Once the fields were generated I computed all the geometrical and statistical exponents mentioned so far for the full set of fields. For the geometrical exponents, I computed them for a threshold equal to the field mean, and also for five percentile-based thresholds: 5th, 20th, 50th, 80th, and 95th. Percentiles were computed across the full 128-realization ensemble.
 
 <figure>
 <iframe src="too-many-exponents-assets/plots/scaling_explorer.html" width="800" height="470" frameborder="0" loading="lazy"></iframe>
 <figcaption>Scroll over the dials to change their values.</figcaption>
 </figure>
 
-### Geometrical exponents as a function of threshold and intermittency
+### Level set dimension as a function of threshold and intermittency
 
-The first thing I'd like to consider is how the level set ensemble dimensions vary as a function of the threshold used to binarize the field, as well as the strength of the intermittency of the field. Theoretically, for non-intermittent fBm fields, the value of the Rényi dimensions should not depend on either the threshold or the order of the dimension, but for intermittent FIF multifractals the value depends both on the threshold and dimension order.
+The first thing I'd like to consider is how the level set ensemble dimensions vary as a function of the threshold used to binarize the field, as well as the strength of the intermittency of the field. Theoretically, for non-intermittent fBm fields, the value of the level set Rényi dimensions should not depend on either the threshold or the order of the dimension, but for intermittent FIF multifractals the value depends both on the threshold and dimension order.
 
 I am not aware of any explicit theoretical relationship between threshold, Rényi order, and the multifractal parameters $C_1$ and $\alpha$, although I believe one is likely to exist. One point that is important to keep in mind is that the scaling between Rényi dimension and order $q$ is distinct from the moment scaling of field values. Both represent moment scaling functions, but for moments computed for different things: either the count of thresholded set points or field values.
 
@@ -422,18 +424,18 @@ This first plot is only for fields thresholded at their mean:
 </figure>
 As might be expected, higher intermittency translates to smaller dimensions for a fixed threshold and Rényi order. Interestingly, this is cleaner when intermittency is measured by $C_1$ rather than $K(q)$. The behavior at a fixed level of intermittency, and across Rényi orders, is more surprising: a higher order does not uniformly increase or decrease the measured dimension. Rather, the value of the Hurst exponent matters: fields with $H=0.3$ show $D_q$ decrease with $q$ while fields with $H=0.7$ show the reverse.
 
-The next plot holds Rényi order $q$ constant while varying the threshold used to binarize the field. Below I plot the difference between the dimension computed at a 50th percentile threshold to the threshold in question, rather than the dimension itself, in order to explicate the trend between dimension and threshold. As a reminder, theoretically fBm should show no such trend, while multifractals should show decreasing $D_e$ for a decreasing exceedance fraction -- we should expect the curves to occupy the lower-right quadrant, and for this dependence to be stronger for higher values of $C_1$.
+The next plot holds Rényi order $q$ constant while varying the threshold used to binarize the field. I plot the difference between the dimension computed at a 50th percentile threshold to the threshold in question, rather than the dimension itself, in order to isolate the trend between dimension and threshold. As a reminder, theoretically fBm should show no such trend, while multifractals should show decreasing $D_e$ for extreme exceedance fractions — we should expect the curves to curve downward at the left and right extremes, and for this dependence to be stronger for higher values of $C_1$.
 
 <figure>
 <iframe src="too-many-exponents-assets/plots/threshold_renyi_exceedance.html" width="800" height="560" frameborder="0" loading="lazy"></iframe>
 <figcaption></figcaption>
 </figure>
 
-For the 20th, 50th, and 80th percentile thresholds, Rényi dimensions are relatively stable, typically differing by less than 0.05. The extreme 5th and 95th percentile thresholds show more variability, with typical difference less than 0.2, but this variation remains minor compared to variability due to changing the Hurst exponent, which changes the dimensions by up to 1. Strangely, there seems to be no consistent trend between increasing $C_1$ and increasing the strength of the threshold dependence, which contradicts the expectation for multifractals. I can only assume that the reason is, again, discretization and finite-size errors. We should expect relatively more bias for the relatively extreme thresholds that result in a smaller sample size of set points. Still, I'm surprised we do not see a stronger trend between threshold dependence and the level set dimensions. 
+For the 20th, 50th, and 80th percentile thresholds, Rényi dimensions are relatively stable, typically differing by less than 0.05. The extreme 5th and 95th percentile thresholds show more variability, with typical difference less than 0.2, but this variation remains minor compared to variability due to changing the Hurst exponent, which changes the dimensions by up to 1. Strangely, there seems to be no consistent trend between increasing $C_1$ and increasing the strength of the threshold dependence, which contradicts the expectation for multifractals. I can only assume that the reason is, again, discretization and numerical errors. We should expect relatively more bias for the relatively extreme thresholds that result in a smaller sample size of set points. Still, I'm surprised we do not see a stronger trend between threshold dependence and the level set dimensions. 
 
 ### Other relationships
 
-Finally, I performed a massive brute-force fit to all combinations of the computed exponents to three functional forms:
+I performed a massive brute-force fit to all combinations of the computed exponents to three functional forms:
 
 $$
 a = x_1 b + x_2 c + x_3
@@ -487,9 +489,9 @@ Total: 66 exponents (5 input + 7 statistical + 54 geometrical).
 
 </details>
 
-I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 300,000 individual combinations. All of this is on top of statistical, numerical, and discretization errors I discussed above. The reality is that I am overall quite skeptical about these results so any interpretation needs to have a high amount of caution.
+I should note that I am intentionally using a very simple statistical technique here. Since the expressions above have different numbers of free parameters, $R^2$ values are not directly comparable across the different relationship forms. Additionally, even if $a$, $b,$ and $c$ were completely independent and random, some relatively high $R^2$ values would still be seen because we are sampling 300,000 individual combinations. All of this is on top of statistical, numerical, and discretization errors I discussed above. The reality is that I am overall quite skeptical about these results so any interpretation needs to come with a substantial level of caution.
 
-I've included a data explorer here that makes it much easier to browse the exponent relation landscape. The data explorer is divided into three datasets from which exponents are computed. The first is the full set of $4096^2$ fBm and FIF fields shown in the table above where the three thresholds used to binarize the fields contribute unique exponent values for the regression. For the second, I still consider all the $4096^2$ fBm and FIF fields, but only the mean threshold, resulting in a smaller number of values for each geometrical exponent. Finally, I consider the $8192^2$ fBm fields in isolation, thresholded at three different places: 20th, 50th, and 80th percentiles. This last set is a useful point of comparison because we know that the fBm fields have zero numerical error by construction.
+I've included a data explorer here that makes it much easier to browse the exponent relation landscape. The data explorer is divided into three datasets from which exponents are computed. The first is the full set of $4096^2$ fBm and FIF fields shown in the table above where the three thresholds used to binarize the fields contribute unique exponent values for the regression. For the second, I still consider all the $4096^2$ fBm and FIF fields, but only the mean threshold, resulting in a smaller number of values for each geometrical exponent. Finally, I consider the $8192^2$ fBm fields in isolation, thresholded at five different places: 5th, 20th, 50th, 80th, and 95th percentiles. This last set is a useful point of comparison because we know that the fBm fields have zero numerical error by construction.
 
 <details>
 <summary>Interactive regression explorer</summary>
@@ -500,7 +502,7 @@ I've included a data explorer here that makes it much easier to browse the expon
 
 A recurring theme in this article has been the difficulty of eliminating finite-size, discretization, and statistical uncertainties and biases, even considering the very large simulations I have considered. I have primarily pursued an empirical approach here to emphasize these problems, which are often ignored in more analytical and theoretical analyses but are centrally important when it comes to connecting theory to the real world. 
 
-Having said that, it is still useful to have theoretical results that would apply to an infinitely well resolved domain, and so for completeness I will detail the relationships I know of here. We can get quite far for nonintermittent fields, and in particular, I will show how any of the above-discussed geometrical exponents can be expressed purely in terms of the Hurst exponent. Unfortunately, few of these results can be expected to hold in the more realistic intermittent case, but we can partly address this gap using the above empirical results. 
+Having said that, it is still useful to have theoretical results that would apply to an infinitely well resolved domain, and so for completeness I will detail those relationships I am aware of here. We can get quite far for nonintermittent fields, and in particular, I will show how any of the above-discussed geometrical exponents can be expressed purely in terms of the Hurst exponent. Unfortunately, few of these results can be expected to hold in the more realistic intermittent case, but we can partly address this gap using the above empirical results. 
 
 ### Size distribution exponents and individual fractal dimensions
 
@@ -528,7 +530,13 @@ $$
 \frac{d \log p}{d \log w} = \frac{\tau_w}{\tau_p}
 $$
 
-which was our definition for the individual fractal dimension for either filled or unfilled clouds. So for filled or unfilled perimeters, respectively, we have
+which, conveniently, relates to our definition for the individual fractal dimension for either filled or unfilled clouds. Those expressions were of the form $p\propto w^{D_i}$, and we can take the logarithm of this equation and differentiated to obtain
+
+$$
+\frac{d\log p}{d\log w }=D_i.
+$$
+
+So for filled or unfilled perimeters, respectively, we have
 
 $$
 D_{i,uf} = \tau_w/\tau_p
@@ -538,43 +546,47 @@ $$
 D_{i,f} = \tau_w/\tau_{p_f}.
 $$
 
-There are also a number of analogous relationships.
+There are also a number of analogous relationships you can derive following a very similar procedure.
 
 ### Ensemble dimension and Hurst exponent
 
-This next relationship is a well known result for fBm, although it likely requires intermittency corrections. I'll include it here for completeness. 
+This next relationship is a well known result for fBm and I'll include it here for completeness. 
 
-Consider a 2D fractal field as a surface in three dimensions. At resolution $\varepsilon$, the field on average fluctuates a vertical distance $\varepsilon^H$. This follows directly from the structure function definition, for example. To cover this 3D surface, we need at least one box at every column, and the number of columns is proportional to $L/(\varepsilon^2)$. We must also stack boxes within a column if the surface height fluctuates more than the box height. Since its average vertical fluctuation of the surface is $\varepsilon^H$, we need on average $~ε^H/ε$ boxes stacked vertically, since the surface fluctuates by $\varepsilon^H$ but each box covers only $\varepsilon$. The total number of boxes is proportional to $\varepsilon^{-2+H-1}$. So the box dimension of this three-dimensional surface is $3-H$. Now, since this is the fractal dimension of a 3D surface, but we want the fractal dimension of a level set (a binary threshold), we cut a plane through the surface to get a fractal object in 2D space. Going from 3D space to 2D space like this reduces the fractal dimension by one, so the box dimension of the perimeters is $2-H$. 
+Consider a 2D fractal field as a surface in three dimensions. At resolution $\varepsilon$, the field on average fluctuates a vertical distance $\varepsilon^H$. This follows directly from the structure function definition, for example. To cover this 3D surface, we need at least one box at every column, and the number of columns is proportional to $L/(\varepsilon^2)$. We must also stack boxes within a column if the surface height fluctuates more than the box height. Since its average vertical fluctuation of the surface is $\varepsilon^H$, we need on average $~ε^H/ε$ boxes stacked vertically, since the surface fluctuates by $\varepsilon^H$ but each box covers only $\varepsilon$. The total number of boxes is proportional to $\varepsilon^{-2+H-1}$. So the box dimension of this three-dimensional surface is $3-H$. Now, since this is the fractal dimension of a 3D surface, but we want the fractal dimension of a level set (a binary threshold), we cut a plane through the surface to get a fractal object in 2D space. Going from 3D space to 2D space like this reduces the fractal dimension by one, so the box dimension of the perimeters is $2-H$. So:
+
+$$
+D_e = 2-H.
+$$
 
 ### Ensemble and individual dimensions
 
 In DeWitt et. al 2026, at great effort we derived a relationship between ensemble and individual fractal dimensions, namely 
 
 $$
-D_e = D_i \tau_{p_f}
+D_e = D_i \tau_{p_n}
 $$
 
-We argued that in this case $\tau_{p_f}$ should be for nested perimeters if $D_i$ was computed for filled areas/perimeters. To derive this we used an advection argument, where changing the resolution could be thought of as "advecting" clouds in perimeter space, i.e. moving each cloud to a different location on the perimeter axis. 
+We argued that in this case $\tau_{p_n}$ should be for nested perimeters if $D_i$ was computed for filled areas/perimeters. To derive this, we used an advection argument, where changing the resolution could be thought of as "advecting" clouds in perimeter space, i.e. moving each cloud to a different location on the perimeter axis. 
 
-Here's a simpler way to think about it. The unfilled individual fractal dimension could be defined using the box dimension, where the number of boxes $N$ required to cover the unfilled perimeter $p$ scales as
-
-$$
-N\propto \varepsilon^{-D_i}
-$$
-
-The perimeter length for a given cloud, in the limit of a highly resolved perimeter, is equal to $p=N\varepsilon$ so
+Here's a simpler way to think about it. The two dimensions can be defined through a box dimension covering two different sets. The first set is an individual closed contour, such as a filled cloud's boundary, with perimeter $p$:
 
 $$
 p \propto \varepsilon ^{1-D_i}
 $$
 
-Now, to obtain the ensemble fractal dimension, we would integrate over the distribution of individual $p$:
+and second, the level set including contributions from all clouds, giving the total perimeter $P$:
+
+$$
+P\propto \varepsilon^{1-D_e}
+$$
+
+The question is, how do $D_i$ and $D_e$ relate? The first thought is to just integrate the size distribution of the individual contours, each of variable length $p$:
 
 $$
 P = \int_{p_\text{min}}^{p_{\text{max}}} p \frac{dn}{dp}dp
 $$
 
-The problem with directly calculating this integral is that perimeter is a function of resolution, making the integral conceptually subtle. This is why we introduced the idea of "advection in perimeter space" in DeWitt et. al 2026. But it is simpler to change variables to a resolution-independent metric of cloud size, for which a good choice is cloud width $w$, as already discussed in the individual fractal dimension section. Width is related to perimeter through $p\propto \varepsilon^{1-D_i} w^{D_i}$ (Eqn. 4 in DeWitt et. al 2026). Using this equation, we can change variables to 
+The problem with directly calculating this integral is that perimeter is a function of resolution $\varepsilon$, making the integral conceptually subtle, because we ultimately want to allow $\varepsilon$ vary to give the box dimension meaning through the box definitions above. This is why we introduced the idea of "advection in perimeter space" in DeWitt et. al 2026. But it is simpler to change variables to a resolution-independent metric of cloud size, for which a good choice is cloud width $w$, as discussed in *Exponents for individual clouds*. Width is related to perimeter through $p\propto \varepsilon^{1-D_i} w^{D_i}$ (Eqn. 4 in DeWitt et. al 2026). Using this equation, we can change variables to 
 
 $$
 P\propto \varepsilon^{1-D_i}\int_{w_\text{min}}^{w_{\text{max}}} w^{D_i}\frac{dn}{dw} dw
@@ -586,7 +598,7 @@ $$
 P\propto \varepsilon^{1-D_i} w_\text{min} ^{D_i -\tau_w}
 $$
 
-where $\tau_w$ is the distribution exponent for cloud widths. Since the smallest resolvable cloud width is proportional to the box size $\varepsilon$, this simplifies to 
+where $\tau_w$ is the distribution exponent for cloud widths. Since the smallest resolvable cloud width $w_\text{min}$ is proportional to the box size $\varepsilon$, this simplifies to 
 
 $$
 P\propto \varepsilon^{1-\tau_w}
@@ -598,9 +610,9 @@ $$
 P\propto \varepsilon^{1-D_e}
 $$
 
-we can see $D_e=\tau_w$.  This relationship is interesting in itself, as it relates a fractal dimension to a size distribution exponent, which might initially seem like two very different things given their different definitions. An analogous result is Korcak's law, which relates the area distribution exponent to the fractal dimension, which could be obtained by assuming $\tau_w = \tau_a/2$, using an analogous argument discussed above (link to Size distribution exponents and individual fractal dimensions), implying $D_e=\tau_a/2$. As I noted in Exponents for individual clouds, this corresponds to assuming the dimension of the set of cloudy points is equal to 2 for an individual cloud. This holds for fBm but its status for multifractals is unclear.
+we can see $D_e=\tau_w$.  This relationship is interesting in itself, as it relates a fractal dimension to a size distribution exponent, which might initially seem like two very different things given their different definitions. An analogous result is Korcak's law, which relates the area distribution exponent to the fractal dimension, which could be obtained by assuming $\tau_w = \tau_a/2$, using an analogous argument discussed in *Size distribution exponents and individual fractal dimensions*, implying $D_e=\tau_a/2$. As I noted in *Exponents for individual clouds*, this corresponds to assuming the dimension of the set of cloudy points is equal to 2 for an individual cloud. This holds for fBm but its status for multifractals is unclear.
 
-Another analogous argument allows conversion from $\tau_w$ to $\tau_p$. Concretely, $p\propto w^{D_i}$ implies $d\log p/d\log w = D_i$, and so if $d\log n / d\log p = -\tau_p$ and $d\log n / d\log w = -\tau_w$ then $\tau_w = \tau_p D_i$. Therefore $D_e = \tau_p D_i$, which is the expression proposed in DeWitt et. al 2026.
+In *Size distribution exponents and individual fractal dimensions*, we derived $\tau_w = \tau_p D_i$, which implies $D_e = \tau_p D_i$. This is the expression proposed in DeWitt et. al 2026.
 
 One advantage of this argument is that the distinction between nested and filled perimeter is more clear. Regardless of which is used, the definition must be consistent in the two key equations $p\propto w^{D_i}$ and $n(p)\propto p^{-(\tau+1)}$. This suggests that there could actually be two distinct relationships:
 
@@ -612,23 +624,30 @@ $$
 D_e = \tau_{p,s} D_{i,s}, \qquad p_s\propto w_s^{D_{i,s}},\qquad n(p)\propto p_s^{-(\tau_{p,s}+1)},
 $$
 
-where, in the first equation, all perimeters are defined with respect to nested perimeters, and in the second, all perimeters are defined with respect to summed perimeters. Note that we even have to distinguish between "summed cloud width" and "nested cloud width". This is because, if we are considering cloud hole perimeters as a distinct value in the distribution as in the nested case, then we must also include a value for the width of that cloud hole. This value for width would not appear in the summed case, because in this case there is only a single value of each variable for each cloud.
+where, in the first equation, all perimeters are defined as nested perimeters, and in the second, all perimeters are defined as summed perimeters. Note that we even have to distinguish between "summed cloud width" and "nested cloud width". This is because, if we are considering cloud hole perimeters as a distinct value in the distribution as in the nested case, then we must also include a value for the width of each cooresponding cloud hole. Values cooresponding to the width of a cloud hole would not appear in the summed case but are required for the nested case.
 
-Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. In DeWitt et. al 2026 we implicitely assumed that a dimension computed for nested widths and nested perimeters would equal a dimension computed for filled widths and filled perimeters. It is worth being more explicit about this assumption. In both cases, you are simply using a relationships between the bounding box width and perimeter of a collection of closed contours, but the "nested" case includes additional closed contours corresponding to cloud holes. So the assumption comes down to assuming that closed contours defining cloud holes have the same dimension as closed contours defining clouds themselves. Is this true?
+Notably, "filled" perimeters do not appear here because filled perimeters omit hole perimeters from contributing to the total $P$. In DeWitt et. al 2026 we implicitely assumed that a dimension computed for nested widths and nested perimeters would equal a dimension computed for filled widths and filled perimeters. It is worth being more explicit about this assumption. In both cases, you are simply using a relationship between the bounding box width and perimeter of individual closed contours, but the "nested" case aggregates statistics using additional closed contours corresponding to cloud holes compared to the summed case. So the equivalence assumption comes down to assuming that closed contours defining cloud holes have the same dimension as closed contours defining clouds themselves. Is this true?
 
-Consider the fBm case. Since positive and negative excursions have identical statistics for fBm, the field is statistically invariant to flipping the sign of the field values. Thus, if we defined "cloud" by regions of positive field values, any dimension or size distribution exponent must have the same value if we defined "cloud" by regions of *negative* field values, where objects that were previously cloud holes are now clouds and vice versa. The implication is that closed contours defining hold boundaries have the same dimension as closed contours defining clouds, which is the assumption we made. Therefore:
+Consider the fBm case. Since positive and negative excursions have identical statistics for fBm, the field is statistically invariant to flipping the sign of the field values. Thus, if we defined "cloud" by regions of positive field values, any dimension or size distribution exponent must have the same value if we defined "cloud" by regions of *negative* field values, where objects that were previously cloud holes are now clouds and vice versa. The implication is that closed contours defining hold boundaries have the same dimension as closed contours defining clouds. Therefore:
 
 $$
 D_{i,n}=D_{i,f}
 $$
 
-This argument breaks down for multfractals, because the statistics are not the same for above-threshold and below-threshold excursions. Some of the other above arguments may also break down for multifractals, particularly because multifractals have fractal dimensions that vary spatially, and this is not true for fBm. A multifractal cloud field will therefore imply different clouds, in different locations, have different fractal dimensions. But I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
+This argument breaks down for multfractals, because the statistics are not the same for above-threshold and below-threshold excursions. Some of the other above arguments may also break down for multifractals, particularly because multifractals have fractal dimensions that vary spatially, and this is not true for fBm. A multifractal cloud field will therefore imply different clouds, in different locations, each have different fractal dimensions. But I assumed above that the individual fractal dimension is the same for all clouds. I do not know how to make appropriate corrections to account for intermittency, but it should be noted that some such corrections are likely to be necessary.
 
 ### Additional results by Claude
 
-I also asked Claude to investigate whether it was able to derive any additional interesting analytical relationships, given a draft of this blog post and a substantial amount of additional context on my work. I also gave some feedback and allowed for some iteration, and in total Claude created the below report after a few hours of total work.
+I also asked Claude to investigate whether it was able to derive any additional interesting analytical relationships, given a draft of this blog post and a substantial amount of additional context on my work. I also gave it the option to iterate after several rounds of feedback from me and let it decide what to cover and how much effort to invest. The final report took Claude several hours to produce over a few different Claude Code sessions.
 
-Claude derived a few additional useful relationships. It filled in the size distribution exponent relationships I mentioned above as being "analogous" but did not derive myself. It also provided a relationship between three individual cloud dimensions: namely, the dimension of the set of cloudy points and dimensions computed for unfilled clouds using a perimeter-area relation $D_{i,uf}^{p,a}$ and one computed using a perimeter-width relation $D_{u,uf}^{p,w}$. As discussed in [Exponents for individual clouds](), when the dimension of an individual cloud's cloudy points is equal to 2, such as in the fBm case, Claude's relation reduces to $D_{u,uf}^{p,w}=D_{u,uf}^{p,a}$. Note that all of these dimensions remain distinct from a dimension for filled clouds.
+<details>
+<summary>Expand Claude's full derivation report</summary>
+
+<iframe src="claude-derivations/index.html" width="800" height="700" frameborder="0" loading="lazy"></iframe>
+
+</details>
+
+Claude derived a few additional useful relationships. It filled in the size distribution exponent relationships I mentioned above as being "analogous" but did not derive myself. It also provided a relationship between three individual cloud dimensions: namely, the dimension of the set of cloudy points, the dimension computed for unfilled clouds using a perimeter-area relation $D_{i,uf}^{p,a}$, and one computed using a perimeter-width relation $D_{u,uf}^{p,w}$. As discussed in [Exponents for individual clouds](), when the dimension of an individual cloud's cloudy points is equal to 2, such as in the fBm case, Claude's relation reduces to $D_{u,uf}^{p,w}=D_{u,uf}^{p,a}$. Note that all of these dimensions remain distinct from a dimension for filled clouds.
 
 Claude also derived $D_e=D_i^f \tau_{p,n}$, the relation I considered in the last section, in two other ways. It also extended this result in a way I quite like to both cases where small clouds dominate the width distribution *or* when large clouds dominate the distribution. I considered only the former. Its result is nicely packaged through
 
@@ -636,13 +655,15 @@ $$
 D_e = \text{max}\left(D_i^f, \tau_w\right)
 $$
 
-where $\tau_w = D_i^f \tau_{p,n}$ as I had above. In DeWitt et. al 2026 we did not consider the case $D_e=D_{i,f}$ because it does not apply to cloud size distributions as seen from space, but overall this is a nice extension. Intuitively, when a single large cloud dominates the distribution, that cloud's fractal dimension dominates the fractal dimension of the entire field. Claude notes that the crossover point between $D_e=D_{i,f}$ and $D_e=\tau_w$ is not known analytically, although with the conjecture below it would occur at $H=1$, with $D_e=\tau_w$ for $H<1$.
+where $\tau_w = D_i^f \tau_{p,n}$ as I had above. In DeWitt et. al 2026 we did not consider the case $D_e=D_{i,f}$ because it does not apply to cloud size distributions as seen from space, but overall this is a nice extension. Intuitively, when a single large cloud dominates the distribution, that cloud's fractal dimension dominates the fractal dimension of the entire field. Claude notes that the crossover point between $D_e=D_{i,f}$ and $D_e=\tau_w$ is not known analytically, although with the conjecture below it would occur at $H=1$, with $D_e=\tau_w$ for $H<1$. Claude also derived some statistical exponent relations, such as relating the spectral exponent to the Hurst exponent.
 
-Most interestingly, Claude remembered a paper that gives an explicit relationship between individual filled fractal dimension and the Hurst exponent as a conjecture, which I will call the Kondev-Henley-Salinas (KHS) conjecture. This is the final missing link that allows us to represent all the geometrical exponents as a function of the Hurst exponent alone, at least for fBm. As I noted in the introduction, this must be possible in principle given that the statistics of fBm are fully set by the value of the Hurst exponent, but the exact relationships are not trivial to derive, as you can see above.
+Most interestingly to me, Claude remembered a paper that gives an explicit relationship (that I verified) between individual filled fractal dimension and the Hurst exponent as a conjecture, which I will call the Kondev-Henley-Salinas (KHS) conjecture. This is the final missing link that allows us to represent all the geometrical exponents as a function of the Hurst exponent alone, at least for fBm. As I noted in the introduction, this must be possible in principle given that the statistics of fBm are fully set by the value of the Hurst exponent, but the exact relationships are not trivial to derive, as you can see by now.
+
+Claude also flagged a number of open questions that it attempted but could not close, most of which are intermittency corrections to geometrical/statistical exponent links. Yep, it's a difficult problem.
 
 ## Geometrical exponents expressed as a function of the Hurst exponent, with empirical multifractal corrections
 
-Let me begin by summarizing the known theoretical relationships for fBm, starting with the relation derived in [Ensemble dimension and Hurst exponent]():
+With the analytical relationships in hand, I'd like to see how well they are respected empirically. Let me begin by summarizing the known theoretical relationships for fBm, starting with the relation derived in [Ensemble dimension and Hurst exponent]():
 
 $$
 D_e=2-H
@@ -664,6 +685,8 @@ Based on messing with the empirical intermittency correction slider in the above
 $$
 D_e=2-H-\frac{1}{2}C_1.
 $$
+
+In Claude's derivation work, it pointed out that intermittency corrections should be a function of both $C_1$ and $\alpha$, not just $C_1$ as I proposed here. I agree with this, although I do suspect that numerical and discretization error are far too large for this to matter in practice. I did look into this a bit but am not showing it here.
 
 Since we also showed that $D_e=\tau_w$ in [Ensemble and individual dimensions](), we have
 
@@ -702,21 +725,26 @@ In that paper, they also tested these equations empirically, but the paper was p
 
 Evaluation of the KHS conjectures $D_{i,n}=(3-H)/2$ (filled perimeter–area estimator) and $\tau_{p,n}=(4-2H)/(3-H)$, selectable using the buttons, with an optional intermittency correction $-x_1C_1$ tuned by the slider.
 
+
 </figcaption>
 </figure>
 
-# Conclusion
+Overall, I think these empirical results broadly support the KHS conjecture, although a simplistic intermittency correction involving only $C_1$ seems less compelling than the above relation I suggested for $D_e$. There are some substantial departures from their conjecture at the extreme 5th and 95th percentiles, but I would not read too much into these.
 
-Condensed water in the atmosphere is best thought of as a [continuous,](thomasddewitt.com/thought-cloud/there-is-only-one-cloud) [scale invariant field](thomasddewitt.com/thought-cloud/the-ignored-lesson-of-cloud-shape], but most humans, scientists or not, tend to binarize this field into "cloudy" regions and "clear" regions. Such a binarization forces us to trade statistical exponents, which characterize the properties of a field, for geometrical exponents, which characterize the properties of an object. Further separating out the "cloudy" region into distinct, unconnected objects -- individual clouds -- opens up a wide landscape of possible geometric exponents to choose from. 
+## Conclusion
+
+Condensed water in the atmosphere is best thought of as a [continuous,](thomasddewitt.com/thought-cloud/there-is-only-one-cloud) [scale invariant field](thomasddewitt.com/thought-cloud/the-ignored-lesson-of-cloud-shape), but most humans, scientists or not, tend to binarize this field into "cloudy" regions and "clear" regions. Such a binarization forces us to trade statistical exponents, which characterize the properties of a field, for geometrical exponents, which characterize the properties of an object. Further separating out the "cloudy" region into distinct, unconnected objects -- individual clouds -- opens up a wide landscape of possible geometric exponents to choose from. 
 
 For the simplest non-intermittent fields, some progress can be made in relating the geometrical exponents to each other and to the statistical exponents characterizing the field, as I show here. But these relationships break down for the more realistic multifractal case, and worse, multifractals allow for an even wider range of geometrical exponents with distinct values, such as dimensions that depend on threshold or Rényi order. Theoretical relationships for multifractals are also much more challenging analytically.
 
-These are purely theoretical challenges. But additional complications arise when it comes to estimating any of these exponents in a domain of finite size, measured at finite resolution, and spanning a finite sample size. These issues bias empirical measurements in a non-negligible way, even for massive datasets like the $8192^2$ fBm I consider here, a dataset that is much larger than typical observational data such as satellite images which typically have pixel counts in the low thousands. I worry about these issues in particular because that they are usually ignored by theoretical analyses. 
+These are purely theoretical challenges. But additional complications arise when it comes to estimating any of these exponents in a domain of finite size, measured at finite resolution, and spanning a finite sample size. These issues bias empirical measurements in a non-negligible way, even for massive datasets like the $8192^2$ fBm I consider here, a dataset that is much larger than typical observational data such as satellite images which tend to have pixel counts in the low thousands. I worry about these issues in particular because they are usually ignored by theoretical analyses. 
 
-My aim was to show the importance of considering finite-size effects, and to give a sense of the vastness and arbitrariness of the zoo of geometrical exponents that can be defined. There is far more than just "the fractal dimension".
+My aim was to show the importance of considering finite-size effects and to give a sense of the vastness and arbitrariness of the zoo of geometrical exponents that can be defined. There is far more than just "the fractal dimension".
 At the end of ["Toward less subjective metrics for quantifying the shape and organization of clouds"](https://acp.copernicus.org/articles/26/6951/2026/) we put it like this:
 
 > Although understanding clouds as objects might seem simple and intuitive at first, the hidden subtleties identified here prove surprisingly problematic ... One might reasonably wonder whether the subtleties described here are worth the care required, or whether some continuous field-based approaches might ultimately prove superior (Lovejoy and Schertzer, 2010).
+
+This is why.
 
 [^LS]: S. Lovejoy & D. Schertzer, *The Weather and Climate: Emergent Laws and Multifractal Cascades*, Cambridge University Press (2013). The reduction of multifractal moment scaling to three parameters ($H$, $C_1$, $\alpha$) for universal multifractals is developed there.
 
@@ -727,6 +755,8 @@ At the end of ["Toward less subjective metrics for quantifying the shape and org
 [^3]: I suspect there is an analytical relationship here, but I haven't been able to figure out what it is. Boxes 5.4/5.5 in Lovejoy and Schertzer 2013 seem to come close, but do not ultimately provide any clear relationship for the level set of a multifractal field. A particular issue for multifractals is that the dimensions depend on the threshold used to binarize the field.
 
 [^4]: and are truly superior for the independent-data case.
+
+[^arrays]: For example, I used 40960 arrays of size $256^2$ and 10 arrays of size $16384^2$, since $40960\times256^2 = 10\times16384^2$.
 
 [^5]: you may wonder about the divergence of statistical moments, but in this case the critical moment should be $10/3$ for $C_1=0.3$ and $\alpha=2$, which is (slightly) larger than 3. This might be close enough to account for the departure, but I'm not sure. It could also be a result of an error in my implementation, though this would be somewhat surprising given the agreement with theory for all the other cases. This would be worth looking into further.
 
