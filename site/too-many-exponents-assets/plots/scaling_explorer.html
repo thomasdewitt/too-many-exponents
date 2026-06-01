@@ -538,8 +538,8 @@ const FAMILY = {
       const base = variant === "excd" ? "box_renyi_excd" : "box_renyi";
       return `${base}_q${qLabel(q)}`;
     },
-    // Box: slope = -(q-1) * D_q for q != 1; slope = -D_1 for q=1.
-    slopeToD: (slope, q) => (Math.abs(q - 1) < 1e-9 ? -slope : -slope / (q - 1)),
+    // Box: slope = (q-1) * D_q for q != 1; slope = -D_1 for q=1 (Shannon entropy).
+    slopeToD: (slope, q) => (Math.abs(q - 1) < 1e-9 ? -slope : slope / (q - 1)),
     yIsAlreadyLog: q => Math.abs(q - 1) < 1e-9,
     labelY: ({ q }) => `$Z_{${q}}(\\varepsilon)$`,
     labelLocal: ({ q }) => "$\\text{Local }D_{q}$",
@@ -1108,15 +1108,15 @@ async function render(stem) {
     showline: true, mirror: false, ticks: "outside",
     zeroline: false, showgrid: false,
     linecolor: "#2b1f15", tickcolor: "#2b1f15",
-    tickfont: { size: 13 }, titlefont: { size: 15 },
+    tickfont: { size: 15 }, titlefont: { size: 17 },
   };
   const layout = {
     showlegend: showLegend,
     legend: { x: 0.97, y: 0.05, xanchor: "right", yanchor: "bottom",
-              font: { size: 12 }, bgcolor: "rgba(244,239,229,0.85)" },
+              font: { size: 14 }, bgcolor: "rgba(244,239,229,0.85)" },
     paper_bgcolor: "#f4efe5", plot_bgcolor: "#f4efe5",
-    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 15 },
-    margin: { l: 75, r: 30, t: 20, b: 55 },
+    font: { family: "'EB Garamond', Georgia, serif", color: "#2b1f15", size: 17 },
+    margin: { l: 80, r: 30, t: 20, b: 62 },
     grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
     // dtick:1 keeps log axes on major decades only (avoids the
     // 2,5 minor labels that crowd the local-exponent panel).

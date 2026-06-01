@@ -176,7 +176,7 @@ const axisStyle = {
   showline: true, mirror: false, ticks: "outside",
   zeroline: false, showgrid: false,
   linecolor: INK, tickcolor: INK,
-  tickfont: { size: 14 }, titlefont: { size: 17 },
+  tickfont: { size: 15 }, titlefont: { size: 17 },
   dtick: 0.25,
 };
 
@@ -260,7 +260,7 @@ async function render() {
     font: { family: "'EB Garamond', Georgia, serif", color: INK, size: 17 },
     margin: { l: 70, r: 20, t: 18, b: 62 },
     xaxis: { ...axisStyle, title: xTitle, range: xR },
-    yaxis: { ...axisStyle, title: `$D_{${qStr}}\\ \\text{(sandbox Renyi)}$`,
+    yaxis: { ...axisStyle, title: `$D_{${qStr}}\\ \\text{(sandbox Rényi)}$`,
              range: yR },
     // Reference-line label in the empty upper-left interior corner.
     annotations: [{

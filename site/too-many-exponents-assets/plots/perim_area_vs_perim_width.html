@@ -284,7 +284,7 @@ async function render(stem) {
 
   const trace = (x, y, color, name, axNum, showlegend = true) => ({
     x, y, mode: "lines",
-    line: { width: 1.8, color },
+    line: { width: 1.5, color },
     xaxis: "x" + axNum, yaxis: "y" + axNum, name,
     showlegend,
     hovertemplate: "%{x:.3g}, %{y:.3g}<extra>" + name + "</extra>",
@@ -314,16 +314,16 @@ async function render(stem) {
     margin: { l: 80, r: 30, t: 20, b: 65 },
     grid: { rows: 1, columns: 2, pattern: "independent", xgap: 0.18 },
     xaxis:  { ...axisStyle, type: "log",
-              title: "$\\text{length scale } (\\sqrt{a} \\text{ or } w)$",
+              title: "$\\text{Length scale } (\\sqrt{a} \\text{ or } w)$",
               range: xRange1, dtick: 1 },
     yaxis:  { ...axisStyle, type: "log",
               title: "$\\langle p \\rangle$",
               dtick: 1 },
     xaxis2: { ...axisStyle, type: "log",
-              title: "$\\text{length scale } (\\sqrt{a} \\text{ or } w)$",
+              title: "$\\text{Length scale } (\\sqrt{a} \\text{ or } w)$",
               range: xRange2, dtick: 1 },
     yaxis2: { ...axisStyle,
-              title: "$\\text{local dimension}$",
+              title: "$\\text{Local dimension}$",
               range: [1, 2] },
     // No theoretical reference line: the individual dimension for these
     // clouds is not 2-H (that is the level-set / Rényi dimension). The
