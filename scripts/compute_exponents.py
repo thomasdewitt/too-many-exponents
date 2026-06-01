@@ -426,6 +426,13 @@ def compute_width_sqrt_area(binary_fields, N):
     w_uf_all, a_uf_all, w_f_all, a_f_all = [], [], [], []
     for field in binary_fields:
         arr = np.asarray(field, dtype=np.float32)
+        # Match the object population used by objscale.individual_fractal_dimension,
+        # which removes border-touching clouds before measuring. Without this the
+        # w-vs-sqrt(a) bridge aggregates truncated edge clouds that the individual-
+        # dimension estimates exclude, biasing the comparison at exactly the scale
+        # of the (small) filled/unfilled difference. Border removal first, then
+        # hole-fill for the filled population, mirroring objscale's internal order.
+        arr = objscale.remove_structures_touching_border_nan(arr).astype(np.float32)
         x_sizes = np.ones_like(arr, dtype=np.float32)
         y_sizes = np.ones_like(arr, dtype=np.float32)
         _, area_uf, _, width_uf = objscale.get_structure_props(

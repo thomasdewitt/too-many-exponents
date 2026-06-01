@@ -105,9 +105,12 @@ def prepare_bootstrap():
                 for r in range(n_reps):
                     slopes[r], _ = _fit_exponent(exp, xlog[exp], boot[exp][i, r])
                 boot_std.append(float(np.nanstd(slopes, ddof=1)))
-                # Non-bootstrap aggregate → regression std error
+                # Non-bootstrap aggregate → regression uncertainty. objscale /
+                # scaleinvariance report a 95% confidence interval (2x the raw
+                # polyfit standard error; see objscale.linear_regression), so
+                # match that convention here for the package-uncertainty line.
                 _, err = _fit_exponent(exp, xlog[exp], nb[exp][i])
-                reg_err.append(float(err))
+                reg_err.append(float(2 * err))
             case_out["exponents"][exp] = {
                 "boot_std": boot_std,
                 "reg_err":  reg_err,

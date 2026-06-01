@@ -268,7 +268,10 @@ def build_table(threshold_mode, results_dir=None):
     rd = results_dir if results_dir is not None else RESULTS_DIR
     files = sorted(glob.glob(os.path.join(rd, "*.nc")))
     canon_files = [f for f in files if "_mt_" not in os.path.basename(f)]
-    mt_files = [f for f in files if "_mt_" in os.path.basename(f)]
+    # Percentile thresholds only. The obsolete moment-based thresholds
+    # (_mt_q0.5 / _mt_q1.5) from an earlier design are left on disk but
+    # excluded here so the pooled table matches the blog's percentile story.
+    mt_files = [f for f in files if "_mt_p" in os.path.basename(f)]
 
     canon_rows = {}
     for path in canon_files:

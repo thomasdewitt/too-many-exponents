@@ -1,4 +1,18 @@
-"""Generate 2D aperiodic fBm fields (C1=0) at 8192^2 resolution."""
+"""Generate 2D aperiodic fBm fields (C1=0) at 8192^2 resolution.
+
+Note (caveat, not used in the blog): these are generated with
+`fBm_ND_circulant(periodic=False)`, i.e. aperiodic circulant embedding
+(double-then-crop). That yields an exact sample of the target fBm
+covariance on the 8192^2 grid, but the per-realization *2D* periodogram
+is not fixed mode-by-mode the way it would be for direct periodic
+spectral synthesis. So the "2D power spectrum is perfectly scale
+invariant by construction" property holds strictly only for periodic
+synthesis; here it holds in expectation. In practice this affects only
+the PSD / beta estimator (the same finite-domain spectral effect that
+shows up in real data); structure functions, Haar fluctuations, Renyi
+dimensions, and size distributions are unaffected. The blog's spectral
+claims are scoped to the periodic case accordingly.
+"""
 
 import os
 import time
