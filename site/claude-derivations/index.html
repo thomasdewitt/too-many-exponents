@@ -1096,5 +1096,22 @@ tables in <code>site/too-many-exponents-assets/</code>.
 
         </div>
     </main>
+
+    <script>
+      // Auto-size: report our rendered height to the host page. The parent's
+      // embed-resize.js listens for these messages and sets this iframe's
+      // height (capped by its data-max-height, then scrolls internally).
+      (function () {
+        function postHeight() {
+          if (!window.parent || window.parent === window) return;
+          const h = Math.ceil(document.body.getBoundingClientRect().height) + 2;
+          window.parent.postMessage(
+            { type: 'iframe-resize', height: h, src: 'claude-derivations' }, '*');
+        }
+        new ResizeObserver(postHeight).observe(document.body);
+        window.addEventListener('load', postHeight);
+        if (document.readyState === 'complete') postHeight();
+      })();
+    </script>
 </body>
 </html>

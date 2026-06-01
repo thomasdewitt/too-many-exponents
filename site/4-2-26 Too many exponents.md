@@ -60,7 +60,7 @@ Here's how this looks in practice for the box dimension of 32 large 2D $8192^2$ 
 <iframe src="too-many-exponents-assets/plots/box_dimension_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
 <figcaption>
 
-The box dimension computed from 32 $8192^2$ fBm fields for each $H$ case.
+The box dimension computed from 32 fBm fields of size $8192^2$, for each $H$ case.
 
 </figcaption>
 </figure>
@@ -73,7 +73,7 @@ If you are actually trying to measure the fractal dimension, you have to make a 
 <iframe src="too-many-exponents-assets/plots/correlation_dim_pixel_domain_bias.html" width="800" height="420" frameborder="0" loading="lazy"></iframe>
 <figcaption>
 
-The correlation dimension computed from 32 $8192^2$ fBm fields is more scale invariant compared to the box dimension, above.
+The correlation dimension computed from 32 fBm fields of size $8192^2$ is more scale invariant compared to the box dimension, above.
 
 </figcaption>
 </figure>
@@ -495,7 +495,7 @@ I've included a data explorer here that makes it much easier to browse the expon
 
 <details>
 <summary>Interactive regression explorer</summary>
-<iframe src="too-many-exponents-assets/empirical_relationships/statistical_explorer.html" id="statistical-explorer-iframe" width="800" frameborder="0" loading="lazy" style="height: 1500px; max-width: 100%; display: block; margin: 2rem auto; border: none;"></iframe>
+<iframe src="too-many-exponents-assets/empirical_relationships/statistical_explorer.html" id="statistical-explorer-iframe" width="800" height="900" frameborder="0" loading="lazy" style="max-width: 100%; display: block; margin: 2rem auto; border: none;"></iframe>
 </details>
 
 ## Analytical relationships between scaling exponents
@@ -643,7 +643,7 @@ I also asked Claude to investigate whether it was able to derive any additional 
 <details>
 <summary>Expand Claude's full derivation report</summary>
 
-<iframe src="claude-derivations/index.html" width="800" height="700" frameborder="0" loading="lazy"></iframe>
+<iframe src="claude-derivations/index.html" width="800" height="700" data-max-height="80vh" frameborder="0" loading="lazy"></iframe>
 
 </details>
 
