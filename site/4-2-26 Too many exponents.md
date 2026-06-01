@@ -745,6 +745,10 @@ At the end of ["Toward less subjective metrics for quantifying the shape and org
 
 This is why.
 
+---
+
+*All code and data used to generate the simulations, figures, and exponent relationships in this post are available [on GitHub](https://github.com/thomasdewitt/too-many-exponents).*
+
 [^LS]: S. Lovejoy & D. Schertzer, *The Weather and Climate: Emergent Laws and Multifractal Cascades*, Cambridge University Press (2013). The reduction of multifractal moment scaling to three parameters ($H$, $C_1$, $\alpha$) for universal multifractals is developed there.
 
 [^1]: Specifically, the exponent is computed from a linear regression to the logarithm of the scaling function to the logarithm of the scale measure. Each point represents a regression computed to scales spanning a half order of magnitude, logarithmically centered at the plotted scale value. This represents the value of the power-law exponent at a local range of scales.
