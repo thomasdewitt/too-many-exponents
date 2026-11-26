@@ -49,9 +49,16 @@
     /* Fixed width so the dial doesn't shift sideways when the value
        label width changes (e.g. "Sandbox Rényi" vs "Spectrum"). */
     width: 64px;
+  }
+  .dial, .ds-btn, .thr-btn {
     cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
   }
-  .dial.disabled { opacity: 0.32; cursor: default; }
+  .dial.disabled { opacity: 0.32; cursor: inherit; }
+  /* Plotly puts its own `cursor: pointer` on legend entries (a click
+     toggles the trace). */
+  .legendtoggle {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer !important;
+  }
 
   /* Readout pillar — top-right of the bank, mirroring the dial column
      layout (small uppercase label + larger value). Shows the single-
@@ -103,7 +110,7 @@
     font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
     font-size: 0.7rem; letter-spacing: 0.04em;
     padding: 4px 8px; border: 1px solid #c2b291; border-radius: 3px;
-    background: #ede1c9; color: #6b5840; cursor: pointer; min-width: 58px;
+    background: #ede1c9; color: #6b5840; min-width: 58px;
     text-align: center;
   }
   .ds-btn:hover { border-color: #b8431f; }
@@ -118,11 +125,11 @@
     font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
     font-size: 0.62rem; letter-spacing: 0.02em;
     padding: 3px 4px; border: 1px solid #c2b291; border-radius: 3px;
-    background: #ede1c9; color: #6b5840; cursor: pointer; text-align: center;
+    background: #ede1c9; color: #6b5840; text-align: center;
   }
   .thr-btn:hover:not(.disabled) { border-color: #b8431f; }
   .thr-btn.active { background: #b8431f; color: #f4efe5; border-color: #b8431f; }
-  .thr-btn.disabled { opacity: 0.3; cursor: default; }
+  .thr-btn.disabled { opacity: 0.3; cursor: inherit; }
   .dial svg { display: block; }
   .dial .knob-name {
     font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;

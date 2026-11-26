@@ -107,30 +107,96 @@
             strip.appendChild(tech);
         }
 
-        // Word count — computed at runtime from the article body so it never
-        // drifts from edits. Includes footnotes / figure captions / headings
-        // (the reader encounters all of it). Skipped for pages without an
-        // .article-body (e.g. external software/paper items shouldn't have
-        // a post-meta-strip in the first place, but be defensive).
-        const body = document.querySelector('.article-body');
-        if (body) {
-            const wc = countWords(body);
-            if (wc > 0) {
-                strip.appendChild(makeSeparator());
-                const wcSpan = document.createElement('span');
-                wcSpan.className = 'post-meta-wordcount';
-                wcSpan.textContent = formatWordCount(wc);
-                strip.appendChild(wcSpan);
-            }
+        // Word count — read from the precomputed wordcounts.js manifest, the
+        // SAME source the Thought Cloud index card uses, so the two numbers are
+        // guaranteed identical. (A live textContent count here would drift: it
+        // double-counts footnote text via the hover-tooltip clones footnotes.js
+        // injects, and any whitespace/markup difference vs the build-time pass
+        // shows up directly under 1000 words.) Keys are "<slug>/".
+        // Fallback: if this slug isn't in the manifest yet (a new post before
+        // compute_word_counts.py has run), count .article-body live so the chip
+        // still appears — it'll snap to the canonical value on next build.
+        const counts = window.thoughtCloudWordCounts || {};
+        let wc = counts[slug + '/'] || 0;
+        if (!wc) wc = countWords(document.querySelector('.article-body'));
+        if (wc > 0) {
+            strip.appendChild(makeSeparator());
+            const wcSpan = document.createElement('span');
+            wcSpan.className = 'post-meta-wordcount';
+            wcSpan.textContent = formatWordCount(wc);
+            strip.appendChild(wcSpan);
         }
 
-        if (it.date) {
+        // The date slot: "Updated <latest date>", opening to what changed,
+        // for an item with `updates` in data.js; its publication date otherwise.
+        const updates = updatesOf(it);
+        if (updates.length) {
+            strip.appendChild(makeSeparator());
+            strip.appendChild(makeUpdatedToggle(strip, it, updates));
+        } else if (it.date) {
             strip.appendChild(makeSeparator());
             const date = document.createElement('span');
             date.className = 'post-meta-date';
             date.textContent = formatLongDate(it.date);
             strip.appendChild(date);
         }
+    }
+
+    // An item's updates, newest first: the optional
+    // `updates: [{ date, note }]` in data.js.
+    function updatesOf(it) {
+        return ((it && it.updates) || [])
+            .filter(u => u && u.date && u.note)
+            .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    }
+
+    let updatePanels = 0;
+
+    // The button that stands where the date would, and the panel it opens
+    // just under the strip: the notes, then when the piece first came out.
+    function makeUpdatedToggle(strip, it, updates) {
+        const panel = document.createElement('div');
+        panel.className = 'post-updates-body';
+        panel.id = `post-updates-${++updatePanels}`;
+        panel.hidden = true;
+        updates.forEach(u => {
+            const entry = document.createElement('div');
+            entry.className = 'post-update';
+            // One update needs no date of its own: the button has it.
+            if (updates.length > 1) {
+                const date = document.createElement('div');
+                date.className = 'post-update-date';
+                date.textContent = formatLongDate(u.date);
+                entry.appendChild(date);
+            }
+            // A blank line starts a new paragraph. A single line break (a
+            // hard-wrapped commit message, say) is only a space.
+            String(u.note).trim().split(/\n\s*\n/).forEach(text => {
+                const para = document.createElement('p');
+                para.textContent = text.replace(/\s+/g, ' ').trim();
+                if (para.textContent) entry.appendChild(para);
+            });
+            panel.appendChild(entry);
+        });
+        if (it.date) {
+            const first = document.createElement('div');
+            first.className = 'post-update-date post-first-published';
+            first.textContent = `First published ${formatLongDate(it.date)}`;
+            panel.appendChild(first);
+        }
+        strip.insertAdjacentElement('afterend', panel);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'post-meta-updated';
+        button.textContent = `Updated ${formatLongDate(updates[0].date)}`;
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-controls', panel.id);
+        button.addEventListener('click', () => {
+            panel.hidden = !panel.hidden;
+            button.setAttribute('aria-expanded', String(!panel.hidden));
+        });
+        return button;
     }
 
     // Directional header — the .site-header is fixed at top, but hides on
@@ -253,6 +319,7 @@
             const label = document.createElement('span');
             label.className = 'section-nav-label';
             label.textContent = titleText;
+            label.title = titleText;  // full text on hover if the label clips
             a.appendChild(label);
             a.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -277,6 +344,7 @@
             const label = document.createElement('span');
             label.className = 'section-nav-label';
             label.textContent = h.textContent.trim();
+            label.title = h.textContent.trim();  // full text on hover if the label clips
             a.appendChild(label);
             a.addEventListener('click', (e) => {
                 e.preventDefault();

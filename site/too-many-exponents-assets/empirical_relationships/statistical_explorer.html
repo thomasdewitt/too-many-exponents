@@ -11,6 +11,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+  /* The site's plus cursors (same images as post.css): plain for the page,
+     filled centre for anything clickable. */
+  :root {
+    --cursor-plus: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><circle cx='12' cy='12' r='1' fill='%232b1f15'/></svg>") 12 12, crosshair;
+    --cursor-plus-click: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><g fill='%23b8431f'><polygon points='12,2 10,9.8 14,9.8'/><polygon points='22,12 14.2,10 14.2,14'/><polygon points='12,22 10,14.2 14,14.2'/><polygon points='2,12 9.8,10 9.8,14'/></g><rect x='10' y='10' width='4' height='4' fill='%232b1f15'/></svg>") 12 12, pointer;
+  }
+  html { cursor: var(--cursor-plus); }
+  button, label, select, input[type="checkbox"], input[type="range"] {
+    cursor: var(--cursor-plus-click);
+  }
   /* No height: 100% on html/body — body sizes to its content, which is what
      the parent reads via getBoundingClientRect to set the iframe height. */
   body {
@@ -46,7 +56,7 @@
     font-size: 0.95rem;
     border-bottom: 1px solid transparent;
     transition: color 0.15s ease, border-color 0.15s ease;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
   }
   .h-btn:hover { color: #2b1f15; }
   .h-btn.active { color: #b8431f; border-bottom-color: #b8431f; }
@@ -59,7 +69,7 @@
     border-radius: 3px;
     font-family: inherit;
     font-size: 0.9rem;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
     transition: background 0.15s, border-color 0.15s, color 0.15s;
   }
   .form-btn:hover { background: #e3d8be; }
@@ -78,7 +88,7 @@
     font-size: 0.85rem;
     user-select: none;
     display: inline-flex; align-items: baseline; gap: 0.25rem;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
   }
   .chip:hover { background: #e3d8be; }
   .chip.active { background: #2b1f15; border-color: #2b1f15; color: #f4efe5; }
@@ -96,7 +106,7 @@
     margin-left: 0.15rem;
     border-left: 1px solid currentColor;
     padding-left: 0.35rem;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
   }
   .chip-popup {
     position: absolute;
@@ -126,7 +136,7 @@
     color: #b8431f;
     font-family: inherit; font-size: 0.78rem;
     padding: 0;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
   }
   .chip-popup .pp-link:hover { text-decoration: underline; }
   .chip-popup label {
@@ -134,7 +144,7 @@
     gap: 0.45rem;
     padding: 0.18rem 0;
     font-size: 0.92rem;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
     line-height: 1.2;
   }
   .chip-popup label input[type="checkbox"] { margin: 0; }
@@ -155,7 +165,7 @@
     border-radius: 3px;
     font-family: inherit;
     font-size: 0.85rem;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
   }
   .preset:hover { background: #b8431f; color: #f4efe5; }
 
@@ -173,7 +183,7 @@
     gap: 0.6rem;
     padding: 0.32rem 0.7rem;
     border-bottom: 1px solid #ece4d4;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
     align-items: center;
   }
   .list-row:last-child { border-bottom: none; }
@@ -244,7 +254,7 @@
   .coef-slider {
     width: 100%;
     accent-color: #b8431f;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
   }
   .coef-value {
     font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
@@ -256,7 +266,7 @@
   .coef-reset {
     background: none; border: none;
     color: #a8967a;
-    cursor: pointer;
+    cursor: var(--cursor-plus-click);
     font-size: 0.95rem;
     padding: 0;
     line-height: 1;

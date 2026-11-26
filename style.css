@@ -363,8 +363,8 @@ label, select, summary,
     opacity: 1;
     margin-left: 0.3em;
 }
-.item.dehighlighted:hover .item-wordcount-word,
-.item.dehighlighted.cloud-hover-target .item-wordcount-word {
+.item.quiet:hover .item-wordcount-word,
+.item.quiet.cloud-hover-target .item-wordcount-word {
     max-width: 0;
     opacity: 0;
     margin-left: 0;
@@ -397,11 +397,41 @@ label, select, summary,
 
 /* De-highlighted items keep the word hidden — their whole point is to be
    quiet, and the summary doesn't expand on hover either. */
-.item.dehighlighted:hover .item-technical-word,
-.item.dehighlighted.cloud-hover-target .item-technical-word {
+.item.quiet:hover .item-technical-word,
+.item.quiet.cloud-hover-target .item-technical-word {
     max-width: 0;
     opacity: 0;
     margin-left: 0;
+}
+
+/* "Updated" before the date of an updated item: the two chips above in
+   reverse. It is there at rest and slides away on hover, giving its room to
+   the words that slide in, so the meta line does not wrap. Quiet items
+   reveal nothing on hover, so theirs stays. */
+.item-date {
+    display: inline-flex;
+    align-items: baseline;
+}
+.item-date-word {
+    display: inline-flex;
+    max-width: 6em;
+    opacity: 1;
+    margin-right: 0.5em;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 0.28s ease, opacity 0.22s ease, margin-right 0.22s ease;
+}
+.item:hover .item-date-word,
+.item.cloud-hover-target .item-date-word {
+    max-width: 0;
+    opacity: 0;
+    margin-right: 0;
+}
+.item.quiet:hover .item-date-word,
+.item.quiet.cloud-hover-target .item-date-word {
+    max-width: 6em;
+    opacity: 1;
+    margin-right: 0.5em;
 }
 
 .item-external {
@@ -420,35 +450,35 @@ label, select, summary,
     text-align: center;
 }
 
-/* De-highlighted items — present but quiet. Smaller text, lower opacity,
-   no hover-expand of summary, no star treatment even if technically featured.
-   Render at the bottom of every list (sort step handles ordering). */
-.item.dehighlighted {
+/* Quiet-tier items — present but quiet. Smaller text, lower opacity, no
+   hover-expand of summary, no star. Render at the bottom of every list
+   (sort step handles ordering). */
+.item.quiet {
     opacity: 0.55;
     padding: 0.4rem 0;
 }
-.item.dehighlighted .item-title {
+.item.quiet .item-title {
     font-size: 0.88rem;
 }
-.item.dehighlighted .item-meta {
+.item.quiet .item-meta {
     font-size: 0.58rem;
 }
-.item.dehighlighted:hover,
-.item.dehighlighted.cloud-hover-target {
+.item.quiet:hover,
+.item.quiet.cloud-hover-target {
     opacity: 0.85;
 }
-.item.dehighlighted:hover .item-summary,
-.item.dehighlighted.cloud-hover-target .item-summary {
-    /* Override the hover-expand. De-highlighted means "you probably don't
-       need to read this," so the summary stays hidden. */
+.item.quiet:hover .item-summary,
+.item.quiet.cloud-hover-target .item-summary {
+    /* Override the hover-expand. Quiet means "you probably don't need to
+       read this," so the summary stays hidden. */
     max-height: 0;
     opacity: 0;
     margin-top: 0;
 }
 
-/* Faint separator before the de-highlighted block. JS sets data-first-dehl
+/* Faint separator before the de-highlighted block. JS sets data-first-quiet
    on the first de-highlighted list entry. */
-.item[data-first-dehl="true"] {
+.item[data-first-quiet="true"] {
     border-top: 1px dashed var(--rule-strong);
     margin-top: 0.6rem;
     padding-top: 0.6rem;

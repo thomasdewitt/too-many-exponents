@@ -46,6 +46,8 @@ html {
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* On html, not body: content wider than the body still gets it. */
+    cursor: var(--cursor-plus);
 }
 
 body {
@@ -54,7 +56,6 @@ body {
     color: var(--text-primary);
     line-height: 1.6;
     min-height: 100vh;
-    cursor: var(--cursor-plus);
 }
 
 a, button, [role="button"],
@@ -290,6 +291,68 @@ label, select, summary,
     margin-left: 0.45em;
 }
 
+/* "Updated <date>" takes the date's place in the meta strip when the item
+   has `updates` in data.js (post-meta.js). It is a button: clicking it opens
+   what changed in a panel just under the strip. */
+.post-meta-strip .post-meta-updated {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    top: 0.2em;                 /* with the strip's other items, see above */
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+}
+/* The marker is a drawn triangle, not the '▸' glyph: a glyph sits on the
+   text baseline and looks low beside capitals; this centres on the line. */
+.post-meta-updated::before {
+    content: '';
+    flex: none;
+    margin-right: 0.6em;
+    border-style: solid;
+    border-width: 0.27rem 0 0.27rem 0.42rem;
+    border-color: transparent transparent transparent var(--accent);
+    transition: transform var(--transition-fast);
+}
+.post-meta-updated[aria-expanded="true"]::before {
+    transform: rotate(90deg);
+}
+.post-meta-updated:hover,
+.post-meta-updated[aria-expanded="true"] {
+    color: var(--text-muted);
+}
+.post-updates-body {
+    margin: 0 0 1.1rem;
+    max-width: 38rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+.post-update + .post-update {
+    margin-top: 0.85rem;
+}
+.post-update p {
+    margin: 0 0 0.5rem;
+}
+.post-update p:last-child {
+    margin-bottom: 0;
+}
+.post-update-date {
+    margin-bottom: 0.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+}
+.post-first-published {
+    margin: 0.85rem 0 0;
+}
+
 /* ===== Section navigation (right-side dots) =====
    Injected by post-meta.js for posts that have ≥2 headings in the body.
    Each heading gets a dot; dots fill in as the reader scrolls past their
@@ -308,7 +371,6 @@ label, select, summary,
     flex-direction: column;
     gap: 0.35rem;
     padding: 0.6rem 0.85rem;
-    cursor: default;
 }
 
 .section-nav-item {
@@ -365,15 +427,29 @@ label, select, summary,
     max-width: 0;
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
     transition:
         opacity 0.22s ease,
         max-width 0.28s ease;
     pointer-events: none;
 }
 
-.section-nav-item[data-level="1"] .section-nav-label { padding-left: 0.7rem; }
-.section-nav-item[data-level="2"] .section-nav-label { padding-left: 1.4rem; }
-.section-nav-item[data-level="3"] .section-nav-label { padding-left: 2.1rem; }
+/* Heading-level demarcation. Each level steps down in size and weight and
+   indents further, so the hierarchy reads clearly when labels are shown:
+   level 0 = post title, 1 = H2 (section), 2 = H3, 3 = H4 (subsection).
+   The dots stay a uniform progress rail — level is carried by the labels. */
+.section-nav-item[data-level="0"] .section-nav-label {
+    font-size: 0.85rem; font-weight: 600; padding-left: 0;
+}
+.section-nav-item[data-level="1"] .section-nav-label {
+    font-size: 0.77rem; font-weight: 600; padding-left: 0.55rem;
+}
+.section-nav-item[data-level="2"] .section-nav-label {
+    font-size: 0.72rem; font-weight: 400; padding-left: 1.5rem;
+}
+.section-nav-item[data-level="3"] .section-nav-label {
+    font-size: 0.68rem; font-weight: 400; font-style: italic; padding-left: 2.45rem;
+}
 
 .section-nav-panel {
     position: absolute;
@@ -392,7 +468,7 @@ label, select, summary,
 .section-nav:hover .section-nav-label,
 .section-nav:focus-within .section-nav-label {
     opacity: 1;
-    max-width: 18em;
+    max-width: min(36rem, 46vw);
     pointer-events: auto;
 }
 .section-nav:hover .section-nav-panel,

@@ -1,3 +1,7 @@
+---
+blog_html: ../../personal-webpage/thought-cloud/too-many-exponents/index.html
+---
+
 # Too many exponents
 
 The structure of scale invariant things is determined entirely by the values of various exponents: fractal dimensions, spectral exponents, and more. These exponents are typically defined using some power law function relating a measure of structure and a measure of scale.
